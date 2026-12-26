@@ -44,7 +44,7 @@ def makensis():
 def lizenzen(ziel):
     """Die Lizenztexte aller mitgelieferten Pakete. Die meisten verlangen, dass sie dabei sind."""
     ziel.mkdir()
-    offen, gesehen = re.findall(r"^[\w-]+", (ORDNER / "requirements.txt").read_text(), re.MULTILINE), {"anthropic"}
+    offen, gesehen = re.findall(r"^[\w-]+", (ORDNER / "requirements.txt").read_text(), re.MULTILINE), set()
     while offen:
         name = offen.pop().lower().replace("_", "-")
         if name in gesehen:
@@ -91,7 +91,7 @@ def bauen(arbeit):
         "--add-data", f"{arbeit / 'lizenzen'}{os.pathsep}lizenzen",
         "--add-data", f"{piper / 'espeak-ng-data'}{os.pathsep}piper_tts/espeak-ng-data", "--hidden-import", "piper_tts.espeakbridge",
         "--collect-data", "kokoro_onnx", "--copy-metadata", "kokoro-onnx", "--collect-all", "espeakng_loader",
-        "--exclude-module", "anthropic", ORDNER / "einfach.py"], check=True, creationflags=RUHIG)
+        ORDNER / "einfach.py"], check=True, creationflags=RUHIG)
     app, fehler = arbeit / "dist" / NAME, arbeit / "fehler.txt"
     if subprocess.run([app / f"{NAME}.exe", "--prüfen", fehler], timeout=300).returncode:
         sys.exit(f"Der App fehlt etwas:\n{fehler.read_text(encoding='utf-8') if fehler.exists() else 'Sie startet nicht.'}")

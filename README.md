@@ -206,43 +206,15 @@ is overwritten every time.
   "Share runs" and "Users online" also need the certificate of a matching server in `UPDATE_ZERTIFIKAT`.
 - Test: `python -m unittest`
 
-## Claude version (`python assistent.py`, paid)
-
-Watches you play and gives spoken tips, in German only: cards (Variable Codes) in Trials, modules, boss mechanics.
-It only reads the screen and never presses a key in the game.
-
-### Set up
-
-1. `pip install -r requirements.txt`
-2. `ant auth login` (or set `ANTHROPIC_API_KEY`).
-   ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-
-### Use
-
-1. Start the game in borderless window mode.
-2. Start `python assistent.py`, with overlay: `python assistent.py --overlay`
-
-**F8** tip now, **F9** pause, **Ctrl+C** in the window quits.
-
-It only takes pictures while the game is in the foreground. They are sent to the Claude API (including any chat in the
-picture) and are not saved here. `verlauf.jsonl` remembers tips and notes. Delete it to reset.
-
-At most once a day, it loads Nexon's official game data at startup. After a patch or after 7 days, Claude rewrites
-`wissen/leitfaden.md` using web search.
-
-### Costs
-
-Every request costs money. The model, intervals and hourly limit are at the top of `assistent.py`.
-
 ## Risk
 
 Nexon support has neither approved nor confirmed the app so far. Nexon punishes "unauthorized programs" with a permanent ban and does
 not say publicly exactly what counts. This program does not access the game, but there is no guarantee. Until it is approved, you use
 it at your own risk. Until then, it is best to use it only now and then, not all the time.
 
-In the free version, the overlay is on until you choose "Voice" or "App only". In the Claude version, it is off. The app does the least
-with "App only" (nothing on top of the game, read the tips on a second monitor for example) and "Only with F8" (screenshots for card
-recognition only when you press the key). Both are under "Settings". The app does not hide, and this does not protect you from a ban.
+The overlay is on until you choose "Voice" or "App only". The app does the least with "App only" (nothing on top of the game, read the
+tips on a second monitor for example) and "Only with F8" (screenshots for card recognition only when you press the key). Both are under
+"Settings". The app does not hide, and this does not protect you from a ban.
 
 ## License
 

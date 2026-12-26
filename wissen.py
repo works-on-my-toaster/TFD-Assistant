@@ -1,4 +1,4 @@
-"""Hält das Spielwissen aktuell: Nexon-Spieldaten plus ein Leitfaden aus der Websuche."""
+"""Hält Nexons Spieldaten und Bilder aktuell."""
 import functools
 import http.client
 import io
@@ -17,7 +17,6 @@ from PIL import Image
 DATEN = Path(os.environ["LOCALAPPDATA"]) / "TFD Assistant" if getattr(sys, "frozen", False) else Path(__file__).parent
 ORDNER = DATEN / "wissen"
 BILDER = DATEN / "bilder"
-LEITFADEN = ORDNER / "leitfaden.md"
 NEXON = "https://open.api.nexon.com/static/tfd/meta/de/{}.json"
 TAG = 86400
 PAUSE = 0.2  # Sekunden zwischen zwei Bildern: Das Spiel behält die Leitung, und Nexons Server hat Ruhe
@@ -31,15 +30,6 @@ ATTRIBUTE = {"Fire ATK": "Feuer", "Chill ATK": "Kälte", "Toxic ATK": "Gift", "E
 NAHKAMPF = ("25209", "25210")  # so beginnen die Nummern der Nahkampf-Module. Sie heißen teils wie die für Schusswaffen
 MODUL_FÜR = {"WeaponShotGun": "Schrotflinte", "WeaponLauncher": "Werfer/Kanone", "WeaponSniperRifle": "Scharfschützengewehr",
               "WeaponBeamRifle": "Strahlengewehr", "WeaponAssaultRifle": "Sturmgewehr", "WeaponHandGun": "Pistole"}
-
-LEITFADEN_AUFTRAG = """Recherchiere den aktuellen Stand von The First Descendant (Nexon) und schreibe \
-einen kompakten Leitfaden auf Deutsch (höchstens 2500 Wörter) für einen Live-Coach. Inhalt:
-1. Spielmodus Trials: Ablauf, die Auswahl der "Variable Codes" (die Karten zwischen den Zonen), \
-ihre Kategorien, Synergien und welche für welche Spielweise gut sind.
-2. Empfohlene Modul-Builds je Descendant, kurz. Modulnamen auf Englisch und, wenn bekannt, auf Deutsch.
-3. Wichtige Boss-Mechaniken und was der letzte Patch geändert hat.
-Nenne Patchstand und Quellen. Schreibe nur, was die Quellen hergeben, und markiere Unsicheres. \
-Gib nur den Leitfaden aus."""
 
 
 def _alter(pfad):
@@ -96,18 +86,13 @@ def zeile_ersetzen(pfad, alt, neu):
 
 
 def spieldaten_laden():
-    """Lädt die Nexon-Daten. True, wenn sich seit dem letzten Mal etwas geändert hat (Patch)."""
-    geändert = False
     for name in ("descendant", "module"):
         with urllib.request.urlopen(NEXON.format(name), timeout=5) as antwort:
             daten = antwort.read()
         liste = json.loads(daten)
         if not liste or not isinstance(liste, list):  # eine Fehlermeldung darf die alten Daten nicht ersetzen
             raise ValueError(f"Nexon lieferte keine Daten für {name}")
-        pfad = ORDNER / f"{name}.json"
-        geändert |= not pfad.exists() or pfad.read_bytes() != daten
-        schreiben(pfad, daten)
-    return geändert
+        schreiben(ORDNER / f"{name}.json", daten)
 
 
 def _holen(adresse):
@@ -204,27 +189,6 @@ def helden():
         return []
 
 
-def leitfaden_schreiben(client, modell):
-    nachrichten = [{"role": "user", "content": LEITFADEN_AUFTRAG}]
-    for _ in range(5):  # pause_turn: die Websuche läuft in einer weiteren Anfrage weiter
-        with client.beta.messages.stream(
-            model=modell,
-            max_tokens=32000,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            tools=[{"type": "web_search_20260318", "name": "web_search", "max_uses": 12}],
-            messages=nachrichten,
-        ) as stream:
-            antwort = stream.get_final_message()
-        if antwort.stop_reason != "pause_turn":
-            break
-        nachrichten.append({"role": "assistant", "content": antwort.content})
-    text = "".join(b.text for b in antwort.content if b.type == "text")
-    if antwort.stop_reason != "end_turn" or not text.strip():
-        raise RuntimeError(f"Leitfaden unvollständig ({antwort.stop_reason})")
-    schreiben(LEITFADEN, text.encode("utf-8"))
-
-
 def _brauchbar():
     """Sind beide Dateien da und unbeschädigt?"""
     try:
@@ -237,9 +201,8 @@ def spieldaten_aktualisieren():
     """Prüft höchstens einmal am Tag auf neue Spieldaten; ohne Internet gelten die alten."""
     ORDNER.mkdir(exist_ok=True)
     try:
-        if (_alter(ORDNER / "module.json") > TAG or not _brauchbar()) and spieldaten_laden():
-            if LEITFADEN.exists():
-                os.utime(LEITFADEN, (0, 0))  # als veraltet markieren, bis ein neuer fertig ist
+        if _alter(ORDNER / "module.json") > TAG or not _brauchbar():
+            spieldaten_laden()
     except (OSError, ValueError, http.client.HTTPException) as fehler:
         if not _brauchbar():
             raise
@@ -256,24 +219,8 @@ def waffen_aktualisieren():
             logging.warning("Waffendaten nicht aktualisiert, nutze die alten: %s", fehler)
 
 
-def aktualisieren(client, modell):
-    """Spieldaten prüfen; Leitfaden nach einem Patch oder nach 7 Tagen neu schreiben."""
-    spieldaten_aktualisieren()
-    if _alter(LEITFADEN) > 7 * TAG:
-        print("Schreibe den Leitfaden per Websuche neu, das dauert ein paar Minuten ...")
-        try:
-            leitfaden_schreiben(client, modell)
-        except Exception as fehler:  # ohne frischen Leitfaden läuft der Coach trotzdem
-            print(f"Leitfaden nicht aktualisiert: {fehler}")
-
-
 def _lesen(name):
     return json.loads((ORDNER / f"{name}.json").read_text(encoding="utf-8"))
-
-
-def _modulzeile(modul):
-    wert = (modul["module_stat"] or [{}])[-1].get("value") or "?"
-    return f"{modul['module_name']} ({modul['module_type'] or '-'}, {modul['module_socket_type']}): {wert}"
 
 
 @functools.cache  # felder() fragt bei jeder Änderung danach
@@ -324,27 +271,3 @@ def eigenschaften(name):
     skills = held["descendant_skill"]
     egal = any(MAGAZIN_EGAL.search(s["skill_description"] or "") for s in skills)
     return {s[k] for s in skills for k in ("element_type", "arche_type") if s[k]} | ({"Magazin egal"} if egal else set())
-
-
-def allgemein():
-    """Leitfaden und alle Module, die jeder Descendant tragen kann."""
-    module = [
-        _modulzeile(m)
-        for m in _lesen("module")
-        if m["module_class"] == "Nachfahre" and not m["available_descendant_id"]
-    ]
-    leitfaden = LEITFADEN.read_text(encoding="utf-8") if LEITFADEN.exists() else "(noch keiner)"
-    return f"# Leitfaden\n{leitfaden}\n\n# Allgemeine Module (höchste Stufe)\n" + "\n".join(module)
-
-
-def zu_descendant(name):
-    """Fertigkeiten und eigene Module eines Descendants."""
-    held = next(d for d in _lesen("descendant") if d["descendant_name"] == name)
-    skills = [
-        f"{s['skill_name']} ({s['element_type']}, {s['arche_type']}): {s['skill_description']}"
-        for s in held["descendant_skill"]
-    ]
-    module = [
-        _modulzeile(m) for m in _lesen("module") if held["descendant_id"] in m["available_descendant_id"]
-    ]
-    return f"# {name}: Fertigkeiten\n" + "\n".join(skills) + "\n\n# Eigene Module\n" + "\n".join(module)

@@ -208,46 +208,19 @@ jedes Mal überschrieben.
   in der Umgebungsvariable `UPDATE_ADRESSE`. „Läufe teilen“ und „Nutzer online“ brauchen dazu das Zertifikat eines passenden Servers in `UPDATE_ZERTIFIKAT`.
 - Testen: `python -m unittest`
 
-## Variante mit Claude (`python assistent.py`, kostenpflichtig)
-
-Schaut beim Spielen zu und gibt Tipps per Sprache, nur auf Deutsch: Karten (Variable Codes) in Trials, Module,
-Boss-Mechaniken. Sie liest nur den Bildschirm und drückt nie eine Taste im Spiel.
-
-### Einrichten
-
-1. `pip install -r requirements.txt`
-2. `ant auth login` (oder `ANTHROPIC_API_KEY` setzen).
-   ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-
-### Benutzen
-
-1. Spiel im randlosen Fenstermodus starten.
-2. `python assistent.py` starten, mit Overlay: `python assistent.py --overlay`
-
-**F8** Tipp sofort, **F9** Pause, **Strg+C** im Fenster beendet.
-
-Fotografiert wird nur, solange das Spiel im Vordergrund ist. Die Bilder gehen an die Claude-API (auch der Chat im Bild)
-und werden hier nicht gespeichert. `verlauf.jsonl` merkt sich Tipps und Notizen. Zum Zurücksetzen löschen.
-
-Beim Start werden höchstens einmal täglich Nexons offizielle Spieldaten geladen. Nach einem Patch oder nach 7 Tagen
-schreibt Claude per Websuche `wissen/leitfaden.md` neu.
-
-### Kosten
-
-Jede Anfrage kostet Geld. Modell, Abstände und die Obergrenze pro Stunde stehen oben in `assistent.py`.
-
 ## Risiko
 
 Der Support von Nexon hat die App bisher weder freigegeben noch bestätigt. Nexon bestraft „unauthorized programs“ mit permanentem
 Bann und erklärt öffentlich nicht genau, was dazu zählt. Dieses Programm greift nicht auf das Spiel zu, aber eine Garantie gibt es
 nicht. Bis zu einer Freigabe nutzt du es auf eigenes Risiko. Nutze es so lange am besten nur ab und zu und nicht dauerhaft.
 
-In der kostenlosen Variante ist das Overlay an, bis du „Stimme“ oder „Nur App“ wählst, in der Claude-Variante ist es aus.
-Am wenigsten macht die App mit „Nur App“ (nichts liegt über dem Spiel, lies die Tipps etwa auf einem zweiten Bildschirm)
-und „Nur mit F8“ (Bildschirmfotos zur Kartenerkennung nur auf Tastendruck). Beides steht unter „Einstellungen“. Die App
-versteckt sich nicht, und ein Schutz vor einem Bann ist das nicht.
+Das Overlay ist an, bis du „Stimme“ oder „Nur App“ wählst. Am wenigsten macht die App mit „Nur App“ (nichts liegt über dem Spiel,
+lies die Tipps etwa auf einem zweiten Bildschirm) und „Nur mit F8“ (Bildschirmfotos zur Kartenerkennung nur auf Tastendruck). Beides
+steht unter „Einstellungen“. Die App versteckt sich nicht, und ein Schutz vor einem Bann ist das nicht.
 
 ## Lizenz
 
 [GPL-3.0](LICENSE). Mitgeliefert werden unter anderem Piper und eSpeak NG (GPL-3.0), Kokoro-ONNX, pywebview und ONNX Runtime. Ihre
 Lizenztexte liegen in der installierten App unter `_internal\lizenzen`. Spieldaten und Bilder gehören Nexon, die App lädt sie direkt von dort.
+
+Data based on NEXON Open API.

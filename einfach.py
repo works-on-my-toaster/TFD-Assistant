@@ -45,7 +45,7 @@ import aufnahme
 import teilen
 import update
 import wissen
-from assistent import F8, F9, Overlay, spielfenster
+from overlay import Overlay, spielfenster
 
 ORDNER, DATEN = Path(__file__).parent, wissen.DATEN  # was zum Programm gehört und was dem Spieler gehört
 EINSTELLUNGEN = DATEN / "einstellungen.json"
@@ -55,12 +55,12 @@ VIDEOS = DATEN / "aufnahmen"
 SICHERUNGEN = DATEN / "sicherungen"
 STIMMEN = DATEN / "stimmen"
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.2"
+VERSION = "2.2.1"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
 BEHALTEN = 14  # so viele Sicherungen bleiben
-F7, F10 = 0, 3
+F7, F8, F9, F10 = range(4)
 NEUER_LAUF_NACH = 3600  # Sekunden ohne gewählte Karte, danach gehört die nächste Auswahl zu einem neuen Lauf
 STILE = ("waffe", "skill")
 MODI = ("Trials", "Onslaught")
