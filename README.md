@@ -92,7 +92,7 @@ the app is in front.
 Tips come as an overlay or by voice. The app downloads a voice the first time you pick it (Thorsten and LJSpeech 114 MB each, the other
 English ones 354 MB in total). After that it works offline. Set the language (German/English), voice (nine English, one German), speed and
 volume on the "Settings" page. You hear a sample after every change to the voice and with "Test voice".
-You can also pick one of eight color themes there: Night blue, Black, Ocean, Forest, Violet, Ruby, Light or Clean. "Test overlay" shows an example, even without the game.
+You can also pick one of five designs there: Reticle (the default), Premiere, Card table, Gauge (light) or Scoreboard. Each has its own cards, navigation and fonts. "Test overlay" shows an example, even without the game.
 "Size" makes everything in the app smaller or larger. The window opens again where it was last.
 
 Pictures come from Nexon. After the first start, the app loads them onto your PC in the background (about 1,300 files, roughly a

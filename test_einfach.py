@@ -401,10 +401,10 @@ class Texte(unittest.TestCase):
         self.assertEqual([t.count("\n") for t in einfach.TEXTE["hilfe_farben_text"]], [3, 3])  # je Zeile eine Farbe
 
     def test_themen_sind_vollständig_und_lesbar(self):
-        css = (einfach.ORDNER / "fenster.html").read_text(encoding="utf-8")
+        css = (einfach.ORDNER / "designs.css").read_text(encoding="utf-8")
 
         def farben(kopf):
-            return dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", css.split(kopf + " {", 1)[1].split("}", 1)[0]))
+            return dict(re.findall(r"--([\w-]+): (#[0-9a-f]{6});", css.split(kopf + "] {", 1)[1].split("}", 1)[0]))
 
         def hell(farbe):
             r, g, b = (k / 12.92 if k <= 0.04045 else ((k + 0.055) / 1.055) ** 2.4
@@ -412,16 +412,25 @@ class Texte(unittest.TestCase):
             return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
         paare = [("schrift", f) for f in ("grund", "seite", "feld", "feld-hell", "gewählt", "nimmt-auf")] + [("auf-blau", f) for f in ("blau-tief", "blau-hell")]
-        paare += [("leise", f) for f in ("grund", "seite", "feld", "feld-hell")]
+        paare += [("auf-gold", "gold")] + [("leise", f) for f in ("grund", "seite", "feld", "feld-hell")]
         paare += [(v, f) for v in ("gold", "rot", "blau") for f in ("seite", "feld")]
         paare += [(f"stufe-{i}", f) for i in range(1, 5) for f in ("feld", "feld-hell")]
         for thema, grund in einfach.THEMEN.items():
-            f = farben(":root") | ({} if thema == "Nacht" else farben(f"[data-thema={thema}]"))
-            f.setdefault("auf-blau", f["schrift"])
+            f = farben("[data-thema=Visier") | farben(f"[data-thema={thema}")
             self.assertEqual(f["grund"], grund, thema)
             for vorn, hinten in paare:
                 a, b = sorted((hell(f[vorn]), hell(f[hinten])))
                 self.assertGreaterEqual((b + 0.05) / (a + 0.05), 4.5, f"{thema}: {vorn} auf {hinten}")
+
+    def test_seite_hat_design_und_alle_schriften(self):
+        """Das Fenster lädt keine Dateien neben sich: Fehlt eine Schrift, merkte es sonst niemand."""
+        html = einfach.seite_laden("Kartentisch")
+        self.assertIn('data-thema="Kartentisch"', html)
+        self.assertNotIn("url(schriften/", html)
+        self.assertNotIn("designs.css\"", html)
+        for datei in (einfach.ORDNER / "schriften").glob("*.woff2"):
+            self.assertIn(f"url(schriften/{datei.name})", (einfach.ORDNER / "designs.css").read_text(encoding="utf-8"))
+            self.assertTrue((datei.parent / f"{datei.stem.split('-')[0]}-Lizenz.txt").exists(), datei.name)
 
 
 class Zeitverhalten(unittest.TestCase):

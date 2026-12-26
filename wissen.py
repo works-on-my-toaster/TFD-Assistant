@@ -1,4 +1,5 @@
 """Hält Nexons Spieldaten und Bilder aktuell."""
+import colorsys
 import functools
 import http.client
 import io
@@ -233,6 +234,22 @@ def bilder():
     """{Descendant: [Bild, Skill 1 bis 4, Passiv]}, Adressen bei Nexon."""
     return {d["descendant_name"]: [d["descendant_image_url"]] + [s["skill_image_url"] for s in d["descendant_skill"]]
             for d in _lesen("descendant")}
+
+
+@functools.lru_cache(2)
+def farbton(held):
+    """Der Farbton (0 bis 360), der im Bild des Descendants am kräftigsten ist. None ohne Bild oder ohne Farbe."""
+    try:
+        bild = Image.open(BILDER / f"{bilder()[held][0].rsplit('/', 1)[-1]}.webp").convert("RGBA").resize((48, 48))
+    except (KeyError, OSError):  # noch nichts gewählt oder noch nicht geladen
+        return None
+    töne = [0] * 24
+    for r, g, b, deckung in bild.getdata():
+        ton, kraft, hell = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        haut = ton < 0.125 and kraft < 0.65  # Gesichter sagen nichts über die Farbe der Figur
+        if deckung > 128 and kraft > 0.25 and hell > 0.2 and not haut:
+            töne[int(ton * 24) % 24] += kraft * kraft * hell
+    return töne.index(max(töne)) * 15 + 7 if any(töne) else None
 
 
 def bilder_laden():

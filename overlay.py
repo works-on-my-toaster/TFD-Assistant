@@ -37,10 +37,10 @@ def overlay_bild(text, f):
         else:
             zeilen[-1] = probe
     breite, höhe = p(38) + round(max(map(schrift.getlength, zeilen))), p(28 + 25 * len(zeilen))
-    bild = Image.new("RGB", (breite, höhe), "#1a2030")
+    bild = Image.new("RGB", (breite, höhe), "#0b1013")
     stift = ImageDraw.Draw(bild)
     for i, zeile in enumerate(zeilen):
-        stift.text((p(18), höhe / 2 + p(25) * (i - (len(zeilen) - 1) / 2)), zeile, "#f0f3fa", schrift, "lm")
+        stift.text((p(18), höhe / 2 + p(25) * (i - (len(zeilen) - 1) / 2)), zeile, "#e9f1f3", schrift, "lm")
     return bild.resize((breite // 3, höhe // 3), Image.LANCZOS)
 
 
@@ -93,7 +93,7 @@ class Overlay:
         for fenster in (self.tk, self.rahmen):
             fenster.overrideredirect(True)
             fenster.attributes("-topmost", True, "-alpha", 0.93)
-            self.schilder[fenster] = tk.Label(fenster, bd=0, bg=LEER if fenster is self.rahmen else "#1a2030")
+            self.schilder[fenster] = tk.Label(fenster, bd=0, bg=LEER if fenster is self.rahmen else "#0b1013")
             self.schilder[fenster].pack()
             fenster.update()
             kennung = win32gui.GetAncestor(fenster.winfo_id(), win32con.GA_ROOT)

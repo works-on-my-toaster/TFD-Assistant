@@ -60,6 +60,12 @@ class Dateien(MitDateien):
                 self.assertEqual((self.ordner / "einstellungen.defekt.json").read_bytes(), inhalt)
                 self.assertEqual(json.loads(self.wahl.read_bytes())["build"], "Waffe")
 
+    def test_altes_farbthema_wird_zum_neuen_standard(self):
+        for alt in ("Nacht", "Clean", "Hell"):
+            self.wahl.write_text(json.dumps({"held": "Raven", "thema": alt}), encoding="utf-8")
+            app = self.app()
+            self.assertEqual((app.wahl["thema"], app.wahl["held"]), ("Visier", "Raven"))
+
     def test_abbruch_beim_speichern_lässt_alte_einstellungen_stehen(self):
         app = self.app()
         app.auswahl_anwenden()
@@ -719,7 +725,7 @@ class Sicherungen(MitDateien):
 
     def test_zurückholen(self):
         self.läufe.write_bytes(self.LAUF * 3)
-        self.wahl.write_text('{"held": "Raven", "thema": "Wald", "build": "Skill"}', encoding="utf-8")
+        self.wahl.write_text('{"held": "Raven", "thema": "Premiere", "build": "Skill"}', encoding="utf-8")
         app = self.app()
         app.rahmen_färben = app.vergrößern = mock.Mock()
         with self.zeit("2026-12-20 08-00-00", "2026-12-26 10-00-00", "2026-12-26 11-00-00"):
@@ -729,7 +735,7 @@ class Sicherungen(MitDateien):
             self.assertEqual((app.läufe, self.läufe.read_bytes(), app.sicherungen[0]["läufe"]), ([], b"", 3))
             app.wählen("held", "Gley")
             app.befehl("zurückholen", ["2026-12-20 08-00-00"])
-        self.assertEqual((len(app.läufe), app.wahl["held"], app.wahl["thema"], self.läufe.read_bytes()), (3, "Raven", "Wald", self.LAUF * 3))
+        self.assertEqual((len(app.läufe), app.wahl["held"], app.wahl["thema"], self.läufe.read_bytes()), (3, "Raven", "Premiere", self.LAUF * 3))
         self.assertEqual([(s["name"][11:13], s["läufe"], s["aufnahmen"]) for s in app.sicherungen], [("11", 0, 1), ("10", 3, 1), ("08", 3, 0)])  # auch der Stand davor
         self.assertEqual(einfach.SCHÄDEN.read_bytes(), b"")  # damals gab es noch keine Aufnahmen
         app.befehl("zurückholen", ["../einstellungen"])

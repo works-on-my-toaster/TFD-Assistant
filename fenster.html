@@ -5,58 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TFD Assistant</title>
 <style>
-/* Gold heißt immer "diese Karte", Blau (je Thema ein anderer Ton) immer "hier kannst du etwas einstellen". */
-[data-thema=Nacht], :root {
-  --grund: #1a2030; --seite: #212839; --feld: #2b3449; --feld-hell: #364159; --linie: #3a4560;
-  --gewählt: #304677; --daten: #b9c4dc; --linie-stark: #76829e; --r-s: 6px; --r-m: 8px; --r-l: 12px;
-  --stufe-1: #c3cad8; --stufe-2: #c3a6f5; --stufe-3: #eda46c; --stufe-4: #f39bbd;
-  --ecke: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);  /* angeschnittene Ecke: nur für Waffenbilder */
-  --schrift: #f0f3fa; --leise: #b6bfd3; --gold: #f3d06a; --blau: #86adff; --blau-tief: #3c62b8; --rot: #ff9c8f;
-  --text: Roboto, "Segoe UI Variable Text", "Segoe UI", sans-serif; --anzeige: Poppins, "Segoe UI Variable Display", "Segoe UI", sans-serif;
-  --kurve: cubic-bezier(.2, .8, .2, 1);
-  --blau-hell: #446ac1; --ring: #46526e; --ring-leer: #333e57; --ring-figur: #56627f;
-  --auf-blau: var(--schrift); --signal: #ff7a6b; --nimmt-auf: #8d3a3a; --schatten: #0a0e1a;
-  color-scheme: dark;
-}
-/* Themen: tauschen nur Farben. --grund steht für die Titelleiste auch in THEMEN (einfach.py). */
-[data-thema]:not([data-thema=Nacht]) {
-  --ring: color-mix(in srgb, var(--linie) 80%, var(--linie-stark)); --ring-leer: var(--feld-hell); --ring-figur: color-mix(in srgb, var(--linie), var(--linie-stark));
-}
-[data-thema=Schwarz] {
-  --grund: #000000; --seite: #0d0e11; --feld: #1b1d22; --feld-hell: #282b32; --linie: #30343c; --linie-stark: #737985; --gewählt: #1f3a5c;
-  --daten: #bcc3cf; --schrift: #f2f4f7; --leise: #b0b6c1; --blau: #7cc4ff; --blau-tief: #1f5f96; --blau-hell: #2a72b0;
-}
-[data-thema=Ozean] {
-  --grund: #0c2229; --seite: #112d36; --feld: #1a3b46; --feld-hell: #244b58; --linie: #2b5360; --linie-stark: #6a96a4; --gewählt: #175563;
-  --daten: #a9cdd6; --schrift: #ebf6f8; --leise: #a9c4cc; --blau: #5fdcec; --blau-tief: #12687a; --blau-hell: #17788d;
-}
-[data-thema=Wald] {
-  --grund: #14211b; --seite: #1a2b23; --feld: #24392f; --feld-hell: #30493d; --linie: #365145; --linie-stark: #729283; --gewählt: #21563f;
-  --daten: #b0ccbd; --schrift: #eef6f1; --leise: #afc5b9; --blau: #72e0a8; --blau-tief: #23694a; --blau-hell: #2c7d59;
-}
-[data-thema=Violett] {
-  --grund: #1f1830; --seite: #281f3d; --feld: #342950; --feld-hell: #423564; --linie: #493b6d; --linie-stark: #8a7ab0; --gewählt: #4a3585;
-  --daten: #c5b9e0; --schrift: #f4f0fb; --leise: #c0b5d6; --blau: #bfa2ff; --blau-tief: #6243b0; --blau-hell: #7352c6;
-}
-[data-thema=Rubin] {
-  --grund: #28151f; --seite: #341b28; --feld: #442535; --feld-hell: #563145; --linie: #5f374c; --linie-stark: #a27489; --gewählt: #6b2850;
-  --daten: #dcb9c9; --schrift: #fbf0f5; --leise: #d3b3c1; --blau: #ff9ad5; --blau-tief: #94316c; --blau-hell: #ab3c7f;
-}
-[data-thema=Hell] {
-  --grund: #dde2ec; --seite: #f4f6fa; --feld: #e3e8f1; --feld-hell: #d3dae7; --linie: #c3cbda; --linie-stark: #77829a; --gewählt: #c9d8fb;
-  --daten: #55617a; --schrift: #1a2030; --leise: #4c566b; --blau: #2453b8; --blau-tief: #b3c8fb; --blau-hell: #9fb9f8;
-  --stufe-1: #505a6e; --stufe-2: #6a3fb8; --stufe-3: #8f4708; --stufe-4: #a32560; --gold: #765400; --rot: #a82c1c;
-  --signal: #c43525; --nimmt-auf: #f5b9b1; --schatten: #7c879e; color-scheme: light;
-}
-[data-thema=Clean] {
-  --grund: #f3f4f6; --seite: #ffffff; --feld: #f9fafb; --feld-hell: #eef0f3; --linie: #e5e7eb; --linie-stark: #6b7280; --gewählt: #eff6ff;
-  --daten: #4b5563; --schrift: #111827; --leise: #4b5563; --blau: #2563eb; --blau-tief: #2563eb; --blau-hell: #1d4ed8; --auf-blau: #ffffff;
-  --stufe-1: #4b5563; --stufe-2: #7c3aed; --stufe-3: #b05109; --stufe-4: #be185d; --gold: #a84b08; --rot: #c81e1e;
-  --signal: #dc2626; --nimmt-auf: #fecaca; --schatten: #6b7280; color-scheme: light;
-}
-[data-thema=Clean] #aufnehmen::before { background: var(--nimmt-auf); }
-/* Nexons Symbole für Fertigkeiten und Module sind weiß */
-:is([data-thema=Hell], [data-thema=Clean]) :is(#gruppen img, .symbolbild img) { filter: brightness(0) opacity(.75); }
+/* Aufbau für alle Designs. Farben, Schriften und was jedes Design anders macht, stehen in designs.css. */
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
 body {
@@ -589,8 +538,10 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
 </style>
+<link rel="stylesheet" href="designs.css">
 </head>
 <body>
+<div id="licht" aria-hidden="true"></div>
 <svg hidden>
   <symbol id="pause-an" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="weiter" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
@@ -962,7 +913,7 @@ function suchen() {
   $("#suche-leer").hidden = !!$("[data-name=held] label:not([hidden])");
 }
 
-/** Das Farbthema als kleines Bild der App. data-thema gilt auch für einen Teil der Seite. */
+/** Das Design als kleines Bild der App. data-thema gilt auch für einen Teil der Seite. */
 function vorschau(thema) {
   const feld = neu("div", "vorschau");
   feld.dataset.thema = thema;
@@ -1013,7 +964,7 @@ function läufeZeigen(s) {
   const da = s.läufe.length > 0, modus = (l) => l.modus || "Trials", imModus = s.läufe.filter((l) => !sicht.laufmodus || modus(l) === sicht.laufmodus);
   $("#läufe-leer").hidden = da;
   for (const e of alle("#läufe > div:not(:first-child, #läufe-leer)")) e.hidden = !da;
-  if (!da) return;
+  if (!da || !top_) return;  // die Kartennamen kommen erst mit topLaden, das ruft hier noch einmal an
   $("#alle-läufe").textContent = s.läufe_zahl > s.läufe.length ? mitWerten(s.t.letzte_läufe, { zahl: s.läufe.length }) : s.t.alle_läufe;
   $("#laufmodus").setAttribute("aria-label", s.t.modus);
   sichtSchalter($("#laufmodus"), [["", s.t.alle], ...s.felder.modus], läufeZeigen);
@@ -1188,6 +1139,7 @@ function blattZeigen(s) {
   for (const [sekunde, name] of l.karten) {
     const punkt = neu("i"), li = neu("li");
     punkt.style.left = Math.min(100, sekunde / Math.max(l.dauer, 1) * 100) + "%";
+    punkt.style.setProperty("--t", Math.min(1, sekunde / Math.max(l.dauer, 1)));  // Design "Visier": der Lauf als Uhr
     punkt.title = name;
     li.append(neu("span", "", minSek(sekunde)), name);
     linie.append(punkt);
@@ -1993,15 +1945,46 @@ function gewählteZeigen(s) {
 
 function kartenZeigen(s) {
   $("#karten").hidden = !s.karten.length;
+  $("#karten").dataset.zahl = s.karten.length;
+  document.body.classList.toggle("mit-karten", s.karten.length > 0);
   $("#karten").replaceChildren(...s.karten.map((k) => {
     const li = neu("li", "karte" + (k.platz === s.beste ? " beste" : ""));
-    li.append(neu("span", "nur-sr", s.t.platz.replace("{platz}", k.platz) + (k.platz === s.beste ? ", " + s.t.schild_nimm : "")),
-      ring(k.platz, k.punkte), neu("span", "name", k.name), neu("span", "punkte", k.anzeige));
+    const wert = neu("span", "wert", k.punkte);  // groß als Zahl, vorgelesen wird k.anzeige
+    wert.setAttribute("aria-hidden", "true");
+    li.style.setProperty("--p", Math.min(k.punkte, 10));
+    li.append(neu("span", "nummer", mitWerten(s.t[k.platz === s.beste ? "karte_nimm" : "karte_nr"], k)), ring(k.platz, k.punkte), wert, neu("span", "name", k.name), neu("span", "punkte", k.anzeige));
     if (k.grund) li.append(neu("span", "grund " + (k.schlecht ? "nachteil" : "leise"), k.grund));
     return li;
   }));
   $("#karten").getBoundingClientRect();  // Anfangszustand festhalten, sonst läuft die Animation nicht
   for (const k of alle(".karte")) k.classList.add("an");
+  zielZeigen(s);
+}
+
+/** Design "Visier": Um das Bild des Descendants liegt je Karte ein Bogen, gefüllt nach Punkten, ein Pfeil zeigt auf die beste. */
+function zielZeigen(s) {
+  $("#figur .ziel")?.remove();
+  if (!s.karten.length) return;
+  const svg = document.createElementNS(SVG, "svg"), n = s.karten.length;
+  const teil = (art, klasse, werte) => { const e = document.createElementNS(SVG, art); e.setAttribute("class", klasse); for (const [k, v] of Object.entries(werte)) e.setAttribute(k, v); svg.append(e); };
+  svg.setAttribute("class", "ziel");
+  svg.setAttribute("viewBox", "0 0 336 336");
+  svg.setAttribute("aria-hidden", "true");
+  teil("circle", "fein", { cx: 168, cy: 168, r: 150 });
+  s.karten.forEach((k, i) => {
+    const mitte = n > 1 ? i * 180 / (n - 1) - 90 : 0, breit = Math.min(8.5, 170 / n / 10 * (n > 3 ? 1 : 1.5)), beste = k.platz === s.beste;  // links, oben, rechts
+    for (let j = 0; j < 10; j++) teil("circle", j < Math.round(k.punkte) ? beste ? "gold" : "voll" : "", { cx: 168, cy: 168, r: 132, pathLength: 360, "stroke-dasharray": `${breit * .7} 360`, transform: `rotate(${mitte - 90 + (j - 5) * breit} 168 168)` });
+    if (beste) teil("path", "pfeil", { d: "M168 2l12 18h-24z", transform: `rotate(${mitte} 168 168)` });
+  });
+  $("#figur").append(svg);
+}
+
+/** "Nimm Karte 2 von links: Hypernova" in zwei Teilen, damit jedes Design den Namen groß zeigen kann. */
+function tippZeigen(s) {
+  if ($("#tipp").textContent === s.tipp) return;
+  const k = s.karten.find((k) => k.platz === s.beste), satz = k && mitWerten(s.t.nimm, k);
+  if (!satz || !s.tipp.startsWith(satz)) return $("#tipp").replaceChildren(s.tipp);
+  $("#tipp").replaceChildren(neu("span", "", satz.slice(0, -k.name.length)), neu("b", "", k.name), s.tipp.slice(satz.length));
 }
 
 /** Läufe mit der jetzigen Auswahl, wie App.passende() in einfach.py. */
@@ -2177,7 +2160,8 @@ function zeigen(s) {
   $("#verbindung").textContent = s.t[s.läuft ? "spiel_da" : "spiel_fehlt"];
   $("#pause span").textContent = s.t[s.pause ? "weiter" : "pause"];
   $("#pause use").setAttribute("href", s.pause ? "#weiter" : "#pause-an");
-  setzen($("#tipp"), s.tipp);
+  tippZeigen(s);
+  document.documentElement.style.setProperty("--ton", s.farbton ?? 39);  // Design "Premiere": die Farbe des Descendants
   $("#schritt").textContent = s.schritt;
   if (anders("t")) hilfeZeigen(s);
   if (anders("t", "sicherungen", "läufe_zahl")) datenZeigen(s);
@@ -2218,6 +2202,8 @@ function zeigen(s) {
     if (anders("felder") || s.wahl.held !== vorher.wahl.held) {
       const reif = ring("", 0);
       $("#figur").replaceChildren(reif, bild(s.wahl.held, s.felder.bilder[s.wahl.held]?.[0]));
+      zielZeigen(s);
+      $("#licht").replaceChildren(bild(s.wahl.held, s.felder.bilder[s.wahl.held]?.[0]));
       $("#figur").setAttribute("aria-label", text("held"));
       $("#figur").title = text("held");
     }

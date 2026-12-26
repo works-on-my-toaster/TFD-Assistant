@@ -93,7 +93,7 @@ Spiel oder die App vorn ist.
 Tipps kommen als Overlay oder per Stimme. Eine Stimme lädt die App, sobald du sie zum ersten Mal auswählst (Thorsten und LJSpeech
 je 114 MB, die übrigen englischen zusammen 354 MB), danach geht sie ohne Internet. Sprache (Deutsch/Englisch), Stimme (Englisch
 neun, Deutsch eine), Tempo und Lautstärke stellst du auf der Seite „Einstellungen“ ein. Nach jeder Änderung an der Stimme und mit „Stimme testen“ hörst du eine Probe.
-Dort wählst du auch eines von acht Farbthemen: Nachtblau, Schwarz, Ozean, Wald, Violett, Rubin, Hell oder Clean. „Overlay testen“ zeigt ein Beispiel, auch ohne Spiel.
+Dort wählst du auch eines von fünf Designs: Visier (der Standard), Premiere, Kartentisch, Messgerät (hell) oder Anzeigetafel. Jedes hat eigene Karten, eine eigene Navigation und eigene Schriften. „Overlay testen“ zeigt ein Beispiel, auch ohne Spiel.
 „Größe“ macht alles in der App kleiner oder größer. Das Fenster geht dort wieder auf, wo es zuletzt war.
 
 Die Bilder kommen von Nexon. Nach dem ersten Start lädt die App sie nebenher auf den PC (etwa 1.300 Stück, rund 40 MB Download,
@@ -224,6 +224,6 @@ steht unter „Einstellungen“. Die App versteckt sich nicht, und ein Schutz vo
 ## Lizenz
 
 [GPL-3.0](LICENSE). Mitgeliefert werden unter anderem Piper und eSpeak NG (GPL-3.0), Kokoro-ONNX, pywebview und ONNX Runtime. Ihre
-Lizenztexte liegen in der installierten App unter `_internal\lizenzen`. Spieldaten und Bilder gehören Nexon, die App lädt sie direkt von dort.
+Lizenztexte liegen in der installierten App unter `_internal\lizenzen`, die der Schriften unter `_internal\schriften`. Spieldaten und Bilder gehören Nexon, die App lädt sie direkt von dort.
 
 Data based on NEXON Open API.

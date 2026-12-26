@@ -1,0 +1,352 @@
+/* Die fünf Designs. Der Aufbau der Seiten steht in fenster.html, hier steht nur, was ein Design anders macht.
+   Gold heißt immer "diese Karte" oder "das Wichtigste hier", Blau-tief immer "ausgewählt". */
+@font-face { font-family: "Chakra Petch"; font-weight: 500; src: url(schriften/ChakraPetch-500.woff2); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: url(schriften/ChakraPetch-600.woff2); }
+@font-face { font-family: "Red Hat Display"; font-weight: 500 900; src: url(schriften/RedHatDisplay-500.woff2); }
+@font-face { font-family: "Red Hat Text"; font-weight: 400 600; src: url(schriften/RedHatText-400.woff2); }
+@font-face { font-family: "Zilla Slab"; font-weight: 600; src: url(schriften/ZillaSlab-600.woff2); unicode-range: U+0-2F, U+3A-FFFF /* Ziffern aus Plex, die von Zilla tanzen aus der Zeile */; }
+@font-face { font-family: "IBM Plex Sans"; font-weight: 400 600; src: url(schriften/IBMPlexSans-400.woff2); }
+@font-face { font-family: "Doto"; font-weight: 900; src: url(schriften/Doto-900.woff2); }
+@font-face { font-family: "Doto Ziffern"; font-weight: 900; src: url(schriften/Doto-900.woff2); unicode-range: U+30-39; }
+@font-face { font-family: "Schibsted Grotesk"; font-weight: 400 700; src: url(schriften/SchibstedGrotesk-400.woff2); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url(schriften/BarlowCondensed-600.woff2); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url(schriften/BarlowCondensed-700.woff2); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; src: url(schriften/BarlowCondensed-800.woff2); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url(schriften/Barlow-500.woff2); }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url(schriften/Barlow-600.woff2); }
+
+/* ---------- Farben und Schriften ---------- */
+:root, [data-thema=Visier] {
+  --grund: #0b1013; --seite: #10171b; --feld: #172127; --feld-hell: #22303a; --linie: #2f3f48; --linie-stark: #6d8591; --gewählt: #332d14;
+  --daten: #b9cad1; --schrift: #e9f1f3; --leise: #a9bac2; --gold: #f3d06a; --auf-gold: #251b00; --blau: #f3d06a; --blau-tief: #e9f1f3; --blau-hell: #ffffff; --auf-blau: #0b1013;
+  --rot: #ff9c8f; --signal: #ff7a6b; --nimmt-auf: #8d3a3a; --schatten: #000000; --stufe-1: #c3cad8; --stufe-2: #c3a6f5; --stufe-3: #eda46c; --stufe-4: #f39bbd;
+  --ring: #34454e; --ring-leer: #22303a; --ring-figur: #56666f; --r-s: 0px; --r-m: 0px; --r-l: 0px; --kurve: cubic-bezier(.2, .8, .2, 1);
+  --ecke: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);  /* angeschnittene Ecke: nur für Waffenbilder */
+  --text: "Chakra Petch", "Segoe UI", sans-serif; --anzeige: "Chakra Petch", "Segoe UI", sans-serif; color-scheme: dark;
+}
+[data-thema=Premiere] {
+  --grund: #17141f; --seite: #1b1824; --feld: #2c2836; --feld-hell: #3c3748; --linie: #3a3546; --linie-stark: #8a8499; --gewählt: #4a4458;
+  --daten: #d5d0de; --schrift: #ffffff; --leise: #cdc8d6; --gold: #ffd079; --auf-gold: #1d1604; --blau: #ffd079; --blau-tief: #ffffff; --blau-hell: #ece8f4; --auf-blau: #15121c;
+  --rot: #ffb3a8; --stufe-1: #d5d9e4; --stufe-2: #d2bcff; --stufe-3: #ffbe8a; --stufe-4: #ffb3d0; --ring: #4a4458; --ring-leer: #3c3748; --ring-figur: #6b6578;
+  --r-s: 10px; --r-m: 22px; --r-l: 24px; --text: "Red Hat Text", "Segoe UI", sans-serif; --anzeige: "Red Hat Display", "Segoe UI", sans-serif; color-scheme: dark;
+}
+[data-thema=Kartentisch] {
+  --grund: #0a3430; --seite: #0f4a44; --feld: #0b3d38; --feld-hell: #08302c; --linie: #1c5c55; --linie-stark: #7fa8a1; --gewählt: #17635a;
+  --daten: #d6e6e1; --schrift: #f3faf7; --leise: #c6ddd7; --gold: #ffc83d; --auf-gold: #17211f; --blau: #ffc83d; --blau-tief: #fbfaf5; --blau-hell: #ffffff; --auf-blau: #17211f;
+  --rot: #ffb4a8; --signal: #d33a2c; --nimmt-auf: #8d2f2a; --stufe-1: #d3dbe0; --stufe-2: #d5c0ff; --stufe-3: #ffbe8a; --stufe-4: #ffb3d0;
+  --ring: #1c5c55; --ring-leer: #17635a; --ring-figur: #7fa8a1; --r-s: 7px; --r-m: 10px; --r-l: 14px;
+  --text: "IBM Plex Sans", "Segoe UI", sans-serif; --anzeige: "Zilla Slab", "IBM Plex Sans", serif; color-scheme: dark;
+}
+[data-thema=Messgerät] {
+  --grund: #d3d5d3; --seite: #d9dbd9; --feld: #e6e8e5; --feld-hell: #f5f6f4; --linie: #b4b8b5; --linie-stark: #7b817e; --gewählt: #f9ddd1;
+  --daten: #3d4341; --schrift: #1b1d1c; --leise: #484d4b; --gold: #8f3200; --auf-gold: #ffffff; --blau: #8f3200; --blau-tief: #1b1d1c; --blau-hell: #3a3e3c; --auf-blau: #ffffff;
+  --rot: #a32010; --signal: #d42a10; --nimmt-auf: #ffb59a; --schatten: #6d726f; --stufe-1: #484d58; --stufe-2: #6032b0; --stufe-3: #854005; --stufe-4: #9c2058;
+  --ring: #b4b8b5; --ring-leer: #c6cac7; --ring-figur: #7b817e; --r-s: 4px; --r-m: 8px; --r-l: 10px; --orange: #ff5b1f; --lcd: #b7c6a0; --lcd-tinte: #18210f;
+  --text: "Schibsted Grotesk", "Segoe UI", sans-serif; --anzeige: "Schibsted Grotesk", "Segoe UI", sans-serif; color-scheme: light;
+}
+[data-thema=Anzeigetafel] {
+  --grund: #0a1a66; --seite: #1a3fe0; --feld: #1230ad; --feld-hell: #0d2488; --linie: #1a3fe0; --linie-stark: #a9b8ff; --gewählt: #0a1a66;
+  --daten: #c9d3ff; --schrift: #ffffff; --leise: #dde3ff; --gold: #ffd90f; --auf-gold: #071146; --blau: #ffd90f; --blau-tief: #ffffff; --blau-hell: #ffd90f; --auf-blau: #071146;
+  --rot: #ffd2c9; --signal: #ff5a47; --nimmt-auf: #8d1c2e; --stufe-1: #dfe4ff; --stufe-2: #e0ccff; --stufe-3: #ffcb9b; --stufe-4: #ffc2dc;
+  --ring: #3f5ee6; --ring-leer: #2447d6; --ring-figur: #a9b8ff; --r-s: 0px; --r-m: 0px; --r-l: 0px;
+  --text: Barlow, "Segoe UI", sans-serif; --anzeige: "Barlow Condensed", "Bahnschrift Condensed", sans-serif; color-scheme: dark;
+}
+
+/* ---------- Für alle ---------- */
+body { font-weight: 500; }
+#licht, #figur .ziel { display: none; }
+.karte .punkte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.karte .ring { display: none; }
+.karte .nummer { font-size: 14px; color: var(--leise); }
+.karte .wert { font: 600 50px/1 var(--anzeige); font-variant-numeric: lining-nums; }
+.karte.beste .nummer { font-weight: 600; color: var(--gold); }
+#tipp:has(b) { display: block; } #tipp span { display: block; }
+.primär, #aufnehmen, .primär:hover, #aufnehmen:hover { background: var(--gold); color: var(--auf-gold); font-weight: 600; }
+.nimmt-auf #aufnehmen { color: var(--schrift); }
+#aufnehmen kbd { margin: 0; padding: 0 6px; color: inherit; }
+.säulen [aria-pressed=true] i { background: var(--gold); }
+.themen { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+@container (min-width: 1000px) { .themen { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* Vorschau in den Einstellungen: jedes Design in klein, mit drei Karten und seiner Navigation */
+.vorschau { position: relative; display: flex; align-items: end; gap: 5px; height: 84px; padding: 26px 14px 14px 30px; border-radius: 6px; background: linear-gradient(90deg, var(--grund) 16px, var(--seite) 16px); }
+.vorschau i, .vorschau i:nth-child(2), .vorschau i:nth-child(3) { flex: 1; height: 26px; border-radius: 0; background: var(--feld-hell); box-shadow: none; }
+.vorschau i:nth-child(2) { height: 40px; background: var(--gold); }
+.vorschau[data-thema=Premiere] { padding: 14px 12px 28px; background: radial-gradient(circle at 80% 10%, #8a6a3c, #2a2434 65%); }
+.vorschau[data-thema=Premiere]::after { content: ""; position: absolute; left: 25%; right: 25%; bottom: 7px; height: 11px; border-radius: 6px; background: #0f0d15; }
+.vorschau[data-thema=Premiere] i { border-radius: 6px; } .vorschau[data-thema=Premiere] i:nth-child(2) { flex: 1.8; }
+.vorschau[data-thema=Kartentisch] { justify-content: center; padding: 24px 12px 10px; background: linear-gradient(var(--grund) 12px, var(--seite) 12px); }
+.vorschau[data-thema=Kartentisch] i { flex: 0 0 25px; height: 36px; border-radius: 4px; background: #fbfaf5; rotate: -5deg; } .vorschau[data-thema=Kartentisch] i:nth-child(2) { rotate: none; translate: 0 -6px; box-shadow: 0 0 0 3px var(--gold); } .vorschau[data-thema=Kartentisch] i:nth-child(3) { rotate: 5deg; }
+.vorschau[data-thema=Messgerät] { padding-top: 40px; background: linear-gradient(var(--lcd), var(--lcd)) 28px 10px / calc(100% - 40px) 22px no-repeat, linear-gradient(90deg, #f5f6f4 0 14px, #0000 0) 7px 10px / 100% 62px no-repeat, var(--grund); }
+.vorschau[data-thema=Messgerät] i { height: 30px; border-radius: 3px; background: #2b2f2d; } .vorschau[data-thema=Messgerät] i:nth-child(2) { background: var(--orange); }
+.vorschau[data-thema=Anzeigetafel] { gap: 2px; padding: 12px 0 0; background: var(--grund); overflow: hidden; } .vorschau[data-thema=Anzeigetafel] i { height: 100%; background: var(--feld); } .vorschau[data-thema=Anzeigetafel] i:nth-child(2) { flex: 2.4; background: var(--gold); }
+@keyframes hochkommen { from { opacity: 0; transform: translateY(22px); } }
+
+/* ---------- Visier: Der geteilte Ring der App steht in der Mitte und zeigt auf die richtige Karte ---------- */
+:root[data-thema=Visier] {
+  body { background: radial-gradient(circle at 54% 42%, #17242b, var(--grund) 62%); }
+  main { background: none; border-radius: 0; }
+  :is(button:not(:where(.zeilenknopf, .wkarte, .link, .figur, .karte, nav *, .balken *, .säulen *, #aufnahmen *, .module *, .kartenliste *)), .schalter) { --e: 10px; box-shadow: none; background: var(--feld-hell); clip-path: polygon(var(--e) 0, 100% 0, 100% calc(100% - var(--e)), calc(100% - var(--e)) 100%, 0 100%, 0 var(--e)); }
+  button:not(:where(.link, .figur, .karte, nav *)):hover { background: #2c3b44; }
+  button:focus-visible { outline-offset: -3px; }
+  :is(.primär, #aufnehmen):is(button), :is(.primär, #aufnehmen):hover { background: var(--gold); }
+  .nimmt-auf #aufnehmen { background: var(--nimmt-auf); }
+  .chips :is([aria-pressed=true], [data-stand="1"]), .merken[aria-pressed=true] { background: var(--blau-tief); }
+  .chips [data-stand="-1"] { background: var(--feld); }
+  .pausiert #pause { background: var(--blau-tief); }
+  button[data-fragt] { background: var(--nimmt-auf); color: var(--schrift); }
+  .schalter { padding: 0; background: var(--feld); } .schalter::before { inset: 0 50% 0 0; border-radius: 0; } .drei::before { right: calc(100% * 2 / 3); } .schalter label { height: 42px; }
+  .schalter label:has(:focus-visible) { outline-offset: -3px; }
+  /* Kästen: Ecken wie im Sucher */
+  :is(.karte, .stand, .leerstand, .schritte li, .waffenplatz), #blatt, #gewählte { --l: var(--linie-stark); box-shadow: none; border-radius: 0; background: linear-gradient(var(--l), var(--l)) 0 0 / 18px 2px, linear-gradient(var(--l), var(--l)) 0 0 / 2px 18px, linear-gradient(var(--l), var(--l)) 100% 100% / 18px 2px, linear-gradient(var(--l), var(--l)) 100% 100% / 2px 18px, var(--feld); background-repeat: no-repeat; }
+  :is(details, .zeilenknopf), #aufnahmen button { box-shadow: inset 3px 0 var(--linie); border-radius: 0; } summary { border-radius: 0; }
+  :is(details[open], .zeilenknopf[aria-pressed=true]), #aufnahmen [aria-pressed=true] { box-shadow: inset 3px 0 var(--gold); }
+  .tafel details { box-shadow: none; }
+  .kacheln label { border-radius: 0; box-shadow: none; } .kacheln label:has(:checked) { box-shadow: inset 0 0 0 2px var(--gold); }
+  .bild { border-radius: 0; } .wkarte { border-radius: 0; box-shadow: none; }
+  kbd { background: none; box-shadow: none; padding: 0; margin-right: 6px; color: var(--gold); font-weight: 600; }
+  .säulen i { border-radius: 0; clip-path: polygon(0 8px, 8px 0, 100% 0, 100% 100%, 0 100%); }
+  /* Module als Rauten, wie im Spiel */
+  .module { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 8px; }
+  .module li:not(:has(button)) { background: none; padding: 0; gap: 8px; } .module li:not(:has(button)) .bild { width: 62px; height: 62px; margin: 13px; rotate: 45deg; background: var(--grund); box-shadow: 0 0 0 1px var(--linie-stark); transition: box-shadow .2s, background .2s; overflow: visible; }
+  .module li:not(:has(button)):hover .bild { box-shadow: 0 0 0 2px var(--gold); background: var(--gewählt); } .module li:not(:has(button)) .bild img { rotate: -45deg; }
+  .gespielt button, .kopf button { height: 42px; }
+  @media (min-width: 600px) {
+    body { grid-template-columns: 92px minmax(0, 1fr); }
+    nav { gap: 2px; padding: 12px 0; border-right: 1px solid var(--linie); }
+    nav button { flex-direction: column; justify-content: center; gap: 3px; height: 54px; padding: 0 2px; font-size: 13px; flex: none; background: none; }
+    nav button:hover { background: var(--feld); } nav [aria-current] { background: none; color: var(--gold); }
+    nav [aria-current]::before { left: auto; right: -6px; top: 50%; bottom: auto; width: 11px; height: 11px; translate: 0 -50%; rotate: 45deg; border-radius: 0; background: var(--grund); box-shadow: inset 0 0 0 1px var(--gold); }
+    nav { overflow: visible; } #suchknopf { background: none; box-shadow: none; margin: 0; } #suchknopf kbd { display: none; }
+    nav .status, nav .status + .status { display: block; padding: 4px 6px 0; text-align: center; line-height: 1.25; } nav .status::before { display: none; }
+  }
+  @media (max-height: 640px) { nav { overflow-y: auto; } nav .status { display: none !important; } }
+  .status::before { border-radius: 0; rotate: 45deg; }
+  .karte { min-height: 112px; padding: 14px 18px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-auto-rows: max-content; align-content: center; gap: 0 18px; text-align: left; }
+  .karte > * { grid-column: 2; margin: 0; padding: 0; max-width: none; } .karte .wert { grid-area: 1 / 1 / span 4; align-self: center; min-width: 42px; text-align: center; }
+  .karte .grund { font-size: 15px; }
+  .karte.beste { --l: var(--gold); background-color: #2b2715; box-shadow: none !important; } .beste .wert { font-size: 72px; color: var(--gold); } .beste .name { font-size: 27px; } .beste .nummer { font-size: 15px; }
+  .mit-karten #tipp b { font-weight: inherit; } .mit-karten #tipp span { display: inline; }
+  .karte { animation: ziel-karte .4s .12s var(--kurve) backwards; } .ziel { animation: ziel-dreh .7s var(--kurve); }
+  @container (min-width: 700px) {
+    /* Drei Karten um den Ring. Bei jeder anderen Zahl stehen sie wie sonst nebeneinander. */
+    .mit-karten #live:has(#karten[data-zahl="3"]) {
+      display: grid; grid-template-columns: minmax(0, 1fr) 236px minmax(0, 1fr); grid-template-rows: auto auto auto 236px auto auto; align-content: space-between; gap: 14px 52px; padding: 18px 28px 20px;
+      .bühne, .rat, #karten { display: contents; }
+      .kopf { grid-area: 1 / 1 / 2 / 3; } .gespielt { grid-area: 1 / 2 / 2 / 4; justify-self: end; flex-wrap: nowrap; }
+      #tipp { grid-area: 2 / 1 / 3 / 4; justify-self: center; text-align: center; font-size: 22px; padding: 0; max-width: 44em; }
+      .karte { align-self: center; } .karte:nth-child(1) { grid-area: 4 / 1; } .karte:nth-child(2) { grid-area: 3 / 1 / 4 / 4; justify-self: center; width: min(410px, 100%); margin-bottom: 14px; } .karte:nth-child(3) { grid-area: 4 / 3; }
+      #figur { display: block; grid-area: 4 / 2; width: 236px; height: 236px; overflow: visible; } #figur .ring { display: none; } #figur .ziel { display: block; position: absolute; inset: -30px; width: 296px; height: 296px; pointer-events: none; }
+      #figur .bild { inset: 24px; width: 188px; height: 188px; border-radius: 50%; mask: none; } #figur img { transition: transform .4s var(--kurve); } #figur:hover img { transform: scale(1.06); }
+      .lauf { grid-area: 5 / 1 / 6 / 4; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--linie); } .tasten { grid-area: 6 / 1 / 7 / 4; padding: 0; margin: 0; } #lauf-hilfe { display: none; }
+    }
+  }
+  .ziel circle { fill: none; stroke: var(--linie); stroke-width: 10; } .ziel .voll { stroke: var(--daten); } .ziel .gold { stroke: var(--gold); } .ziel .fein { stroke-width: 1; stroke: var(--linie-stark); } .ziel .pfeil { fill: var(--gold); }
+  /* Schaden: Der Lauf als Uhr, jede Karte an ihrer Zeit */
+  @container (min-width: 760px) {
+    #blatt:has(.verlauf) { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px 44px; align-items: center; padding: 28px; }
+    #blatt:has(.verlauf) > :not(.block) { grid-column: 2; } #blatt .block, #blatt .zahlen { display: contents; }
+    #blatt .verlauf { grid-area: 1 / 1 / 5 / 2; width: 268px; height: 268px; margin: 16px; border-radius: 50%; background: none; box-shadow: inset 0 0 0 8px var(--gold), inset 0 0 0 9px var(--feld), inset 0 0 0 40px var(--feld), inset 0 0 0 41px var(--linie); }
+    #blatt .verlauf i { left: 50% !important; top: 50%; width: 16px; height: 16px; margin: -8px; background: var(--grund); border: 3px solid var(--schrift); transform: rotate(calc(var(--t) * 1turn)) translateY(-130px); }
+    #blatt .zahlen div { grid-column: 2; display: flex; align-items: baseline; justify-content: space-between; max-width: 380px; } #blatt .zahlen div:first-child { grid-area: 1 / 1 / 5 / 2; display: block; text-align: center; justify-self: center; }
+    #blatt .zahlen div:first-child strong { font-size: 32px; } #blatt:has(.verlauf) .block > :is(h2, .genommen) { grid-column: 1 / 3; } .genommen { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } .genommen span { color: var(--gold); }
+  }
+}
+@keyframes ziel-karte { from { opacity: 0; transform: scale(.94); } } @keyframes ziel-dreh { from { transform: rotate(-120deg); opacity: 0; } }
+
+/* ---------- Premiere: Das Bild des Descendants beleuchtet die App, unten schwebt das Menü ---------- */
+:root[data-thema=Premiere] {
+  --glas: rgb(255 255 255 / .1); --gold: hsl(var(--ton) 100% 76%); --blau: var(--gold);
+  body { background: #0d0b12; }
+  #licht { display: block; position: fixed; inset: -20%; filter: blur(70px) saturate(1.7); pointer-events: none; } #licht .bild { width: 100%; height: 100%; background: none; font-size: 0; }
+  #licht::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(10 8 16 / .42), rgb(10 8 16 / .78) 75%); }
+  main { position: relative; background: none; border-radius: 0; } nav { position: relative; } nav button { background: none; }
+  @media (min-width: 600px) {
+    body { display: block; } main { height: 100%; mask: linear-gradient(#000 calc(100% - 108px), #0000 calc(100% - 72px)); }
+    section.seite { padding-bottom: 116px; } .korb { bottom: 96px; margin: 0 32px; border-radius: var(--r-m); box-shadow: 0 10px 30px rgb(0 0 0 / .5); } #einblendung { bottom: 104px; }
+  }
+  button, .schalter label { border-radius: 22px; } button { box-shadow: none; background: rgb(255 255 255 / .13); } button:hover { background: rgb(255 255 255 / .22); }
+  .link, .link:hover { background: none; border-radius: 4px; } .säulen button, .figur, .module button { background: none; } .säulen button:hover { background: var(--glas); } .merken { background: var(--feld-hell); }
+  :is(.primär, #aufnehmen):is(button) { background: var(--gold); } :is(.primär):hover, #aufnehmen:hover { background: #fff; } .nimmt-auf #aufnehmen { background: var(--nimmt-auf); }
+  .chips :is([aria-pressed=true], [data-stand="1"]), .merken[aria-pressed=true], .pausiert #pause { background: var(--blau-tief); color: var(--auf-blau); } .chips [data-stand="-1"] { background: none; box-shadow: inset 0 0 0 1px var(--linie-stark); }
+  button[data-fragt] { background: var(--feld); box-shadow: inset 0 0 0 2px var(--rot); }
+  .schalter { background: rgb(0 0 0 / .28); border-radius: 22px; } .schalter::before { border-radius: 19px; }
+  :is(.karte, details, .tafel, .stand, .eintrag, .waffenplatz, .leerstand, .schritte li, .wkarte, .zeilenknopf, .kacheln label, .balken button), #blatt, #gewählte, #aufnahmen button { box-shadow: none; background: var(--glas); }
+  :is(details, .tafel, .stand, .eintrag, .waffenplatz, .leerstand, .schritte li, .wkarte, .zeilenknopf), #blatt, #gewählte { border-radius: var(--r-l); } .tafel details { background: none; border-radius: 0; } summary { border-radius: var(--r-l); }
+  :is(.wkarte, .zeilenknopf, .kacheln label, .balken button, summary):hover, #aufnahmen button:hover { background: rgb(255 255 255 / .17); }
+  .kacheln label { border-radius: 18px; } .kacheln .bild, summary .bild { border-radius: 12px; }
+  :is(.kacheln label:has(:checked), .balken button[aria-pressed=true], li:has(.merken[aria-pressed=true]) .wkarte), #aufnahmen [aria-pressed=true] { background: rgb(255 255 255 / .22); box-shadow: 0 0 0 3px var(--gold); }
+  .waffe.bild { clip-path: none; background: none; } :is(input:is([type=search], [type=text]), select) { background: rgb(0 0 0 / .32); box-shadow: none; } dialog { background: #1d1927; } option { background: #1d1927; }
+  h1 { font-weight: 900; font-size: 48px; line-height: 1; letter-spacing: -.04em; } h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; } .held h1 { font-size: 48px; }
+  .module li { background: none; } .module .bild { width: 60px; height: 60px; border-radius: 50%; background: rgb(255 255 255 / .12); } .module .bild img { padding: 7px; }
+  .zahlen div:first-child strong { font: 900 clamp(48px, 10cqi, 104px)/1 var(--anzeige); letter-spacing: -.04em; } .stand .zahlen div:first-child strong { font-size: 34px; }
+  #blatt { background: none; padding: 0; } .säulen { box-shadow: none; gap: 8px; } .säulen > span { padding-left: 8px; text-align: left; color: #fff; } .säulen button { flex: 1 1 60px; max-width: 150px; } .säulen i { width: 100%; border-radius: 14px; background: rgb(255 255 255 / .24); } .säulen [aria-pressed=true] i { background: var(--gold); }
+  @media (min-width: 600px) {
+    nav { position: fixed; z-index: 5; bottom: 16px; left: 0; right: 0; width: max-content; max-width: calc(100vw - 16px); margin: 0 auto; flex-direction: row; gap: 2px; padding: 6px; border-radius: 26px; background: #1c1926; box-shadow: 0 16px 40px rgb(0 0 0 / .5), inset 0 1px rgb(255 255 255 / .12); overflow: visible; }
+    nav button { flex-direction: column; justify-content: center; gap: 2px; height: 52px; min-width: 0; padding: 0 12px; border-radius: 20px; font-size: 12px; flex: 0 1 auto; background: none; }
+    nav button svg { transition: transform .25s var(--kurve); } nav button:hover { background: rgb(255 255 255 / .06); } nav button:hover svg { transform: translateY(-3px); } nav [aria-current] { background: rgb(255 255 255 / .16); } nav [aria-current]::before { display: none; }
+    nav [data-seite=hilfe] { margin: 0; } #suchknopf { margin: 0; background: none; box-shadow: none; } #suchknopf kbd, nav .status { display: none; }
+  }
+  @media (min-width: 1060px) { nav .status, nav .status + .status { display: flex; gap: 8px; position: absolute; left: calc(100% + 14px); top: 12px; padding: 0; white-space: nowrap; } nav #online { top: 34px; } nav [hidden].status { display: none !important; } }
+  .bühne { grid-template-columns: minmax(0, 1fr) 220px; align-items: center; margin-bottom: 24px; } #tipp { flex: none; display: block; font-weight: 700; font-size: clamp(24px, 4.4cqi, 44px); line-height: 1.1; letter-spacing: -.03em; padding: 22px 0 18px; }
+  #tipp:has(b) { max-width: none; font-size: 19px; letter-spacing: 0; line-height: 1.4; } #tipp span { color: var(--gold); } #tipp b { display: block; font: 900 clamp(38px, 7.4cqi, 80px)/1 var(--anzeige); letter-spacing: -.04em; }
+  #figur { height: 220px; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 60px -18px rgb(0 0 0 / .8); margin-top: 24px; transition: transform .4s var(--kurve); } #figur:hover { transform: scale(1.03) rotate(-1deg); } #figur .ring { display: none; } #figur .bild { inset: 0; width: 100%; height: 100%; mask: none; }
+  #karten { display: flex; gap: 12px; } .karte { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; min-height: 176px; padding: 20px; border-radius: 24px; text-align: left; animation: hochkommen .5s var(--kurve) backwards; } .karte:nth-child(2) { animation-delay: .06s; } .karte:nth-child(3) { animation-delay: .12s; }
+  .karte > * { grid-column: 1 / 3; margin: 0; padding: 0; } .karte .nummer { grid-area: 1 / 1; } .karte .wert { grid-area: 1 / 2; font-size: 32px; font-weight: 700; } .karte .name { font-size: 20px; font-weight: 700; margin-top: 36px; }
+  .karte.beste { flex-grow: 1.7; background: var(--gold); color: var(--auf-gold); box-shadow: none !important; --leise: var(--auf-gold); --rot: #7a1206; } .beste .nummer { color: inherit; } .beste .wert { font-size: 64px; font-weight: 900; } .beste .name { font-size: 28px; font-weight: 800; margin-top: 10px; }
+  .kartenliste .fest { background: var(--glas); } .kartenliste button { border-radius: 18px; padding: 4px 16px; }
+  /* Top-Builds als Regal: zugeklappt ein Cover, aufgeklappt über die ganze Breite */
+  @container (min-width: 620px) {
+    #topliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; } #topliste > :is(p, details[open]) { grid-column: 1 / -1; }
+    #topliste details:not([open]) summary { flex-direction: column; align-items: stretch; height: 100%; gap: 12px; padding: 12px 12px 16px; } #topliste details:not([open]) .bild { width: 100%; height: auto; aspect-ratio: 1.25; border-radius: 16px; } #topliste details:not([open]) .bild img { object-position: 50% 20%; } #topliste details:not([open]) > summary > .icon { display: none; } #topliste details:not([open]) .marke { margin: 4px 4px 4px 0; }
+  }
+}
+
+/* ---------- Kartentisch: Karten aus Karton auf Filz, das Urteil als Spielchip ---------- */
+:root[data-thema=Kartentisch] {
+  --papier: #fbfaf5; --kante: 0 2px 0 #cfcdc2, 0 8px 14px -5px rgb(0 0 0 / .5);
+  body { background: var(--grund); }
+  main { background: radial-gradient(circle at 50% 40%, #0000, rgb(0 0 0 / .26)), var(--seite); border-radius: 0; }
+  button { box-shadow: none; } button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .primär, .merken, .schalter *, nav *, .balken *, .säulen *, .module *, .kartenliste *, #aufnahmen *)) { background: #1f6a61; } button:hover { background: var(--feld-hell); } .säulen button:hover, .link:hover { background: none; }
+  :is(.primär, #aufnehmen):is(button), :is(.primär, #aufnehmen):hover { background: var(--gold); } :is(.primär):hover, #aufnehmen:hover { filter: brightness(1.08); } .nimmt-auf #aufnehmen { background: var(--nimmt-auf); }
+  .chips :is([aria-pressed=true], [data-stand="1"]), .merken[aria-pressed=true], .pausiert #pause { background: var(--blau-tief); } .chips [data-stand="-1"] { background: none; box-shadow: inset 0 0 0 1px var(--linie-stark); } button[data-fragt] { box-shadow: inset 0 0 0 2px var(--rot); }
+  :is(details, .tafel, .stand, .eintrag, .waffenplatz, .leerstand, .schritte li, .zeilenknopf, .wkarte), #gewählte { box-shadow: none; } .leerstand, .schritte li { background: var(--feld); } h1 { font-size: 34px; } h2 { font-size: 20px; } summary b, .zeilenknopf b, .wkarte b { font-size: 18px; }
+  /* Papier: Darauf gelten eigene Farben */
+  :is(.karte, .kacheln label, .module li:not(:has(.dazu)), .kartenliste button, .figur), #blatt { --schrift: #17211f; --leise: #56625f; --rot: #b0261b; --blau: #7a4b00; --linie: #cfd6d3; --linie-stark: #7d8a86; --feld: #fbfaf5; --feld-hell: #e4ebe6; --gewählt: #ffeab0; --grund: #ece9de; --daten: #44524e; --ring: #d3d8d3; --ring-figur: #0000; color: var(--schrift); background: var(--papier); box-shadow: var(--kante); }
+  .kacheln label:hover { background: #fff; translate: 0 -2px; } .kacheln label:has(:checked) { background: var(--papier); box-shadow: 0 0 0 4px var(--gold), var(--kante); } .kacheln label { transition: translate .2s var(--kurve); }
+  .module { gap: 10px; } .module li:not(:has(.dazu)) { padding: 6px 6px 8px; border-radius: 10px; font-size: 13px; transition: transform .25s var(--kurve); } .module li:not(:has(.dazu)):hover { transform: translateY(-4px) rotate(-1.2deg); } .module li:not(:has(button)) .bild { width: 100%; height: 78px; border-radius: 6px; background: #21302d; } .module li button .bild { border-radius: 6px; background: #21302d; } .module .bild { grid-template: minmax(0, 1fr) / minmax(0, 1fr); } .module .bild img { width: 100%; height: 100%; min-height: 0; object-fit: contain; padding: 6px; } .module .dazu { border-radius: 10px; }
+  #gruppen img { background: none; }
+  @media (min-width: 600px) {
+    body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+    nav { position: relative; flex-direction: row; align-items: end; gap: 2px; padding: 12px 176px 0 24px; overflow: visible; } nav button { flex: none; height: 42px; padding: 0 13px; gap: 8px; border-radius: 10px 10px 0 0; white-space: nowrap; font-size: 14px; flex-direction: row; } nav button:hover { background: rgb(255 255 255 / .08); }
+    nav [aria-current] { height: 48px; background: var(--seite); font-weight: 600; } nav [aria-current]::before { display: none; }
+    #suchknopf { order: 1; margin: 0 0 0 auto; background: none; box-shadow: none; } nav [data-seite=hilfe] { order: 2; margin: 0; } nav [data-seite=einstellungen] { order: 3; }
+    :is(#suchknopf, nav [data-seite=hilfe], nav [data-seite=einstellungen]) span, #suchknopf kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    nav .status, nav .status + .status { position: absolute; right: 24px; top: 12px; padding: 0; gap: 8px; width: 140px; } nav #online { top: 33px; }
+  }
+  @media (min-width: 600px) and (max-width: 1040px) { nav { padding-right: 24px; } nav .status { display: none !important; } nav button { padding: 0 11px; } }
+  @media (min-width: 600px) and (max-width: 860px) { nav button:not([aria-current]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  #tipp { font-size: clamp(22px, 3.4cqi, 34px); font-weight: 600; } #tipp:has(b) :is(span, b) { display: inline; font-weight: 600; }
+  .karte { min-height: 300px; padding: 14px; border-radius: 16px; transition: transform .35s var(--kurve); animation: geben .55s var(--kurve) backwards; }
+  .karte .ring { display: block; width: 84px; margin: 34px 0 6px; } .karte .wert { position: absolute; left: 16px; top: 14px; font: 600 38px/1 var(--text); } .karte .nummer { position: absolute; right: 14px; top: 18px; } .karte .name { font-size: 22px; margin: 0; } .karte::after { content: ""; flex: 1; } .karte .name { margin-top: auto; }
+  .karte:nth-child(1) { rotate: -2.5deg; } .karte:nth-child(2) { animation-delay: .09s; } .karte:nth-child(3) { rotate: 2.5deg; animation-delay: .18s; } .karte:hover { transform: translateY(-6px); }
+  .karte.beste { rotate: none; transform: translateY(-10px) scale(1.04); z-index: 1; box-shadow: 0 0 0 5px var(--gold), 0 26px 40px -8px rgb(0 0 0 / .65) !important; } .beste .nummer { padding: 3px 10px; border-radius: 6px; background: var(--gold); color: #17211f; right: 12px; top: 14px; } .beste .wert { color: inherit; } .beste .ring text { fill: var(--schrift); } .an.beste .ring .voll { stroke: #c98f00; }
+  #karten { gap: 22px; padding: 14px 10px 4px; }
+  @container (min-width: 780px) {
+    .mit-karten #live { display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 0 32px; align-content: start; } .mit-karten #live > * { grid-column: 1 / 3; }
+    .mit-karten .bühne { display: contents; } .mit-karten .rat { grid-area: 1 / 1 / 2 / 3; } .mit-karten #tipp { padding: 14px 0 16px; } .mit-karten #live #karten { grid-area: 2 / 2; }
+    .mit-karten #figur { grid-area: 2 / 1; align-self: center; height: auto; aspect-ratio: 5 / 6.4; padding: 8px; border-radius: 16px; rotate: -4deg; transition: rotate .35s var(--kurve), transform .35s var(--kurve); } .mit-karten #figur:hover { rotate: -1deg; transform: translateY(-6px); }
+    .mit-karten #figur .ring { display: none; } .mit-karten #figur .bild { position: static; width: 100%; height: 100%; mask: none; border-radius: 10px; } .mit-karten .gespielt { position: absolute; right: 0; top: 24px; } .mit-karten .rat { position: relative; }
+  }
+  :is(#live, .held) .figur { background: none; box-shadow: none; } @container (min-width: 780px) { .mit-karten #live .figur { background: var(--papier); box-shadow: var(--kante); } }
+  .kartenliste button { font: 600 16px var(--anzeige); min-height: 38px; padding: 0 14px; } .kartenliste button:hover { background: #fff; } .kartenliste button[data-fragt] { background: var(--papier); }
+  #dieser-lauf { position: relative; } #dieser-lauf [data-lauf] { flex: none; flex-direction: column; justify-content: center; gap: 0; width: 98px; height: 98px; padding: 0 6px; border-radius: 50%; font-size: 13px; line-height: 1.1; font-weight: 600; white-space: normal; text-align: center; color: #fff; background: #17766a; border: 8px dashed rgb(255 255 255 / .8); box-shadow: 0 5px 0 #0a3b35, 0 12px 18px rgb(0 0 0 / .4); transition: transform .15s, box-shadow .15s; } #dieser-lauf [data-lauf=false] { background: #8d2f2a; box-shadow: 0 5px 0 #531a17, 0 12px 18px rgb(0 0 0 / .4); } #dieser-lauf [data-lauf]:hover { transform: translateY(-3px); } #dieser-lauf [data-lauf]:active { transform: translateY(4px); box-shadow: 0 1px 0 #0a3b35; } #dieser-lauf [data-lauf]:disabled { filter: grayscale(.7); }
+  #dieser-lauf .lauf-kopf { gap: 12px; } @container (min-width: 700px) { #dieser-lauf:has([data-lauf]:enabled) #gewählt { margin-top: -48px; padding-right: 240px; } #lauf-hilfe { padding-right: 240px; } #dieser-lauf .lauf-kopf { align-items: start; } }
+  #blatt { border-radius: 12px; } .zahlen strong { font-family: var(--text); font-weight: 600; } #blatt .zahlen div:first-child strong { font-size: 52px; letter-spacing: -.02em; } #blatt button { background: #e9ece6; } #blatt button:hover { background: #dbe1da; } #blatt .primär { background: var(--gold); color: #17211f; } #blatt input { background: #fff; }
+  .genommen li { padding: 5px 0; border-bottom: 1px solid #c9d9e6; } .säulen i { width: min(40px, 80%); border: 2px solid var(--schrift); border-bottom: 0; background: repeating-linear-gradient(-45deg, #0000 0 5px, rgb(243 250 247 / .35) 5px 7px); } .säulen [aria-pressed=true] i { background: var(--gold); }
+  dialog { background: #0c3e39; } dialog .zeilenknopf { background: var(--grund); }
+}
+@keyframes geben { from { opacity: 0; transform: translate(-260px, -200px) rotate(-40deg); } }
+
+/* ---------- Messgerät: Display, Pegel und Tasten, die nachgeben ---------- */
+:root[data-thema=Messgerät] {
+  --taste: inset 0 1px #fff, 0 0 0 1px #9da19e, 0 4px 0 1px #9da19e, 0 7px 8px 1px rgb(0 0 0 / .2); --unten: inset 0 2px 4px rgb(0 0 0 / .16), 0 0 0 1px #9da19e, 0 1px 0 1px #9da19e; --display: inset 0 4px 12px rgb(0 0 0 / .42), 0 0 0 8px #232625, 0 9px 0 #fff;
+  main { background: none; border-radius: 0; } * { font-variant-numeric: lining-nums !important; } h2, summary b, .karte .name, .wkarte b, .zeilenknopf b { font-weight: 600; } :focus-visible { outline-color: #0a49c8; }
+  button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .säulen *, .balken *, .module *, #aufnahmen *, .kartenliste *)) { background: var(--feld-hell); box-shadow: var(--taste); font-weight: 600; transition: translate .08s, box-shadow .08s, background .15s; }
+  button:not(:where(.link, .figur, .säulen *)):hover { background: #fff; } button:active { transform: none; }
+  button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .säulen *, .balken *, .module *, #aufnahmen *, .kartenliste *)):is(:active, [aria-pressed=true], [data-stand="1"], [aria-current]) { translate: 0 3px; box-shadow: var(--unten); }
+  .chips, .gespielt, .lauf-kopf, .kopf, .seitenkopf div:not(.schalter) { row-gap: 14px; }
+  :is(.primär, #aufnehmen):is(button:not(.link)), :is(.primär, #aufnehmen):is(button:not(.link)):hover { background: var(--orange); color: #1b0700; } .nimmt-auf #aufnehmen:is(button) { background: var(--nimmt-auf); }
+  :is(.chips :is([aria-pressed=true], [data-stand="1"]), .merken[aria-pressed=true], .pausiert #pause):is(button:not(.link)) { background: var(--blau-tief); color: #fff; } .chips [data-stand="-1"]:is(button) { background: none; } button[data-fragt]:is(button) { background: #fff; box-shadow: inset 0 0 0 2px var(--rot); }
+  .merken { scale: .9; } #aufnehmen::before { background: #5c1200; }
+  .schalter { background: #232625; box-shadow: inset 0 2px 5px #000; } .schalter::before { background: var(--feld-hell); } .schalter label { color: #d6dad7; } .schalter label:hover { color: #fff; } .schalter label:has(:checked) { color: var(--schrift); font-weight: 600; }
+  :is(.tafel, details, .stand, .eintrag, .waffenplatz, .leerstand, .schritte li, .wkarte, .zeilenknopf, .kacheln label, .balken button), #gewählte, #aufnahmen button { box-shadow: inset 0 1px #fff, 0 0 0 1px var(--linie); } .tafel details { box-shadow: none; } .kacheln label:has(:checked) { background: #fff; box-shadow: 0 0 0 3px var(--orange); } .bild { background: #2b2f2d; color: #d6dad7; } .waffe.bild { clip-path: none; border-radius: 5px; }
+  :is(input:is([type=search], [type=text]), select) { background: #f5f6f4; box-shadow: inset 0 2px 4px rgb(0 0 0 / .18), 0 0 0 1px var(--linie-stark); } h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; } dialog { background: var(--feld); }
+  #gruppen img { filter: brightness(0) opacity(.75); } .chips [data-stand="1"] img { filter: none; }
+  .module { gap: 12px; } .module li:not(:has(.dazu)) { background: #2b2f2d; color: #f1f3f0; --leise: #d6dad7; border-radius: 10px; padding: 10px 6px; box-shadow: inset 0 2px 2px rgb(255 255 255 / .14), 0 4px 0 #111312, 0 7px 8px rgb(0 0 0 / .3); font-size: 13px; transition: translate .08s, box-shadow .08s; } .module li:not(:has(.dazu)):hover { translate: 0 3px; box-shadow: inset 0 0 0 2px var(--orange), 0 1px 0 #111312; } .module li:not(:has(.dazu)) button { color: inherit; } .module li button:hover { background: none !important; } .module li:has(button) { padding: 0; } .module .bild { background: none; } .modulzeile .bild, .gelernt .bild, .balken .bild { background: #2b2f2d; }
+  @media (min-width: 600px) {
+    body { grid-template-columns: 188px minmax(0, 1fr); } nav { gap: 11px; padding: 20px 4px 14px 18px; } nav button:not(:where(.link, .figur)) { flex: none; height: 46px; padding: 0 12px; flex-direction: row; justify-content: flex-start; gap: 10px; font-size: 14px; color: var(--schrift); }
+    nav button::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: #a4a9a5; box-shadow: inset 0 1px 2px rgb(0 0 0 / .4); } nav [aria-current]::after { background: var(--orange); box-shadow: 0 0 8px var(--orange); } nav [aria-current]::before { display: none; } #suchknopf::after { display: none; } #suchknopf { margin: 0; }
+    nav .status { padding: 6px 0 0 4px; gap: 10px; } nav .status + .status { margin-top: -8px; } section.seite { padding: 24px 28px; }
+  }
+  @media (max-height: 680px) and (min-width: 600px) { nav button:not(:where(.link, .figur)) { height: 40px; } nav { gap: 8px; } }
+  @media (max-width: 599px) { nav { gap: 5px; padding: 6px 6px 12px; } nav [aria-current]::before { display: none; } nav button { background: none; } }
+  /* Anzeige mit Punktschrift. Lange Hinweise stehen in normaler Schrift. */
+  .bühne { position: relative; margin: 22px 8px 26px; padding: 14px 22px 18px; min-height: 190px; border-radius: 10px; background: linear-gradient(#0000 50%, rgb(24 33 15 / .045) 50%) 0 0 / 3px 3px, var(--lcd); box-shadow: var(--display); color: var(--lcd-tinte); --leise: #2c381f; --schrift: #18210f; grid-template-columns: minmax(0, 1fr) 150px; }
+  .rat { padding: 0; } .bühne .status::before { background: #6c7a58; } .erkannt .bühne .status::before { background: var(--lcd-tinte); }
+  #tipp { font: 700 clamp(20px, 3.4cqi, 30px)/1.2 var(--text); padding: 14px 0; } #tipp:has(b) { font-size: 17px; font-weight: 600; max-width: none; } #tipp b { display: block; font: 900 clamp(32px, 6.2cqi, 62px)/1 Doto, var(--text); letter-spacing: -.02em; margin-top: 6px; }
+  #figur { align-self: center; width: 150px; height: 150px; border-radius: 4px; overflow: hidden; } #figur .ring { display: none; } #figur .bild { inset: 0; width: 100%; height: 100%; mask: none; border-radius: 0; background: var(--lcd); } #figur img { filter: grayscale(1) contrast(1.35) brightness(1.15); } #figur::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 50%, rgb(24 33 15 / .3) 50%) 0 0 / 3px 3px, var(--lcd); mix-blend-mode: multiply; }
+  #karten { gap: 14px; } .karte { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto auto; gap: 0 16px; min-height: 210px; padding: 16px; text-align: left; box-shadow: inset 0 1px #fff, 0 0 0 1px var(--linie) !important; } .karte > * { grid-column: 2 / 4; margin: 0; padding: 0; }
+  .karte::before { content: ""; position: static; place-self: stretch; width: auto; height: auto; opacity: 1; grid-area: 1 / 1 / 5 / 2; border-radius: 6px; border: 6px solid #232625; background: repeating-linear-gradient(0deg, #0000 0 calc(10% - 3px), #232625 calc(10% - 3px) 10%), linear-gradient(0deg, var(--an, #e9ece6) calc(var(--p) * 10%), #434846 calc(var(--p) * 10%)); animation: pegel .6s steps(10) backwards; }
+  .karte.beste { --an: var(--orange); background: var(--feld-hell); } .karte .wert { grid-area: 1 / 2; } .karte .nummer { grid-area: 1 / 3; } .beste .nummer { align-self: start; font-size: 13px; padding: 3px 8px; border-radius: 5px; background: var(--orange); color: #1b0700; } .karte .wert { font-size: 46px; letter-spacing: -.03em; } .beste .wert { color: var(--schrift); } .karte .name { grid-row: 3; font-size: 19px; } .karte .grund { grid-row: 4; }
+  .kartenliste :is(button, .fest) { background: #2b2f2d; color: #f0f2ef; box-shadow: none; } .kartenliste button:hover { background: #474d4a !important; } .kartenliste button[data-fragt] { background: var(--rot); color: #fff; } .kartenliste .fest, #gewählt > li:not(:has(button)) { color: var(--leise); background: none; }
+  .tasten { row-gap: 12px; } kbd { font-weight: 700; background: var(--feld-hell); box-shadow: 0 0 0 1px #9da19e, 0 3px 0 1px #9da19e; } #aufnehmen kbd { background: rgb(255 255 255 / .35); } 
+  #blatt { margin: 8px; border-radius: 10px; background: linear-gradient(#0000 50%, rgb(24 33 15 / .045) 50%) 0 0 / 3px 3px, var(--lcd); box-shadow: var(--display); --leise: #2c381f; --schrift: #18210f; --feld: #b7c6a0; --feld-hell: #8f9e79; --daten: #18210f; color: var(--schrift); } #blatt button:is(button) { background: #dfe6d2; } #blatt .primär:is(button) { background: var(--orange); }
+  #blatt .zahlen strong { font-weight: 700; } #blatt .zahlen div:first-child strong { font: 900 clamp(44px, 8cqi, 84px)/1 "Doto Ziffern", var(--text); } #blatt .fehlt:first-child strong { font: 700 26px var(--text) !important; }
+  .säulen i { border-radius: 0; background: repeating-linear-gradient(0deg, var(--daten) 0 5px, #0000 5px 8px); opacity: .55; } .säulen [aria-pressed=true] i { background: repeating-linear-gradient(0deg, #d94208 0 5px, #0000 5px 8px); opacity: 1; } .säulen button { transition: none; }
+}
+@keyframes pegel { from { clip-path: inset(100% 0 0); } }
+
+/* ---------- Anzeigetafel: Die Breite einer Spalte ist ihre Punktzahl ---------- */
+:root[data-thema=Anzeigetafel] {
+  body { font-weight: 600; } main { border-radius: 0; } :focus-visible:not(h1) { outline: 3px solid #fff; outline-offset: -3px; }
+  button, .schalter label, .marke, .chips { font-family: var(--anzeige); } button { font-size: 19px; box-shadow: none; } .chips button { font-size: 19px; } .link { font: inherit; } .link { font-weight: 600; } button:active { transform: none; filter: brightness(.88); } .säulen button { font: 600 14px var(--text); }
+  :is(.primär, #aufnehmen):is(button) { background: var(--gold); font-weight: 700; } :is(.primär):hover, #aufnehmen:hover { background: #fff; } .nimmt-auf #aufnehmen { background: var(--nimmt-auf); }
+  :is(.tafel, .inhalt, .waffenplatz, .stand, dialog, #gewählte) button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .primär, .merken, .schalter *, nav *, .balken *, .säulen *, .module *, .kartenliste *, #aufnahmen *)) { background: var(--seite); } button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .primär, .merken, .schalter *, nav *, .balken *, .säulen *, .module *, .kartenliste *, #aufnahmen *)):hover { background: var(--gewählt); }
+  .chips { gap: 4px; } .chips :is([aria-pressed=true], [data-stand="1"]), .merken[aria-pressed=true], .pausiert #pause { background: #fff; color: var(--auf-blau); font-weight: 700; } .chips [data-stand="-1"] { background: var(--gewählt); } button[data-fragt] { background: var(--nimmt-auf); color: #fff; box-shadow: none; }
+  .schalter { padding: 0; background: var(--feld); border-radius: 0; } .schalter::before { inset: 0 50% 0 0; border-radius: 0; } .drei::before { right: calc(100% * 2 / 3); } .schalter label { height: 44px; font-size: 19px; font-weight: 600; } .schalter label:has(:checked) { color: var(--auf-blau); font-weight: 700; }
+  :is(details, .tafel, .stand, .eintrag, .waffenplatz, .leerstand, .schritte li, .zeilenknopf, .wkarte, .kacheln label, .balken button, summary, .bild), #gewählte, #aufnahmen button { border-radius: 0; box-shadow: none; } .leerstand, .schritte li { background: var(--feld); } .tafel > :not(:first-child) { border-color: var(--seite); border-width: 3px; }
+  .kacheln label:has(:checked) { background: var(--gold); color: var(--auf-gold); box-shadow: none; } .kacheln label:has(:checked) small { color: inherit; } :is(.balken button)[aria-pressed=true], #aufnahmen button[aria-pressed=true] { background: var(--gewählt); box-shadow: inset 6px 0 var(--gold); } #aufnahmen button { font: inherit; }
+  :is(input:is([type=search], [type=text]), select) { border-radius: 0; background: var(--grund); box-shadow: none; }
+  h1 { font-weight: 800; font-size: 68px; line-height: .88; letter-spacing: -.01em; } h2 { font-size: 28px; font-weight: 700; line-height: 1.05; } .held h1 { font-size: 72px; } summary b, .zeilenknopf b { font-size: 25px; font-weight: 700; line-height: 1.05; } .wkarte { font-family: var(--text); } .wkarte b { font-size: 22px; } .tafel summary b, .einst b { font: 600 16px/1.4 var(--text); } .eintrag b { font-size: 18px; } .werte dd, .zahlen strong { font-weight: 700; } .werte dd { font-size: 32px; } #aufnahmen strong, .balken strong { font-weight: 700; font-size: 25px; }
+  .module { gap: 4px; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); } .module li:not(:has(.dazu)) { background: var(--grund); border-radius: 0; font: 600 18px/1.08 var(--anzeige); } .module li:not(:has(button)) { flex-direction: row; justify-content: start; text-align: left; min-height: 64px; padding: 6px 8px 6px 4px; gap: 8px; } .module button { font-size: 17px; }
+  #topliste, #waffenliste, .liste { gap: 4px; } #topliste { counter-reset: platz; } #topliste details { counter-increment: platz; } #topliste summary { padding: 0 20px 0 0; min-height: 88px; } #topliste summary::before { content: counter(platz); width: 84px; text-align: center; font: 800 62px/1 var(--anzeige); } #topliste summary .bild { width: 64px; height: 64px; }
+  #topliste [open] > summary { background: var(--gold); color: var(--auf-gold); --leise: #071146; --schrift: #071146; --rot: #8c1505; --linie-stark: #071146; } #topliste .inhalt { padding: 20px 24px 24px; }
+  @media (min-width: 600px) {
+    body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); } nav { position: relative; flex-direction: row; gap: 0; height: 60px; padding: 0 150px 0 0; overflow: visible; } nav button { flex: none; height: 60px; padding: 0 17px; flex-direction: row; font-size: 23px; font-weight: 600; color: #fff; white-space: nowrap; border-radius: 0; } nav button:hover { background: var(--feld); }
+    nav button svg { display: none; } nav [aria-current] { background: #fff; color: var(--auf-blau); font-weight: 700; } nav [aria-current]::before { display: none; }
+    #suchknopf { order: 1; margin: 0 0 0 auto; background: none; box-shadow: none; } nav [data-seite=hilfe] { order: 2; margin: 0; } nav [data-seite=einstellungen] { order: 3; } :is(nav [data-seite=hilfe], nav [data-seite=einstellungen]), #suchknopf { padding: 0 13px; svg { display: block; width: 24px; height: 24px; } span, kbd { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+    nav .status, nav .status + .status { position: absolute; right: 14px; top: 11px; padding: 0; gap: 8px; width: 128px; } nav #online { top: 32px; }
+  }
+  @media (min-width: 600px) and (max-width: 1000px) { nav { padding: 0; } nav .status { display: none !important; } nav button { padding: 0 11px; font-size: 20px; } }
+  @media (max-width: 599px) { nav button { font-size: 13px; } h1 { font-size: 48px; } }
+  #tipp { font-weight: 700; font-size: clamp(28px, 5cqi, 52px); line-height: .98; }
+  .karte { overflow: hidden; border-radius: 0; box-shadow: none !important; align-items: flex-start; text-align: left; padding: 20px 22px; animation: tafel .55s cubic-bezier(.16, 1, .3, 1) backwards; } .karte:nth-child(2) { animation-delay: .07s; } .karte:nth-child(3) { animation-delay: .14s; }
+  .karte .wert { order: -1; font-size: 84px; font-weight: 700; line-height: .84; } .karte .nummer { order: -2; margin-bottom: 10px; font: 600 22px/1.2 var(--anzeige); } .karte .name { font-size: 36px; font-weight: 700; line-height: .98; margin: auto 0 0; padding: 24px 0 6px; } .karte .grund { font-size: 16px; }
+  .karte.beste { background: var(--gold); color: var(--auf-gold); --leise: var(--auf-gold); --rot: #8c1505; } .beste .wert { color: inherit; } .beste .nummer { padding: 5px 14px; background: var(--auf-gold); color: #fff; font-size: 24px; font-weight: 700; } .beste .name { font-size: clamp(40px, 7.6cqi, 92px); font-weight: 800; line-height: .87; letter-spacing: -.015em; }
+  @container (min-width: 620px) {
+    .mit-karten #live { padding: 0; max-width: none; min-height: 100%; } .mit-karten .bühne { display: block; min-height: 0; margin: 0; } .mit-karten #figur { display: none; } .mit-karten .rat { padding: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; } .mit-karten #tipp { grid-column: 1 / 3; order: 1; font-size: 22px; font-weight: 600; line-height: 1.2; padding: 8px 24px 10px; max-width: none; } .mit-karten #tipp :is(span, b) { display: inline; font-weight: inherit; } .mit-karten .gespielt { gap: 4px; } .mit-karten .kopf { gap: 0 18px; }
+    #karten { display: flex; gap: 4px; flex: 1; min-height: 340px; } .karte { min-width: 0; flex: calc(8 + var(--p) * .6) 1 0; } .karte.beste { flex-grow: 25; } .mit-karten .lauf { margin: 0; padding: 14px 24px 16px; background: #fff; color: var(--auf-blau); --leise: #39437a; --schrift: #071146; --feld: #e3e8ff; --feld-hell: #ffd90f; --rot: #a32010; --grund: #e3e8ff; } .mit-karten .lauf [data-lauf] { background: var(--gewählt); color: #fff; } .mit-karten .lauf [data-lauf]:hover { background: var(--gold); color: var(--auf-gold); } .mit-karten #lauf-hilfe { display: none; } .mit-karten .tasten { margin: 0; padding: 10px 24px; background: var(--gewählt); }
+  }
+  .kartenliste :is(button, .fest) { font: 600 15px var(--text); } kbd { border-radius: 0; background: #fff; color: var(--auf-blau); box-shadow: none; font-weight: 600; }
+  #blatt { background: none; padding: 0; } .zahlen { gap: 4px; } #blatt .zahlen div { flex: 1 1 150px; padding: 12px 20px; background: #fff; color: var(--auf-blau); } #blatt .zahlen p { color: #39437a; } #blatt .zahlen strong { font-size: 40px; line-height: 1; } #blatt .zahlen div:first-child { flex-basis: 100%; padding: 0 0 14px; background: none; color: #fff; } #blatt .zahlen div:first-child p { color: var(--leise); } #blatt .zahlen div:first-child strong { font-size: clamp(48px, 17cqi, 190px); font-weight: 800; line-height: .84; letter-spacing: -.02em; } .stand .zahlen { gap: 16px 48px; }
+  .säulen { gap: 4px; background: var(--grund); padding: 0; box-shadow: none; } .säulen button { flex: 1 1 40px; border-radius: 0; } .säulen i { width: 100%; border-radius: 0; background: #3f5ee6; } .säulen > span { padding-left: 8px; text-align: left; } .säulen button:nth-last-child(-n + 4):not(:first-child) .blase { left: auto; right: 0; translate: 0 0; } .säulen [aria-pressed=true] i { background: var(--gold); } dialog, #einblendung { border-radius: 0; } dialog { background: var(--grund); }
+}
+@keyframes tafel { from { transform: translateY(60%); opacity: 0; } }
+
+/* ---------- Onslaught mit vier und mehr Karten ---------- */
+#karten:not([data-zahl="1"], [data-zahl="2"], [data-zahl="3"]) .karte {
+  :root[data-thema=Visier] & { grid-template-columns: minmax(0, 1fr); padding: 14px 12px; align-content: start; > * { grid-column: 1; } .wert { grid-area: auto; justify-self: start; margin-bottom: 6px; } .name { font-size: 16px; } }
+  :root[data-thema=Kartentisch] & { padding: 14px 8px; .nummer { inset: auto 6px 10px; text-align: center; font-size: 13px; padding: 3px 0; } .name { font-size: 17px; } .grund { margin-bottom: 26px; } }
+  :root[data-thema=Messgerät] & { grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; gap: 0 8px; padding: 12px 6px 12px 10px; &::before { border-width: 4px; } > * { grid-column: 2; } .nummer { grid-area: 1 / 2; justify-self: start; font-size: 12px; padding-inline: 4px; white-space: nowrap; } .wert { grid-area: 2 / 2; font-size: 36px; } .name { align-self: end; font-size: 14px; } }
+  :root[data-thema=Anzeigetafel] & { padding: 18px 14px; .name { font-size: 23px; } .wert { font-size: 64px; } &.beste .name { font-size: clamp(28px, 4.4cqi, 60px); } }
+  :root[data-thema=Premiere] & { padding: 16px 14px; .name { font-size: 16px; } &.beste .name { font-size: 24px; } }
+}
+
+/* ---------- Schmales Fenster: Karten untereinander, Zahl links ---------- */
+@container (max-width: 700px) {
+  :root[data-thema] #live #karten { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 0; }
+  :root[data-thema] #live #karten .karte {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; align-content: center; gap: 0 14px; min-height: 84px; padding: 12px 16px; rotate: none; transform: none; text-align: left;
+    &::before, &::after, .ring { display: none; }
+    > :not(.punkte) { grid-area: auto / 2; position: static; justify-self: start; margin: 0; padding: 0; max-width: none; text-align: left; font-size: 15px; }
+    .wert { grid-area: 1 / 1 / span 4; justify-self: center; align-self: center; font-size: 44px; } .name { font-size: 20px; line-height: 1.15; } .nummer { order: 0; }
+    &.beste .nummer { padding: 2px 8px; margin-bottom: 4px; } :root:is([data-thema=Visier], [data-thema=Premiere]) &.beste .nummer { padding: 0; margin: 0; }
+  }
+}
+@container (max-width: 560px) {
+  :root[data-thema] #live .bühne { grid-template-columns: minmax(0, 1fr) 104px; align-items: end; } :root[data-thema] #live #figur { width: 104px; height: 112px; margin: 0; align-self: end; }
+  :root[data-thema] #live #tipp b { font-size: 30px; } :root[data-thema] #live #tipp { font-size: 22px; } :root[data-thema=Messgerät] #live .bühne { margin: 16px 4px 22px; padding: 12px 14px 16px; }
+  :root[data-thema=Anzeigetafel] #topliste summary::before { width: 52px; font-size: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) { :root[data-thema] :is(*, ::before, ::after) { transition: none !important; animation: none !important; } }

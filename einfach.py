@@ -55,7 +55,7 @@ VIDEOS = DATEN / "aufnahmen"
 SICHERUNGEN = DATEN / "sicherungen"
 STIMMEN = DATEN / "stimmen"
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.3"
+VERSION = "2.4"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -405,16 +405,14 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
-        "Eigene Builds speichern: Auf der Seite „Build“ gibt es jetzt „Gespeichert“. Dort legst du Builds mit Namen an und lädst sie mit einem Klick\n"
-        "Wer die App neu startet, zählt bei „Nutzer online“ nicht mehr doppelt\n"
-        "Links unten und in den Einstellungen steht jetzt, wie viele die App gerade offen haben\n"
-        "„Läufe teilen“ in den Einstellungen schickt deine Läufe an den Server der App, für Statistiken und bessere Tipps. Es bleibt aus, bis du es einschaltest\n"
-        "Die App weist jetzt darauf hin, dass Nexon sie noch nicht freigegeben hat",
-        "Save your own builds: the \"Build\" page now has \"Saved\". Name your builds there and load them with one click\n"
-        "Restarting the app no longer counts you twice under \"Users online\"\n"
-        "The bottom left and the settings now show how many people have the app open\n"
-        "\"Share runs\" in the settings sends your runs to the app's server, for statistics and better tips. It stays off until you turn it on\n"
-        "The app now points out that Nexon has not approved it yet"),
+        "Fünf ganz neue Designs statt der acht Farbthemen: Visier, Premiere, Kartentisch, Messgerät und Anzeigetafel\n"
+        "Jedes hat eigene Karten, eine eigene Navigation und eigene Schriften\n"
+        "Die App startet jetzt bei allen mit Visier. Ein anderes Design wählst du in den Einstellungen unter „Aussehen“\n"
+        "Das Fenster bleibt beim Start nicht mehr kurz leer, wenn die App schon aus deinen Läufen gelernt hat",
+        "Five all-new designs replace the eight color themes: Reticle, Premiere, Card table, Gauge and Scoreboard\n"
+        "Each has its own cards, navigation and fonts\n"
+        "The app now starts with Reticle for everyone. Pick another design in the settings under \"Appearance\"\n"
+        "The window no longer stays blank for a moment at startup if the app has already learned from your runs"),
     "bericht": ("Problembericht", "Problem report"),
     "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
                       "Something not working? The report contains the version, settings and recent errors, but not your name."),
@@ -465,15 +463,14 @@ TEXTE = {  # Deutsch, Englisch
     "größe_100": ("Normal", "Normal"),
     "größe_120": ("Groß", "Large"),
     "größe_140": ("Sehr groß", "Very large"),
-    "thema": ("Farbthema", "Color theme"),
-    "Nacht": ("Nachtblau", "Night blue"),
-    "Schwarz": ("Schwarz", "Black"),
-    "Ozean": ("Ozean", "Ocean"),
-    "Wald": ("Wald", "Forest"),
-    "Violett": ("Violett", "Violet"),
-    "Rubin": ("Rubin", "Ruby"),
-    "Hell": ("Hell", "Light"),
-    "Clean": ("Clean", "Clean"),
+    "thema": ("Design", "Design"),
+    "Visier": ("Visier", "Reticle"),
+    "Premiere": ("Premiere", "Premiere"),
+    "Kartentisch": ("Kartentisch", "Card table"),
+    "Messgerät": ("Messgerät (hell)", "Gauge (light)"),
+    "Anzeigetafel": ("Anzeigetafel", "Scoreboard"),
+    "karte_nr": ("Karte {platz}", "Card {platz}"),
+    "karte_nimm": ("Nimm Karte {platz}", "Take card {platz}"),
     "optionen": ("Was dir wichtig ist (optional)", "What matters to you (optional)"),
     "optionen_hilfe": ("Jeder Klick auf einen Wert schaltet weiter:", "Each click on a stat moves to the next state:"),
     "aus": ("aus", "off"),
@@ -1316,9 +1313,18 @@ class Brücke:
         self._befehle.put((name, werte))
 
 
-# Farbe der Titelleiste je Thema, gleich --grund in fenster.html. Dort stehen auch die übrigen Farben.
-THEMEN = {"Nacht": "#1a2030", "Schwarz": "#000000", "Ozean": "#0c2229", "Wald": "#14211b", "Violett": "#1f1830",
-          "Rubin": "#28151f", "Hell": "#dde2ec", "Clean": "#f3f4f6"}
+# Farbe der Titelleiste je Design, gleich --grund in designs.css. Das erste gilt, solange niemand ein anderes wählt.
+THEMEN = {"Visier": "#0b1013", "Premiere": "#17141f", "Kartentisch": "#0a3430", "Messgerät": "#d3d5d3", "Anzeigetafel": "#0a1a66"}
+
+
+def seite_laden(thema):
+    """fenster.html mit designs.css und den Schriften darin. Das Fenster bekommt nur Text und fände keine Dateien daneben."""
+    def schrift(treffer):
+        return f"url(data:font/woff2;base64,{base64.b64encode((ORDNER / treffer[1]).read_bytes()).decode()})"
+    css = re.sub(r"url\((schriften/[^)]+)\)", schrift, (ORDNER / "designs.css").read_text(encoding="utf-8"))
+    return ((ORDNER / "fenster.html").read_text(encoding="utf-8")
+            .replace('<link rel="stylesheet" href="designs.css">', f"<style>{css}</style>")
+            .replace('<html lang="de">', f'<html lang="de" data-thema="{thema}">'))  # sonst blitzt beim Start das falsche Design auf
 
 
 class App:
@@ -1356,8 +1362,7 @@ class App:
         self.verbindung = {"aktive": None, "stand": "löscht" if self.wahl["teilen"] == "Weg" else None,
                            "geteilt": teilen.anzahl()} if teilen.möglich() else None
         self.fenster = webview.create_window(
-            "TFD Assistant", html=(ORDNER / "fenster.html").read_text(encoding="utf-8").replace(
-                '<html lang="de">', f'<html lang="de" data-thema="{self.wahl["thema"]}">'),  # sonst blitzt beim Start Nachtblau auf
+            "TFD Assistant", html=seite_laden(self.wahl["thema"]),
             js_api=Brücke(self.befehle), width=1080, height=760, min_size=(400, 520), background_color=THEMEN[self.wahl["thema"]])
         self.fenster.events.before_show += self.bilder_anbinden
         self.fenster.events.shown += self.rahmen_färben
@@ -1367,7 +1372,7 @@ class App:
     def laden(self):
         """Einstellungen, Läufe und Aufnahmen aus den Dateien, beim Start und nach dem Zurückholen einer Sicherung."""
         self.beendet = None  # der zuletzt beendete Lauf und seine Karten, solange er sich zurückholen lässt
-        self.wahl = {"sprache": "Deutsch", "held": None, "waffe": None, "build": "Waffe", "ausgabe": "Overlay", "erkennung": "Auto", "thema": "Nacht", "größe": "100",
+        self.wahl = {"sprache": "Deutsch", "held": None, "waffe": None, "build": "Waffe", "ausgabe": "Overlay", "erkennung": "Auto", "thema": next(iter(THEMEN)), "größe": "100",
                      "modus": "Trials", "mut": "Normal", "wunsch": {},  # wunsch: je Descendant und Build {Name aus OPTIONEN: 1 wichtig, -1 egal}
                      "stimme_Deutsch": "Thorsten", "stimme_English": "Heart", "tempo": 1, "laut": 1, "lauf": [], "version": VERSION,
                      "teilen": "Aus",  # "Weg": Der Server soll die geteilten Läufe noch löschen
@@ -1382,7 +1387,7 @@ class App:
                 EINSTELLUNGEN.replace(defekt)
                 self.meldungen.put(("wahl_kaputt", {"datei": defekt.name}))
         if self.wahl["thema"] not in THEMEN:
-            self.wahl["thema"] = "Nacht"
+            self.wahl["thema"] = next(iter(THEMEN))  # auch, wer noch ein Farbthema von früher hat
         if self.wahl["größe"] not in GRÖSSEN:
             self.wahl["größe"] = "100"
         if (alt := LÄUFE.with_name("laeufe.jsonl")).exists() and not LÄUFE.exists():
@@ -1467,7 +1472,7 @@ class App:
         """Titelleiste in der Farbe des Fensters (Windows 11) und eigenes Symbol."""
         fenster = self.fenster.native.Handle.ToInt32()
         farbe = win32api.RGB(*bytes.fromhex(THEMEN[self.wahl["thema"]][1:]))
-        for eigenschaft, wert in ((20, self.wahl["thema"] not in ("Hell", "Clean")), (35, farbe)):  # dunkler Modus, Farbe
+        for eigenschaft, wert in ((20, self.wahl["thema"] != "Messgerät"), (35, farbe)):  # dunkler Modus, Farbe
             ctypes.windll.dwmapi.DwmSetWindowAttribute(fenster, eigenschaft, ctypes.byref(ctypes.c_int(wert)), 4)
         for art, größe in ((win32con.ICON_SMALL, 16), (win32con.ICON_BIG, 32)):
             symbol = win32gui.LoadImage(0, str(ORDNER / "symbol.ico"), win32con.IMAGE_ICON, größe, größe,
@@ -1627,7 +1632,7 @@ class App:
             "lauf": [k["name"] for k in self.wahl["lauf"]], "schäden": self.schäden[::-1],
             "sicherungen": self.sicherungen, "version": VERSION, "läufe_zahl": len(self.läufe),
             "stimme_lädt": self.stimme_lädt, "update": self.update, "verbindung": self.verbindung,
-            "aufnahme": self.aufnahme and self.aufnahme.beginn, "wertet": bool(self.ausstehend)}
+            "farbton": wissen.farbton(self.wahl["held"]), "aufnahme": self.aufnahme and self.aufnahme.beginn, "wertet": bool(self.ausstehend)}
         self.fenster.run_js(f"zeigen({json.dumps(stand)})")
 
     def stimmfeld(self):
@@ -2320,9 +2325,9 @@ def erster_start():
         fenster = tkinter.Tk()
         fenster.title("TFD Assistant")
         fenster.iconbitmap(ORDNER / "symbol.ico")
-        fenster.configure(bg="#1a2030")
+        fenster.configure(bg="#0b1013")
         tkinter.Label(fenster, text="Erster Start: Ich lade die Spieldaten von Nexon …\nFirst start: loading game data from Nexon …",
-                      font=("Segoe UI", 12), bg="#1a2030", fg="#f0f3fa", padx=40, pady=32).pack()
+                      font=("Segoe UI", 12), bg="#0b1013", fg="#e9f1f3", padx=40, pady=32).pack()
         fenster.eval("tk::PlaceWindow . center")
 
         def warten():
@@ -2460,10 +2465,11 @@ def prüfen():
     from kokoro_onnx.tokenizer import Tokenizer
     from piper_tts import PiperVoice  # noqa: F401
     from piper_tts.phonemize_espeak import EspeakPhonemizer
-    dateien = [ORDNER / name for name in ("fenster.html", "builds.json", "symbol.ico", "ocr.ps1")]
+    dateien = [ORDNER / name for name in ("fenster.html", "designs.css", "builds.json", "symbol.ico", "ocr.ps1")]
     if not (Tokenizer().phonemize("Test", "en-us") and EspeakPhonemizer().phonemize("de", "Test") and liste_laden()
             and all(d.stat().st_size for d in dateien) and tkinter.Tcl().eval("info patchlevel")):
         raise RuntimeError("Stimmen, Kartenliste oder Fensterteile sind unvollständig")
+    seite_laden(next(iter(THEMEN)))  # mit allen Schriften
     if teilen.möglich():
         teilen.vertrauen()  # ein unlesbares Zertifikat fiele sonst niemandem auf
     leser = Texterkennung()

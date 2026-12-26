@@ -19,7 +19,7 @@ from PIL import Image
 ORDNER = Path(__file__).parent
 NAME = "TFD Assistant"
 VERSION = re.search(r'^VERSION = "([\d.]+)"', (ORDNER / "einfach.py").read_text(encoding="utf-8"), re.MULTILINE)[1]
-DATEIEN = ("fenster.html", "ocr.ps1", "karten.json", "karten_module.json", "builds.json", "symbol.ico", "LICENSE")
+DATEIEN = ("fenster.html", "designs.css", "ocr.ps1", "karten.json", "karten_module.json", "builds.json", "symbol.ico", "LICENSE")
 RUHIG = subprocess.IDLE_PRIORITY_CLASS  # Bauen lastet den PC minutenlang aus
 
 
@@ -64,7 +64,7 @@ def lizenzen(ziel):
 
 def seitenbild(ziel):
     """Der Streifen links im Installer, in den Farben der App."""
-    streifen, symbol = Image.new("RGB", (328, 628), "#1a2030"), Image.open(ORDNER / "symbol.ico").convert("RGBA").resize((144, 144), Image.LANCZOS)
+    streifen, symbol = Image.new("RGB", (328, 628), "#0b1013"), Image.open(ORDNER / "symbol.ico").convert("RGBA").resize((144, 144), Image.LANCZOS)
     streifen.paste(symbol, ((328 - 144) // 2, 200), symbol)
     streifen.save(ziel)
 
@@ -88,6 +88,7 @@ def bauen(arbeit):
         "--icon", ORDNER / "symbol.ico", "--version-file", arbeit / "angaben.txt", "--paths", arbeit,
         "--distpath", arbeit / "dist", "--workpath", arbeit / "work", "--specpath", arbeit,
         *(teil for name in DATEIEN for teil in ("--add-data", f"{ORDNER / name}{os.pathsep}.")),
+        "--add-data", f"{ORDNER / 'schriften'}{os.pathsep}schriften",  # samt ihren Lizenzen
         "--add-data", f"{arbeit / 'lizenzen'}{os.pathsep}lizenzen",
         "--add-data", f"{piper / 'espeak-ng-data'}{os.pathsep}piper_tts/espeak-ng-data", "--hidden-import", "piper_tts.espeakbridge",
         "--collect-data", "kokoro_onnx", "--copy-metadata", "kokoro-onnx", "--collect-all", "espeakng_loader",
