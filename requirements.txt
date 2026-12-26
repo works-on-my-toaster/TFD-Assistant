@@ -1,0 +1,6 @@
+anthropic>=1.15
+pillow
+pywin32
+pywebview==6.2.1
+piper-tts==1.9.2
+kokoro-onnx==0.6.1

@@ -1,0 +1,2433 @@
+"""TFD Assistant: liest die Karten in Trials per Windows-Texterkennung und zeigt die beste an.
+
+Kostenlos und lokal. F8 = jetzt bewerten, F9 = Build wechseln, F10 = andere Karte genommen,
+F7 = Aufnahme starten und beenden.
+"""
+import base64
+import ctypes
+import difflib
+import functools
+import gc
+import http.client
+import io
+import json
+import logging
+import logging.handlers
+import os
+import platform
+import queue
+import re
+import subprocess
+import sys
+import threading
+import time
+import tkinter
+import traceback
+import wave
+import webbrowser
+import winsound
+import zipfile
+from concurrent.futures import ThreadPoolExecutor
+from ctypes import wintypes
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import webview
+import win32api
+import win32clipboard
+import win32con
+import win32event
+import win32gui
+import winerror
+from PIL import Image, ImageChops, ImageGrab
+
+import aufnahme
+import teilen
+import update
+import wissen
+from assistent import F8, F9, Overlay, spielfenster
+
+ORDNER, DATEN = Path(__file__).parent, wissen.DATEN  # was zum Programm gehört und was dem Spieler gehört
+EINSTELLUNGEN = DATEN / "einstellungen.json"
+LÄUFE = DATEN / "läufe.jsonl"
+SCHÄDEN = DATEN / "schaden.jsonl"
+VIDEOS = DATEN / "aufnahmen"
+SICHERUNGEN = DATEN / "sicherungen"
+STIMMEN = DATEN / "stimmen"
+PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
+VERSION = "2.2"
+NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
+MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
+WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
+BEHALTEN = 14  # so viele Sicherungen bleiben
+F7, F10 = 0, 3
+NEUER_LAUF_NACH = 3600  # Sekunden ohne gewählte Karte, danach gehört die nächste Auswahl zu einem neuen Lauf
+STILE = ("waffe", "skill")
+MODI = ("Trials", "Onslaught")
+BUILDS = {"Waffe": "waffe", "Skill": "skill"}
+AUSWAHL = re.compile(r"ariab\w*[\s-]*[co]\w{2,4}\b\D*(\d*)", re.IGNORECASE)  # mit Zahl der offenen Auswahlen
+ARCHE = re.compile(r"ar[ceo]hea?[\s-]*param", re.IGNORECASE)  # Überschrift in Onslaught: "Select Arche Parameter"
+PROZENT = re.compile(r"(?<=\d)(?:96|0/0|9['/]0|\(Yo)(?=\s|\[|$)")  # so liest Windows manchmal "%"
+# "Critical Hit Damage is fixed at 100%": macht die Karte wertlos, egal was sonst darauf steht
+FEST = re.compile(r"[\w'’ ]*\bfixed at\b\s*[\d.,]*\s*%?|(?:[\w -]*\bauf [\d.,]+\s*%?|[\w -]*)\s*\b(?:fixiert|festgelegt|festgesetzt)\b"
+                  r"|fixes max [a-z]+ at [\d.,]+\s*%?|setzt max\. [a-z]+ auf [\d.,]+\s*%? fest", re.IGNORECASE)
+KLAMMER = re.compile(r"\(\s*(cooldown|abklingzeit)", re.IGNORECASE)  # "(Cooldown 1s)" ist kein Bonus
+# Schlüssel wie in den deutschen Nexon-Daten, Muster für deutsches und englisches Spiel
+ELEMENTE = {"Feuer": r"\b(feuer(?!rate|kraft)|fire\b(?! rate))", "Kälte": r"\b(kälte|chill)", "Gift": r"\b(gift|toxic)",
+            "Elektro": r"\b(elektro|electric)", "Attributlos": r"\b(attributlos|non-\s?attribute)"}
+TYPEN = {"Fusion": r"\bfusion", "Tech": r"\btech\b", "Singulär": r"\bsingul[äa]r", "Dimension": r"\bdimension"}
+MUNITION = {"Standard": r"standardmunition|general rounds", "Einschlag": r"einschlagmunition|impact rounds",
+            "Hochleistungs": r"hochleistungsmunition|high-?\s?power rounds",
+            "Spezial": r"spezialmunition|verbesserte munition|special rounds|enhanced ammo"}
+WAFFENARTEN = {"Sturmgewehr": r"sturmgewehr|assault rifle", "Maschinenpistole": r"maschinenpistole|submachine gun",
+               "Maschinengewehr": r"maschinengewehr|(?<!sub)machine gun", "Pistole": r"\bpistole|handgun",
+               "Revolver": r"revolver|hand cannon", "Spähergewehr": r"spähergewehr|scout rifle",
+               "Scharfschützengewehr": r"scharfschützen|sniper", "Schrotflinte": r"schrotflinte|shotgun",
+               "Werfer/Kanone": r"\bwerfer|launcher", "Strahlengewehr": r"strahlengewehr|beam rifle",
+               "Taktisches Gewehr": r"taktische[sn]? gewehr|tactical rifle"}
+MERKMALE = {"Mehrfachtreffer": r"mehrfachtreffer|multi-?\s?hit", "Schwachpunkt": r"schwachpunkt|weak point",
+            "Magazin": r"magazin|nachlade|reload", "Explosiv": r"explosi",
+            "Schusswaffen-Krit": r"(?:firearm|(?<!melee )weapon) crit|schusswaffen-krit",
+            "Krit": r"(?<!firearm )(?<!weapon )(?<!waffen-)\b(krit|crit)",
+            "Abklingzeit": r"abklingzeit|cooldown", "MP": r"\bmp\b", "LP": r"\b(lp|hp)\b",
+            "Schild": r"schild|shield", "VER": r"\b(ver|def)\b", "Nahkampf": r"nahkampf|melee",
+            "Reichweite": r"wirkungsbereich|effect range"}
+# Werte, die eine Karte auch senken kann. Bei WENIGER_IST_GUT ist es umgekehrt: Dort schadet ein höherer Wert.
+WERTE = {"Schusswaffen-ANG": r"firearm (?:\(explosive\) )?atk|schusswaffen-ang\w*(?: \(explosion\))?",
+         "Schusswaffen-Krit": r"firearm critical hit (?:rate|damage)|schusswaffen-krit\w*",
+         "Schwachpunkt": r"weak point damage|schwachpunktschaden",
+         "Feuerrate": r"fire rate|feuerrate", "Magazin": r"rounds per magazine|munition pro magazin",
+         "Mehrfachtreffer": r"multi-?\s?hit (?:chance|damage)|mehrfachtreffer\w*",
+         "Nachladen": r"reload time(?: modifier)?|nachladezeit(?:-modifikator)?",
+         "Fertigkeitsstärke": r"\(power|skill (?:\d )?(?:power|modifier)(?: modifier| boost ratio)*|fertigkeitsstärke(?:-modifikator)?|fertigkeiten-modifikator",
+         "Fertigkeiten-Krit": r"\(critical hit|(?<!firearm )(?<!weapon )(?:skill )?critical hit (?:rate|damage)|fertigkeiten-krit\w*",
+         "Abklingzeit": r"skill cooldown|fertigkeiten-abklingzeit", "Kosten": r"skill cost|fertigkeitenkosten",
+         "Reichweite": r"skill effect range|fertigkeiten-wirkungsbereich\w*|fertigkeitseffekt-reichweite",
+         "Dauer": r"skill duration(?: up)?|fertigkeiten-?dauer\w*",
+         "Schaden": r"outgoing (?:dmg|damage)(?: modifier)?|ausgeteilten sdn", "MP": r"max\.? mp", "LP": r"max\.? (?:hp|lp)",
+         "Schild": r"max\.? (?:shield|schild)", "VER": r"\b(?:def|ver)\b"}
+WENIGER_IST_GUT = {"Nachladen", "Abklingzeit", "Kosten"}
+WICHTIG = {"waffe": {"Schusswaffen-ANG", "Schusswaffen-Krit", "Feuerrate", "Magazin", "Mehrfachtreffer", "Nachladen",
+                     "Schwachpunkt", "Schaden"},
+           "skill": {"Fertigkeitsstärke", "Fertigkeiten-Krit", "Abklingzeit", "Kosten", "Reichweite", "Dauer", "MP",
+                     "Schaden"}}
+ÜBERLEBEN = {"LP", "Schild", "VER"}  # zählen nur, wenn der Lauf darauf aufbaut
+# Was der Spieler im Fenster als wichtig oder egal markieren kann: {Gruppe: {Name: (Werte, Deutsch, Englisch)}}
+OPTIONEN = {
+    "gruppe_fähigkeiten": {f"Skill {n}": ({f"Skill {n}"}, f"Skill {n}", f"Skill {n}") for n in "1234"}
+                           | {"Passiv": ({"Passiv"}, "Passiv", "Passive")},
+    "gruppe_skill": {
+        "Stärke": ({"Fertigkeitsstärke"}, "Stärke", "Power"), "Krit": ({"Fertigkeiten-Krit"}, "Krit", "Crit"),
+        "Abklingzeit": ({"Abklingzeit"}, "Abklingzeit", "Cooldown"), "MP": ({"MP", "Kosten"}, "MP und Kosten", "MP and cost"),
+        "Reichweite": ({"Reichweite"}, "Reichweite", "Range"), "Dauer": ({"Dauer"}, "Dauer", "Duration")},
+    "gruppe_waffe": {
+        "Waffen-Krit": ({"Schusswaffen-Krit"}, "Krit", "Crit"), "Schwachpunkt": ({"Schwachpunkt"}, "Schwachpunkt", "Weak point"),
+        "Feuerrate": ({"Feuerrate"}, "Feuerrate", "Fire rate"),
+        "Mehrfachtreffer": ({"Mehrfachtreffer"}, "Mehrfachtreffer", "Multi-hit"),
+        "Magazin": ({"Magazin", "Nachladen"}, "Magazin", "Magazine")},
+    "gruppe_sonst": {
+        "LP": ({"LP"}, "LP", "HP"), "Schild": ({"Schild"}, "Schild", "Shield"), "VER": ({"VER"}, "Verteidigung", "DEF"),
+        "Nahkampf": ({"Nahkampf"}, "Nahkampf", "Melee"), "Tempo": ({"Tempo"}, "Lauftempo", "Movement Speed")}}
+FÄHIGKEITEN = {f"Skill {n}": rf"(?:skill|fertigkeit) {n}\b(?! times)" for n in "1234"} | {
+    "Passiv": r"passive skill|passive fertigkeit"}
+WUNSCHWERTE = WERTE | FÄHIGKEITEN | {"Nahkampf": r"melee|nahkampf", "Tempo": r"(?:movement speed|bewegungstempo)(?!\s*[-–−])"}
+MODULPLÄTZE, WAFFENMODULE = 13, 10  # zwölf Plätze und der für das Auslöser-Modul
+WÜRFELN = ("Selten", "Normal", "Oft")
+GRÖSSEN = ("90", "100", "120", "140")  # Prozent
+GEHT_AB = 4  # Punkte, ab denen eine Karte halbwegs gut ist
+MUNITION_VON = {"Sturmgewehr": "Standard", "Maschinenpistole": "Standard", "Maschinengewehr": "Standard",
+                "Pistole": "Standard", "Revolver": "Einschlag", "Spähergewehr": "Einschlag",
+                "Scharfschützengewehr": "Hochleistungs", "Schrotflinte": "Hochleistungs",
+                "Werfer/Kanone": "Hochleistungs", "Strahlengewehr": "Spezial", "Taktisches Gewehr": "Spezial"}
+
+WAFFEN_EN = {"Sturmgewehr": "Assault Rifle", "Maschinenpistole": "Submachine Gun", "Maschinengewehr": "Machine Gun",
+             "Pistole": "Handgun", "Revolver": "Hand Cannon", "Spähergewehr": "Scout Rifle",
+             "Scharfschützengewehr": "Sniper Rifle", "Schrotflinte": "Shotgun", "Werfer/Kanone": "Launcher",
+             "Strahlengewehr": "Beam Rifle", "Taktisches Gewehr": "Tactical Rifle"}
+MUNITION_EN = {"Standard": "General Rounds", "Einschlag": "Impact Rounds",
+               "Hochleistungs": "High-Power Rounds", "Spezial": "Special Rounds"}
+OHNE_DATEN = """Beim ersten Start braucht die App Internet, um die Spieldaten von Nexon zu laden. Das hat nicht geklappt.
+Prüf deine Verbindung und starte die App dann noch einmal.
+
+The first start needs internet to load the game data from Nexon. That didn't work.
+Check your connection, then start the app again.
+
+"""
+ABSTURZ = """Die App wurde wegen eines Fehlers beendet. Starte sie neu.
+Was passiert ist, steht im Ordner der App in „protokoll.txt“.
+
+The app closed because of an error. Start it again.
+"protokoll.txt" in the app's folder says what happened.
+
+"""
+TEXTE = {  # Deutsch, Englisch
+    "sprache": ("Sprache", "Language"),
+    "held": ("Descendant", "Descendant"),
+    "waffe": ("Hauptwaffe", "Main weapon"),
+    "build": ("Build", "Build"),
+    "stil": ("Spielweise", "Playstyle"),
+    "seite_live": ("Live", "Live"),
+    "seite_top": ("Top-Builds", "Top builds"),
+    "top_stand": ("Von Spielern im Internet, gesammelt am {datum} (Patch {patch}). Nicht selbst getestet.",
+                  "From players online, collected on {datum} (patch {patch}). Not tested by me."),
+    "alle": ("Alle", "All"),
+    "top_suche": ("Descendant, Waffe oder Modul", "Descendant, weapon or module"),
+    "top_leer": ("Dafür habe ich keinen Build gefunden.", "I found no build for this."),
+    "zweck_": ("Alles", "Everything"),
+    "zweck_Bosse": ("Bosse", "Bosses"),
+    "zweck_Farmen": ("Farmen", "Farming"),
+    "zweck_Trials": ("Trials", "Trials"),
+    "zweck_Onslaught": ("Onslaught", "Onslaught"),
+    "Nahkampf": ("Nahkampfwaffe", "Melee weapon"),
+    "deine_waffenart": ("deine Waffenart", "your weapon type"),
+    "module": ("Module", "Modules"),
+    "waffenmodule": ("Waffenmodule", "Weapon modules"),
+    "reaktor": ("Reaktor", "Reactor"),
+    "komponenten": ("Komponenten", "Components"),
+    "quelle": ("Quelle im Browser öffnen", "Open source in browser"),
+    "quelle_kurz": ("Quelle", "Source"),
+    "alle_builds": ("Alle Builds zeigen", "Show all builds"),
+    "rangliste": ("Rangliste der Descendants", "Descendant tier list"),
+    "rangliste_hilfe": ("Nach Axeetech, 19.12.2026. Klein daneben: RankedMeta, dort haben nur 7 Leute abgestimmt.",
+                        "From Axeetech, December 19, 2026. Small letter: RankedMeta, where only 7 people voted."),
+    "waffen": ("Starke Waffen", "Strong weapons"),
+    "waffen_hilfe": ("Zuerst die Plätze von KeenGamer (August 2026, vor den Buffs in 1.4.3 und 1.4.8). In Klammern steht, wie viele abgestimmt haben, oft nur 2 bis 11 Leute.",
+                     "KeenGamer's ranks first (August 2026, before the buffs in 1.4.3 and 1.4.8). The number of votes is in brackets, often just 2 to 11."),
+    "stimmen": ("Stimmen", "votes"),
+    "platz": ("Platz {platz}", "Rank {platz}"),
+    "keine_module": ("Keine Modulliste gefunden.", "No module list found."),
+    "seite_arsenal": ("Arsenal", "Arsenal"),
+    "arsenal_stand": ("Werte von Nexon auf Stufe 100, ohne Module. Mit dem kleinen Knopf auf jeder Karte vergleichst du bis zu drei Waffen.",
+                      "Values from Nexon at level 100, without modules. The small button on each card compares up to three weapons."),
+    "arsenal_suche": ("Waffe oder Fähigkeit", "Weapon or ability"),
+    "arsenal_zahl": ("{da} von {alle} Waffen", "{da} of {alle} weapons"),
+    "arsenal_leer": ("Keine Waffe passt dazu.", "No weapon matches."),
+    "arsenal_fehlt": ("Die Waffendaten fehlen noch. Starte die App mit Internet neu.",
+                      "Weapon data is missing. Restart the app with internet access."),
+    "alle_arten": ("Alle Waffenarten", "All weapon types"),
+    "alle_munition": ("Alle Munition", "All ammo"),
+    "nur_builds": ("Mit Build", "With build"),
+    "sortieren": ("Sortierung", "Sort by"),
+    "sortiert_stufe": ("Seltenste zuerst", "Rarest first"),
+    "zurück": ("Zurück", "Back"),
+    "stufe_1": ("Normal", "Normal"),
+    "stufe_2": ("Selten", "Rare"),
+    "stufe_3": ("Ultimativ", "Ultimate"),
+    "stufe_4": ("Transzendent", "Transcendent"),
+    "wert_name": ("Name", "Name"),
+    "wert_ang": ("ANG", "ATK"),
+    "wert_ang_explosion": ("Explosions-ANG", "Explosive ATK"),
+    "wert_ang_attribut": ("Attribut-ANG", "Attribute ATK"),
+    "wert_feuerrate": ("Feuerrate", "Fire rate"),
+    "wert_angriffstempo": ("Angriffstempo", "Attack speed"),
+    "wert_krit": ("Krit-Rate", "Crit rate"),
+    "wert_kritschaden": ("Krit-Schaden", "Crit damage"),
+    "wert_schwachpunkt": ("Schwachpunkt", "Weak point"),
+    "wert_magazin": ("Magazin", "Magazine"),
+    "wert_nachladen": ("Nachladen", "Reload"),
+    "wert_reichweite": ("Volle Wirkung bis", "Full damage up to"),
+    "wert_status": ("Statuseffekt", "Status effect"),
+    "Feuer": ("Feuer", "Fire"),
+    "Kälte": ("Kälte", "Chill"),
+    "Gift": ("Gift", "Toxic"),
+    "Elektrizität": ("Elektrizität", "Electric"),
+    "bestwert": ("bester Wert", "best value"),
+    "vergleichen": ("Vergleichen", "Compare"),
+    "vergleich_voll": ("Höchstens 3 Waffen", "3 weapons at most"),
+    "vergleich_zwei": ("Wähle noch eine Waffe zum Vergleichen.", "Pick another weapon to compare."),
+    "vergleich_art": ("ANG und Tempo sind nur innerhalb einer Waffenart vergleichbar und hier nicht bewertet.",
+                      "ATK and speed only compare within one weapon type and aren't rated here."),
+    "leeren": ("Leeren", "Clear"),
+    "fähigkeit": ("Einzigartige Fähigkeit", "Unique ability"),
+    "builds": ("Builds", "Builds"),
+    "kein_waffenbuild": ("Für diese Waffe habe ich keinen belegten Build gefunden.", "I found no sourced build for this weapon."),
+    "wertungen": ("Einstufungen", "Ratings"),
+    "wissenswertes": ("Wissenswertes", "Good to know"),
+    "genutzt_von": ("In Builds für", "In builds for"),
+    "änderungen": ("Änderungen durch Patches", "Patch changes"),
+    "videos": ("Videos", "Videos"),
+    "videos_hilfe": ("Zum Anschauen. Builds daraus stehen nur hier, wenn die Module im Text belegt sind.",
+                     "To watch. Builds from them are only listed when the modules are documented in text."),
+    "veraltet": ("Veraltet", "Outdated"),
+    "ausgemustert": ("Ausgemustert: droppt nicht mehr, nur noch per Handel zu bekommen.",
+                     "Retired: no longer drops, only available by trading."),
+    "nur_auszug": ("Nicht ganz gesichert", "Not fully verified"),
+    "kern": ("Waffenkerne", "Weapon cores"),
+    "substats": ("Zusatzwerte", "Substats"),
+    "figuren": ("Descendants", "Descendants"),
+    "richtung_buff": ("Verstärkt", "Buff"),
+    "richtung_nerf": ("Abgeschwächt", "Nerf"),
+    "richtung_neu": ("Neu", "New"),
+    "richtung_fix": ("Korrektur", "Fix"),
+    "richtung_weg": ("Ausgemustert", "Retired"),
+    "ohne_datum": ("ohne Datum", "no date"),
+    "berater": ("Kartenberater", "Card advisor"),
+    "loadout": ("Loadout", "Loadout"),
+    "loadout_hilfe": ("Dein Loadout für {held}. Wird automatisch gespeichert.", "Your loadout for {held}. Saved automatically."),
+    "loadout_wahl": ("Wähle zuerst einen Descendant.", "Choose a Descendant first."),
+    "loadout_nehmen": ("Als Loadout übernehmen", "Use as loadout"),
+    "loadout_ersetzen": ("Vorhandenes Loadout ersetzen?", "Replace existing loadout?"),
+    "loadout_fertig": ("Übernommen", "Applied"),
+    "loadout_wo": ("Gespeichert für {held}. Du findest es unter „Build“ bei „Loadout“.", "Saved for {held}. Find it on the Build page under \"Loadout\"."),
+    "loadout_rest": ("Nicht übernommen: {namen}", "Not applied: {namen}"),
+    "waffe_wählen": ("Waffe wählen", "Choose weapon"),
+    "waffe_wechseln": ("Waffe wechseln", "Change weapon"),
+    "modul_wählen": ("Modul hinzufügen", "Add module"),
+    "modul_stand": ("{da} von {alle} Plätzen belegt", "{da} of {alle} slots used"),
+    "modul_voll": ("Kein Platz mehr frei. Nimm erst ein Modul heraus.", "No slot left. Remove a module first."),
+    "modul_auslöser": ("Der letzte Platz ist nur für ein Auslöser-Modul.", "The last slot only takes a trigger module."),
+    "entfernen": ("Entfernen", "Remove"),
+    "wirklich_entfernen": ("Wirklich entfernen?", "Really remove?"),
+    "löschen": ("Löschen", "Delete"),
+    "wirklich_löschen": ("Wirklich löschen?", "Really delete?"),
+    "schließen": ("Schließen", "Close"),
+    "modul_suche": ("Name oder Wirkung", "Name or effect"),
+    "auslöser": ("Auslöser-Modul", "Trigger module"),
+    "treffer_leer": ("Nichts gefunden.", "Nothing found."),
+    "seite_läufe": ("Läufe", "Runs"),
+    "seite_einstellungen": ("Einstellungen", "Settings"),
+    "seite_hilfe": ("Hilfe", "Help"),
+    "suchen": ("Suchen", "Search"),
+    "suchen_hilfe": ("Seite, Descendant, Waffe, Modul oder Build", "Page, Descendant, weapon, module or build"),
+    "suchen_mehr": ("Zeigt die besten {zahl} Treffer. Tipp mehr, um sie einzugrenzen.", "Showing the best {zahl} matches. Type more to narrow them down."),
+    "art_seite": ("Seite", "Page"),
+    "art_held": ("Descendant", "Descendant"),
+    "art_waffe": ("Waffe", "Weapon"),
+    "art_modul": ("Modul", "Module"),
+    "art_build": ("Build", "Build"),
+    "art_hilfe": ("Hilfe", "Help"),
+    "strg": ("Strg", "Ctrl"),
+    "wechseln_figur": ("Wechseln", "Change"),
+    "zuklappen": ("Zuklappen", "Collapse"),
+    "details": ("Details", "Details"),
+    "figur_wählen": ("Diesen Descendant spielen", "Play this Descendant"),
+    "figur_gewählt": ("Dein Descendant", "Your Descendant"),
+    "rang": ("Rang {stufe}", "Tier {stufe}"),
+    "wert_lp": ("Max. LP", "Max HP"),
+    "wert_schild": ("Max. Schild", "Max shield"),
+    "wert_mp": ("Max. MP", "Max MP"),
+    "wert_ver": ("VER", "DEF"),
+    "werte_stufe": ("Werte auf Stufe {stufe}, ohne Module", "Values at level {stufe}, without modules"),
+    "fertigkeiten": ("Fertigkeiten", "Skills"),
+    "passiv": ("Passiv", "Passive"),
+    "eigene_module": ("Module nur für diesen Descendant", "Modules only for this Descendant"),
+    "deine_läufe": ("Deine letzten Läufe", "Your recent runs"),
+    "kein_figurbuild": ("Für diesen Descendant habe ich keinen belegten Build gefunden.", "I found no sourced build for this Descendant."),
+    "suche": ("Descendant suchen", "Search Descendants"),
+    "sprecher": ("Sprecher", "Speaker"),
+    "gut": ("Gut", "Good"),
+    "schlecht": ("Schlecht", "Bad"),
+    "bilanz": ("Gute Läufe: {gut} von {zahl}", "Good runs: {gut} of {zahl}"),
+    "folge": ("Deine letzten Läufe, der neueste rechts", "Your last runs, the newest on the right"),
+    "alle_läufe": ("Alle Läufe", "All runs"),
+    "letzte_läufe": ("Deine letzten {zahl} Läufe", "Your last {zahl} runs"),
+    "zu_live": ("Zur Seite „Live“", "Go to Live"),
+    "gruppe_tipps": ("Tipps im Spiel", "Tips in the game"),
+    "gruppe_aussehen": ("Aussehen", "Appearance"),
+    "gruppe_daten": ("Deine Daten", "Your data"),
+    "gruppe_app": ("Über die App", "About the app"),
+    "ausprobieren": ("Ausprobieren", "Try it"),
+    "sprache_hilfe": ("Ändert nur die App, nicht das Spiel.", "Only changes the app, not the game."),
+    "größe_hilfe": ("Macht alles in der App kleiner oder größer.", "Makes everything in the app smaller or larger."),
+    "sichern": ("Automatische Sicherung", "Automatic backup"),
+    "sichern_hilfe": ("Einmal am Tag sichert die App Einstellungen, Läufe und Aufnahmen (ohne Videos). Die letzten 14 Sicherungen bleiben.",
+                      "Once a day the app backs up settings, runs and recordings (without videos). The last 14 backups are kept."),
+    "sichern_jetzt": ("Jetzt sichern", "Back up now"),
+    "sichern_fertig": ("Gesichert.", "Backed up."),
+    "sicherungen": ("Sicherungen", "Backups"),
+    "sicherungen_leer": ("Noch keine Sicherung.", "No backup yet."),
+    "ordner_öffnen": ("Ordner öffnen", "Open folder"),
+    "zurückholen": ("Zurückholen", "Restore"),
+    "wirklich_zurückholen": ("Wirklich zurückholen?", "Really restore?"),
+    "zurückholen_fertig": ("Zurückgeholt. Der Stand von eben ist auch gesichert.", "Restored. The state from just now is backed up too."),
+    "läufe_zahl": ("Läufe: {zahl}", "Runs: {zahl}"),
+    "aufnahmen_zahl": ("Aufnahmen: {zahl}", "Recordings: {zahl}"),
+    "läufe_löschen": ("Läufe zurücksetzen", "Reset runs"),
+    "läufe_löschen_hilfe": ("Löscht alle Läufe. Die App lernt dann von vorn, welche Karten dir helfen. Vorher legt sie eine Sicherung an.",
+                              "Deletes all runs. The app then starts learning from scratch which cards help you. It makes a backup first."),
+    "läufe_löschen_fertig": ("Alle Läufe gelöscht. In der neuesten Sicherung sind sie noch da.", "All runs deleted. The newest backup still has them."),
+    "zurücksetzen": ("Zurücksetzen", "Reset"),
+    "teilen": ("Läufe teilen", "Share runs"),
+    "teilen_hilfe": (
+        "Schickt deine Läufe und Schadenswerte an den Server der App, für Statistiken und bessere Tipps. Mit dabei sind Datum, "
+        "Descendant, Waffenart, Spielweise, Spielmodus, Karten, Loadout, Ergebnis, Dauer und Schaden, dazu die Version der App und "
+        "eine zufällige Nummer. Nicht dabei sind dein Name, dein Konto, Uhrzeiten, Bilder und Videos. Solange das Teilen an ist, "
+        "verschwindet ein Lauf auch dort, wenn du ihn hier löschst.",
+        "Sends your runs and damage values to the app's server, for statistics and better tips. This includes date, Descendant, "
+        "weapon type, playstyle, game mode, cards, loadout, result, duration and damage, plus the app's version and a random number. "
+        "It does not include your name, your account, times of day, images or videos. While sharing is on, a run you delete here "
+        "disappears there too."),
+    "teilen_unterwegs": ("Wird übertragen …", "Syncing …"),
+    "teilen_da": ("Von dir auf dem Server: {zahl}", "Yours on the server: {zahl}"),
+    "teilen_fehler": ("Der Server antwortet gerade nicht. Die App versucht es später noch einmal.",
+                      "The server isn't responding right now. The app will try again later."),
+    "teilen_löscht": ("Wird gelöscht, sobald der Server antwortet.", "Will be deleted as soon as the server responds."),
+    "teilen_löschen": ("Geteilte Läufe löschen", "Delete shared runs"),
+    "teilen_löschen_hilfe": ("Löscht alles, was du geteilt hast, vom Server und schaltet das Teilen aus. Auf deinem PC bleibt alles da.",
+                             "Deletes everything you shared from the server and turns sharing off. Everything stays on your PC."),
+    "teilen_gelöscht": ("Geteilte Läufe vom Server gelöscht.", "Shared runs deleted from the server."),
+    "Aus": ("Aus", "Off"),
+    "An": ("An", "On"),
+    "online": ("Nutzer online: {zahl}", "Users online: {zahl}"),
+    "online_hilfe": ("So viele haben die App gerade offen. Dafür meldet sich jede App einmal in der Minute beim Server, mit einer Zufallszahl statt eines Namens.",
+                     "This is how many have the app open right now. For this, every app checks in with the server once a minute, using a random number instead of a name."),
+    "version": ("Version {version}", "Version {version}"),
+    "version_hilfe": ("Builds vom {stand}, Patch {patch}. Werte und Bilder lädt die App selbst von Nexon. Data based on NEXON Open API.",
+                      "Builds from {stand}, patch {patch}. The app loads stats and images from Nexon by itself. Data based on NEXON Open API."),
+    "update_sucht": ("Ich suche nach Updates …", "Looking for updates …"),
+    "update_aktuell": ("Du hast die neueste Version.", "You have the latest version."),
+    "update_lädt": ("Version {version} wird geladen: {prozent} %", "Loading version {version}: {prozent}%"),
+    "update_bereit": ("Version {version} ist bereit. Sie installiert sich, wenn du die App schließt.",
+                      "Version {version} is ready. It installs itself when you close the app."),
+    "update_fehler": ("Der Update-Server antwortet gerade nicht. Die App versucht es später noch einmal.",
+                      "The update server isn't responding right now. The app will try again later."),
+    "update_suchen": ("Nach Updates suchen", "Check for updates"),
+    "update_neustart": ("Jetzt neu starten", "Restart now"),
+    "update_da": ("Version {version} ist bereit", "Version {version} is ready"),
+    "update_da_text": ("Sie installiert sich, wenn du die App schließt. Oder jetzt gleich, das dauert ein paar Sekunden.",
+                       "It installs itself when you close the app. Or right now, which takes a few seconds."),
+    "neu_titel": ("Neu in Version {version}", "New in version {version}"),
+    "neu_text": (
+        "Links unten und in den Einstellungen steht jetzt, wie viele die App gerade offen haben\n"
+        "„Läufe teilen“ in den Einstellungen schickt deine Läufe an den Server der App, für Statistiken und bessere Tipps. Es bleibt aus, bis du es einschaltest\n"
+        "Die App weist jetzt darauf hin, dass Nexon sie noch nicht freigegeben hat",
+        "The bottom left and the settings now show how many people have the app open\n"
+        "\"Share runs\" in the settings sends your runs to the app's server, for statistics and better tips. It stays off until you turn it on\n"
+        "The app now points out that Nexon has not approved it yet"),
+    "bericht": ("Problembericht", "Problem report"),
+    "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
+                      "Something not working? The report contains the version, settings and recent errors, but not your name."),
+    "bericht_kopieren": ("Kopieren", "Copy"),
+    "bericht_kopiert": ("Kopiert. Mit Strg + V fügst du ihn ein.", "Copied. Paste it with Ctrl + V."),
+    "art_einstellung": ("Einstellung", "Setting"),
+    "spiel_da": ("Spiel erkannt", "Game detected"),
+    "nach_figur": ("Nach Descendant", "By Descendant"),
+    "nach_figur_hilfe": ("Klick auf eine Zeile, um nur diese Läufe zu sehen.", "Click a row to see only those runs."),
+    "gelernt": ("Was die App gelernt hat", "What the app has learned"),
+    "gelernt_hilfe": ("So viele Punkte bekommen diese Karten mehr oder weniger: {wer}", "How many points these cards gain or lose: {wer}"),
+    "gelernt_leer": ("Für {wer} noch nichts. Dafür braucht es gute und schlechte Läufe mit dieser Auswahl.",
+                     "Nothing yet for {wer}. It takes both good and bad runs with this selection."),
+    "karten_je_lauf": ("Karten je Lauf", "Cards per run"),
+    "verlauf": ("Dein Verlauf", "Your progress"),
+    "verlauf_leer": ("Ab drei Aufnahmen mit erkanntem Schaden siehst du hier, ob du besser wirst.",
+                     "After three recordings with recognized damage, this shows whether you're getting better."),
+    "im_schnitt": ("Schnitt: {wert}", "Average: {wert}"),
+    "schaden_bester": ("Bester Schaden", "Best damage"),
+    "gute_karten": ("Karten aus deinen guten Läufen", "Cards from your good runs"),
+    "gute_karten_leer": ("Ab zwei guten Läufen siehst du hier, welche Karten oft dabei waren.",
+                         "After two good runs, this shows which cards were often part of them."),
+    "dein_loadout": ("Dein Loadout", "Your loadout"),
+    "build_idee": ("Build-Idee", "Build idea"),
+    "so_gehts": ("So geht es im Spiel", "How it works in the game"),
+    "so_1": ("Auswahl öffnen", "Open a selection"),
+    "so_1_text": ("Öffne im Spiel eine Kartenauswahl.", "Open a card selection in the game."),
+    "so_2": ("Karte nehmen", "Take the card"),
+    "so_2_text": ("Die App sagt dir, welche Karte am besten passt und warum.", "The app tells you which card fits best and why."),
+    "so_3": ("Lauf bewerten", "Rate the run"),
+    "so_3_text": ("Sag danach, ob er gut oder schlecht war. Daraus lernt die App.",
+                  "Say afterwards whether it was good or bad. The app learns from it."),
+    "läufe_leer": ("Noch keine Läufe. Drück nach einem Lauf auf der Seite „Live“ auf „Lauf war gut“ oder „Lauf war schlecht“.",
+                    "No runs yet. After a run, press \"Good run\" or \"Bad run\" on the Live page."),
+    "läufe_hilfe": ("Aus guten und schlechten Läufen lernt die App, welche Karten sie empfiehlt.",
+                     "The app learns from good and bad runs which cards to recommend."),
+    "karten": ("Karten", "Cards"),
+    "doch_gut": ("War doch gut", "Was good after all"),
+    "doch_schlecht": ("War doch schlecht", "Was bad after all"),
+    "ausgabe": ("Tipps", "Tips"),
+    "ausgabe_Overlay": ("Rahmen und Schilder direkt über dem Spiel.", "Frames and labels right on top of the game."),
+    "ausgabe_Stimme": ("Eine Stimme liest dir den Tipp vor.", "A voice reads the tip to you."),
+    "ausgabe_Fenster": ("Tipps stehen nur hier in der App.", "Tips only show up here in the app."),
+    "erkennung_Auto": ("Die App schaut im Spiel von selbst nach Karten.", "The app looks for cards in the game by itself."),
+    "erkennung_F8": ("Die App schaut nur nach, wenn du F8 drückst.", "The app only looks when you press F8."),
+    "größe": ("Größe", "Size"),
+    "größe_90": ("Klein", "Small"),
+    "größe_100": ("Normal", "Normal"),
+    "größe_120": ("Groß", "Large"),
+    "größe_140": ("Sehr groß", "Very large"),
+    "thema": ("Farbthema", "Color theme"),
+    "Nacht": ("Nachtblau", "Night blue"),
+    "Schwarz": ("Schwarz", "Black"),
+    "Ozean": ("Ozean", "Ocean"),
+    "Wald": ("Wald", "Forest"),
+    "Violett": ("Violett", "Violet"),
+    "Rubin": ("Rubin", "Ruby"),
+    "Hell": ("Hell", "Light"),
+    "Clean": ("Clean", "Clean"),
+    "optionen": ("Was dir wichtig ist (optional)", "What matters to you (optional)"),
+    "optionen_hilfe": ("Jeder Klick auf einen Wert schaltet weiter:", "Each click on a stat moves to the next state:"),
+    "aus": ("aus", "off"),
+    "alles_aus": ("Alles ausschalten", "Turn everything off"),
+    "wichtig": ("wichtig", "important"),
+    "egal": ("egal", "doesn't matter"),
+    "gruppe_fähigkeiten": ("Wichtige Fähigkeiten", "Skills you rely on"),
+    "gruppe_skill": ("Skill-Werte", "Skill stats"),
+    "gruppe_waffe": ("Waffen-Werte", "Weapon stats"),
+    "gruppe_sonst": ("Überleben und mehr", "Survival and more"),
+    "mut": ("Neu würfeln", "Reroll"),
+    "Selten": ("Selten", "Rarely"),
+    "Normal": ("Normal", "Normal"),
+    "Oft": ("Oft", "Often"),
+    "Waffe": ("Waffe", "Weapon"),
+    "Skill": ("Skill", "Skill"),
+    "Overlay": ("Overlay", "Overlay"),
+    "Stimme": ("Stimme", "Voice"),
+    "Fenster": ("Nur App", "App only"),
+    "erkennung": ("Bildschirm lesen", "Read the screen"),
+    "Auto": ("Automatisch", "Automatic"),
+    "F8": ("Nur mit F8", "Only with F8"),
+    "zurückhaltend": ("Am wenigsten macht die App mit „Nur App“ und „Nur mit F8“. Das ist kein Schutz vor einem Bann.",
+                       "The app does the least with \"App only\" and \"Only with F8\". This does not protect you from a ban."),
+    "aktiv_f8": ("Wartet auf F8", "Waiting for F8"),
+    "bereit_f8": ("Alles bereit. Öffne im Spiel eine Kartenauswahl und drück F8.",
+                  "All set. Open a card selection in the game and press F8."),
+    "stimme": ("Stimme", "Voice"),
+    "tempo": ("Tempo", "Speed"),
+    "laut": ("Lautstärke", "Volume"),
+    "aktiv": ("Wartet auf eine Kartenauswahl", "Waiting for a card selection"),
+    "erkannt": ("Auswahl erkannt", "Selection found"),
+    "pausiert": ("Pausiert", "Paused"),
+    "modus": ("Spielmodus", "Game mode"),
+    "tauschen": ("Tausche Karte {platz} von links aus (Taste R): {name}", "Refresh card {platz} from the left (R key): {name}"),
+    "behalten": (". Karte {platz} behalten: {name}", ". Keep card {platz}: {name}"),
+    "schild_behalten": ("✔ Behalten", "✔ Keep this"),
+    "schild_tauschen": ("↻ Diese austauschen", "↻ Refresh this one"),
+    "grund_tauschen": ("Noch {würfe} frei", "{würfe} left"),
+    "seite_schaden": ("Schaden", "Damage"),
+    "aufnahme_an": ("Aufnahme starten", "Start recording"),
+    "aufnahme_aus": ("Aufnahme beenden", "Stop recording"),
+    "wertet_aus": ("Video wird ausgewertet", "Analyzing video"),
+    "aufnahme_läuft": ("Aufnahme läuft. Lass am Ende den Ergebnisbildschirm offen und drück F7.",
+                        "Recording. At the end, keep the result screen open and press F7."),
+    "aufnahme_fertig": ("Aufnahme beendet. Ich suche deinen Schaden im Video.", "Recording stopped. Looking for your damage in the video."),
+    "aufnahme_kaputt": ("Die Aufnahme hat nicht geklappt. Sie braucht ffmpeg ab 8.1 und eine AMD-Grafikkarte. {grund}",
+                        "Recording failed. It needs ffmpeg 8.1 or newer and an AMD graphics card. {grund}"),
+    "kein_ffmpeg": ("Für Aufnahmen fehlt das Programm ffmpeg. Wie du es installierst, steht auf der Seite „Hilfe“.",
+                    "Recording needs the program ffmpeg. The Help page explains how to install it."),
+    "kein_spiel": ("Das Spiel läuft nicht. Starte es und drück dann F7.", "The game isn't running. Start it, then press F7."),
+    "schaden_da": ("Schaden in diesem Lauf: {schaden}", "Damage this run: {schaden}"),
+    "schaden_weg": ("Das Video ist gespeichert, aber den Schaden konnte ich nicht sicher lesen.",
+                    "The video is saved, but I couldn't read the damage reliably."),
+    "nicht_erkannt": ("Nicht erkannt", "Not recognized"),
+    "schaden_zahl": ("Schaden vom Ergebnisbildschirm", "Damage from the result screen"),
+    "schaden_ziffern": ("Nur Ziffern, zum Beispiel 50829685008", "Digits only, for example 50829685008"),
+    "schaden_ändern": ("Schaden ändern", "Change damage"),
+    "speichern": ("Speichern", "Save"),
+    "video_ansehen": ("Video ansehen", "Watch video"),
+    "video_fehlt": ("Dieses Video ist nicht mehr da.", "This video is no longer there."),
+    "video_bleibt": ("Das Video bleibt im Ordner.", "The video stays in the folder."),
+    "gesamtschaden": ("Gesamtschaden", "Total damage"),
+    "pro_minute": ("Pro Minute", "Per minute"),
+    "gegen_schnitt": ("Gegen deinen Schnitt", "Compared to your average"),
+    "karten_im_lauf": ("Deine Karten im Lauf", "Your cards in this run"),
+    "dauer": ("Dauer", "Duration"),
+    "vergleich": ("Durchschnitt", "Average"),
+    "vergleich_leer": ("Hier gibt es noch keinen Lauf mit erkanntem Schaden.", "No run with recognized damage here yet."),
+    "figur": ("Descendant", "Descendant"),
+    "waffe_kurz": ("Waffe", "Weapon"),
+    "bester": ("bester", "best"),
+    "ein_lauf": ("Lauf", "run"),
+    "viele_läufe": ("Läufe", "runs"),
+    "aufnahmen": ("Alle Aufnahmen", "All recordings"),
+    "ordner": ("Videos öffnen", "Open videos"),
+    "schaden_leer": ("Noch keine Aufnahme. Drück im Spiel F7, spiel deinen Lauf, lass den Ergebnisbildschirm ein paar Sekunden "
+                     "offen und drück noch einmal F7.",
+                     "No recordings yet. Press F7 in the game, play your run, keep the result screen open for a few seconds "
+                     "and press F7 again."),
+    "taste_f7": ("Aufnahme", "Record"),
+    "taste_f8": ("Jetzt bewerten", "Rate now"),
+    "taste_f9": ("Spielweise wechseln", "Switch playstyle"),
+    "taste_f10": ("Andere Karte genommen", "Took another card"),
+    "wählen": ("Bitte wählen", "Please choose"),
+    "schritt_held": ("Schritt 1 von 3: Wähle deinen Descendant.", "Step 1 of 3: Choose your Descendant."),
+    "schritt_waffe": ("Schritt 2 von 3: Wähle deine Hauptwaffe.", "Step 2 of 3: Choose your main weapon."),
+    "schritt_spiel": ("Schritt 3 von 3: Starte das Spiel.", "Step 3 of 3: Start the game."),
+    "bereit": ("Alles bereit. Öffne im Spiel eine Kartenauswahl.", "All set. Open a card selection in the game."),
+    "bereit_pause": ("Pausiert. Drück auf „Weiter“, dann achte ich wieder auf Karten.",
+                     "Paused. Press \"Resume\" and I'll look for cards again."),
+    "verstanden": ("Verstanden", "Got it"),
+    "wechseln": ("Zu „{build}“ wechseln (F9)", "Switch to \"{build}\" (F9)"),
+    "waffe_ändern": ("Auf der Seite „Build“ ändern", "Change on the Build page"),
+    "build_Waffe": ("Karten, die Schusswaffen stärken, bekommen mehr Punkte.", "Cards that boost firearms get more points."),
+    "build_Skill": ("Karten, die Fertigkeiten stärken, bekommen mehr Punkte.", "Cards that boost skills get more points."),
+    "auswählen": ("Auswählen", "Choose"),
+    "spiel_fehlt": ("Spiel nicht gefunden", "Game not found"),
+    "rückgängig": ("Rückgängig", "Undo"),
+    "lauf_gespeichert": ("Lauf gespeichert. Die nächste Karte beginnt einen neuen Lauf.",
+                         "Run saved. The next card starts a new run."),
+    "mut_Selten": ("Nimmt meist die beste Karte und würfelt nur, wenn nichts Brauchbares dabei ist.",
+                   "Mostly takes the best card and only rerolls when nothing useful is there."),
+    "mut_Normal": ("Würfelt auch bei mittelmäßigen Karten neu.", "Also rerolls when the cards are just average."),
+    "mut_Oft": ("Würfelt selbst bei guten Karten weiter, um eine noch bessere zu finden.",
+                "Keeps rerolling even good cards to find a better one."),
+    "probe": ("Overlay testen", "Test overlay"),
+    "stimmprobe": ("Stimme testen", "Test voice"),
+    "stimme_lädt": ("{name} wird geladen: {prozent} % von {mb} MB. Danach stellt die App von selbst um.",
+                     "Loading {name}: {prozent}% of {mb} MB. The app switches over by itself afterwards."),
+    "stimme_fehler": ("Die Stimme ließ sich nicht laden. ({fehler})", "The voice could not be loaded. ({fehler})"),
+    "probe_hilfe": ("Zeigt 4 Sekunden lang, wie die Tipps im Spiel aussehen.", "Shows for 4 seconds what the tips look like in the game."),
+    "pause": ("Pause", "Pause"),
+    "weiter": ("Weiter", "Resume"),
+    "nimm": ("Nimm Karte {platz} von links: {name}", "Take card {platz} from the left: {name}"),
+    "würfeln": ("Neu würfeln, noch {würfe} übrig. Sonst Karte {platz} von links: {name}",
+                 "Reroll, {würfe} left. Otherwise card {platz} from the left: {name}"),
+    "zocken": ("Neu würfeln, noch {würfe} übrig. Da ist mehr drin als Karte {platz} von links: {name}",
+               "Reroll, {würfe} left. You can do better than card {platz} from the left: {name}"),
+    "notfalls": ("Keine gute Karte. Am wenigsten schlecht ist Karte {platz} von links: {name}",
+                 "No good card. The least bad is card {platz} from the left: {name}"),
+    "schild_nimm": ("✔ Nimm diese", "✔ Take this"),
+    "schild_notfalls": ("⚠ Am wenigsten schlecht", "⚠ Least bad"),
+    "schild_schlecht": ("✖ Nicht nehmen", "✖ Don't take"),
+    "schild_würfeln": ("↻ Neu würfeln (noch {würfe})", "↻ Reroll ({würfe} left)"),
+    "grund_gut": ("Gut: {was}", "Good: {was}"),
+    "grund_beste": ("Beste Karte für {build}", "Best card for {build}"),
+    "grund_schwach": ("Nichts Gutes dabei", "Nothing good here"),
+    "grund_zocken": ("Karte {platz} geht, aber da ist mehr drin", "Card {platz} is okay, but try for better"),
+    "ohne_wahl": ("Ungenau: Seite „Build“ ausfüllen", "Not exact: fill in the Build page"),
+    "ocr_kaputt": ("Die Texterkennung antwortet nicht. Ich versuche es in 30 Sekunden wieder. ({fehler})",
+                   "Text recognition isn't responding. I'll try again in 30 seconds. ({fehler})"),
+    "keine_auswahl": ("Keine Kartenauswahl offen. Öffne sie im Spiel und drück F8.",
+                      "No card selection is open. Open it in the game and press F8."),
+    "lauf": ("Dieser Lauf", "This run"),
+    "lauf_leer": ("Gewählte Karten erscheinen hier. Sag nach dem Lauf, ob er gut oder schlecht war: Daraus lernt die App.",
+                  "Cards you pick show up here. After the run, say whether it was good or bad: the app learns from it."),
+    "lauf_hilfe": ("Falsche Karte dabei? Klick sie an, um sie zu entfernen. Sag nach dem Lauf, ob er gut oder schlecht war: Daraus lernt die App.",
+                   "Is a card wrong? Click it to remove it. After the run, say whether it was good or bad: the app learns from it."),
+    "lauf_gut": ("Lauf war gut", "Good run"),
+    "lauf_schlecht": ("Lauf war schlecht", "Bad run"),
+    "gemerkt": ("Gemerkt: {name}. Falsche Karte? Drück F10.", "Noted: {name}. Wrong card? Press F10."),
+    "knapp": (", aber knapp", ", but it's close"),
+    "punkte": ("Punkte: {punkte:g}", "Points: {punkte:g}"),
+    "schwächt": ("Nachteil: {was}", "Drawback: {was}"),
+    "nicht_vorn": ("Das Spiel ist nicht im Vordergrund. Wechsle ins Spiel und drück F8.",
+                   "The game is not in the foreground. Switch to the game and press F8."),
+    "keine_karten": ("Karten nicht lesbar. Drück F8 für einen neuen Versuch.", "Can't read the cards. Press F8 to try again."),
+    "belegt": ("Schon belegt: {taste}. Beende das Programm, das die Taste benutzt, und starte die App neu.",
+               "Already taken: {taste}. Close the program that uses the key and restart the app."),
+    "kein_bild": ("Das Bildschirmfoto hat nicht geklappt.", "The screenshot failed."),
+    "stimme_kaputt": ("Die Stimme geht nicht, Tipps kommen als Overlay. ({fehler})",
+                      "The voice does not work, tips are shown as overlay. ({fehler})"),
+    "nicht_gespeichert": ("Speichern hat nicht geklappt: {fehler}", "Saving failed: {fehler}"),
+    "patzer": ("Da ging etwas schief. Die App macht weiter. Passiert es öfter, kopier unter „Einstellungen“ den Problembericht.",
+               "Something went wrong. The app keeps running. If it happens often, copy the problem report under \"Settings\"."),
+    "wahl_kaputt": ("Die Einstellungen waren beschädigt. Hol sie unter „Einstellungen“ aus einer Sicherung zurück oder wähle neu. Die alte Datei heißt jetzt {datei}.",
+                    "The settings were damaged. Restore them from a backup under \"Settings\" or choose again. The old file is now called {datei}."),
+    "läufe_kaputt": ("{datei}: {zahl} unlesbare Zeile(n) übersprungen.", "{datei}: skipped {zahl} unreadable line(s)."),
+    "hilfe_start": ("Wie lege ich los?", "How do I get started?"),
+    "hilfe_start_text": (
+        "1. Wähle auf der Seite „Build“ deinen Descendant und deine Hauptwaffe.\n"
+        "2. Starte das Spiel im randlosen Fenstermodus, sonst siehst du die Tipps vielleicht nicht.\n"
+        "3. Öffne im Spiel eine Kartenauswahl. Der Tipp kommt von selbst, mit „Nur mit F8“ erst auf Tastendruck.",
+        "1. On the Build page, choose your Descendant and main weapon.\n"
+        "2. Start the game in borderless window mode, otherwise you may not see the tips.\n"
+        "3. Open a card selection in the game. The tip appears by itself, or when you press F8 if you chose \"Only with F8\"."),
+    "hilfe_farben": ("Was bedeuten die Farben im Spiel?", "What do the colors in the game mean?"),
+    "hilfe_farben_text": (
+        "Grün: Nimm diese Karte.\n"
+        "Gelb um einen Knopf: Würfle neu oder tausche diese Karte aus.\n"
+        "Gelb um eine ganze Karte: Es ist keine gute dabei. Diese ist am wenigsten schlecht.\n"
+        "Rot: Nicht nehmen. Der Grund steht auf dem Schild.",
+        "Green: Take this card.\n"
+        "Yellow around a button: Reroll, or refresh this card.\n"
+        "Yellow around a whole card: There is no good card. This one is the least bad.\n"
+        "Red: Don't take it. The label says why."),
+    "hilfe_kein_tipp": ("Es kommt kein Tipp. Was kann ich tun?", "No tip shows up. What can I do?"),
+    "hilfe_kein_tipp_text": (
+        "• Drück im Spiel F8, während die Kartenauswahl offen ist. Auf der Seite „Live“ steht dann, woran es liegt.\n"
+        "• Stell oben auf „Live“ den richtigen Spielmodus ein: Trials oder Onslaught.\n"
+        "• Stell das Spiel auf randloses Fenster und auf Englisch. Nur damit ist das Lesen der Karten sicher geprüft.\n"
+        "• Achte darauf, dass nichts über den Karten liegt und die App nicht pausiert ist.",
+        "• Press F8 in the game while the card selection is open. The Live page then says what is wrong.\n"
+        "• Set the right game mode at the top of the Live page: Trials or Onslaught.\n"
+        "• Set the game to borderless window and to English. Reading the cards is only tested that way.\n"
+        "• Make sure nothing covers the cards and the app is not paused."),
+    "hilfe_falsch": ("Die App hat sich eine falsche Karte gemerkt", "The app noted the wrong card"),
+    "hilfe_falsch_text": (
+        "Drück im Spiel F10, bis die richtige Karte genannt wird. Oder klick auf der Seite „Live“ unter „Dieser Lauf“ auf die "
+        "falsche Karte und entferne sie.",
+        "Press F10 in the game until the right card is named. Or click the wrong card under \"This run\" on the Live page and "
+        "remove it."),
+    "hilfe_lauf": ("Was bringen „Lauf war gut“ und „Lauf war schlecht“?", "What do \"Good run\" and \"Bad run\" do?"),
+    "hilfe_lauf_text": (
+        "Die App speichert den Lauf und beginnt einen neuen. Sobald es für denselben Descendant und dieselbe Spielweise gute und "
+        "schlechte Läufe gibt, zählen deren Karten mehr oder weniger.\n"
+        "Verklickt? Auf der Seite „Läufe“ kannst du das Urteil ändern oder den Lauf löschen.",
+        "The app saves the run and starts a new one. Once there are good and bad runs for the same Descendant and playstyle, "
+        "their cards count more or less.\n"
+        "Wrong click? On the Runs page you can change the verdict or delete the run."),
+    "hilfe_punkte": ("Wie entstehen die Punkte?", "Where do the points come from?"),
+    "hilfe_punkte_text": (
+        "Eine Karte bekommt Punkte, wenn sie zu deinem Descendant, deiner Hauptwaffe, deiner Spielweise und den schon gewählten "
+        "Karten passt. Was du unter „Was dir wichtig ist“ markierst, zählt mehr. Nachteile kosten Punkte. Je voller der Ring, "
+        "desto besser die Karte.",
+        "A card gets points when it fits your Descendant, main weapon, playstyle and the cards you already picked. What you mark "
+        "under \"What matters to you\" counts more. Drawbacks cost points. The fuller the ring, the better the card."),
+    "hilfe_schaden": ("Wie messe ich meinen Schaden?", "How do I measure my damage?"),
+    "hilfe_schaden_text": (
+        "Drück im Spiel F7, spiel deinen Lauf, lass den Ergebnisbildschirm ein paar Sekunden offen und drück noch einmal F7. Die "
+        "App liest den Schaden aus dem Video. Steht dort „Nicht erkannt“, sieh im Video nach und trag die Zahl auf der Seite "
+        "„Schaden“ selbst ein.\n\n"
+        "Dafür braucht der PC eine AMD-Grafikkarte und das Programm ffmpeg ab Version 8.1. So installierst du es: Öffne das "
+        "Startmenü, tippe „Terminal“ und drück Enter. Tippe dann winget install Gyan.FFmpeg und drück wieder Enter. Danach die "
+        "App neu starten.",
+        "Press F7 in the game, play your run, keep the result screen open for a few seconds and press F7 again. The app reads "
+        "the damage from the video. If it says \"Not recognized\", check the video and enter the number yourself on the Damage "
+        "page.\n\n"
+        "Your PC needs an AMD graphics card and the program ffmpeg, version 8.1 or newer. To install it, open the Start menu, "
+        "type \"Terminal\" and press Enter. Then type winget install Gyan.FFmpeg and press Enter again. Restart the app "
+        "afterwards."),
+    "hilfe_tasten": ("Welche Tasten gibt es?", "Which keys are there?"),
+    "hilfe_tasten_text": (
+        "F7: Aufnahme starten und beenden\nF8: Karten jetzt bewerten\nF9: Spielweise wechseln\nF10: Andere Karte genommen\n"
+        "Strg + K: Alles durchsuchen\n/ oder Strg + F: Auf der Seite suchen\nEsc oder Alt + Pfeil links: Zurück\n\n"
+        "F7 bis F10 gelten nur, wenn das Spiel oder die App vorn ist.",
+        "F7: Start and stop recording\nF8: Rate the cards now\nF9: Switch playstyle\nF10: Took another card\n"
+        "Ctrl + K: Search everything\n/ or Ctrl + F: Search this page\nEsc or Alt + Left arrow: Back\n\n"
+        "F7 to F10 only work while the game or the app is in front."),
+    "risiko": ("Noch nicht von Nexon freigegeben", "Not approved by Nexon yet"),
+    "risiko_text": (
+        "Der Support von Nexon hat die App bisher weder freigegeben noch bestätigt. Niemand kann garantieren, dass sie gegen keine "
+        "Regel verstößt. Im schlimmsten Fall wird dein Konto gebannt. Bis zu einer Freigabe nutzt du die App auf eigenes Risiko, "
+        "am besten nur ab und zu und nicht dauerhaft.",
+        "Nexon support has neither approved nor confirmed the app so far. Nobody can guarantee that it does not break any rules. "
+        "In the worst case, your account gets banned. Until it is approved, you use the app at your own risk, and it is best to "
+        "use it only now and then, not all the time."),
+    "hilfe_bann": ("Kann ich dafür gebannt werden?", "Can I get banned for this?"),
+    "hilfe_bann_text": (
+        "Das kann dir hier niemand sicher sagen. Der Support von Nexon hat die App bisher weder freigegeben noch bestätigt. Nexon "
+        "bestraft „unauthorized programs“ mit einem dauerhaften Bann und erklärt nicht genau, was dazu zählt. Die App liest nur "
+        "den Bildschirm und greift nicht auf das Spiel zu, aber eine Garantie ist das nicht.\n"
+        "Bis zu einer Freigabe nutzt du die App auf eigenes Risiko. Nutze sie so lange am besten nur ab und zu und nicht dauerhaft.\n"
+        "Am wenigsten macht die App mit „Nur App“ und „Nur mit F8“ unter „Einstellungen“. Vor einem Bann schützt auch das nicht.",
+        "Nobody here can say for sure. Nexon support has neither approved nor confirmed the app so far. Nexon punishes "
+        "\"unauthorized programs\" with a permanent ban and does not say exactly what counts. The app only reads the screen and "
+        "does not access the game, but that is no guarantee.\n"
+        "Until it is approved, you use the app at your own risk. Until then, it is best to use it only now and then, not all the time.\n"
+        "The app does the least with \"App only\" and \"Only with F8\" under \"Settings\". That does not protect you from a ban "
+        "either."),
+}
+STIMMEN_EN = {"Heart": "Heart (US, female)", "Bella": "Bella (US, female)", "Nicole": "Nicole (US, female)",
+              "LJSpeech": "LJSpeech (US, female)", "Emma": "Emma (UK, female)", "Michael": "Michael (US, male)",
+              "Fenrir": "Fenrir (US, male)", "Puck": "Puck (US, male)", "George": "George (UK, male)"}
+
+
+class OcrFehler(RuntimeError):
+    """Die Texterkennung ging auch nach einem Neustart nicht."""
+
+
+class Texterkennung:
+    """Hält ocr.ps1 offen, damit nicht jedes Bild eine neue PowerShell startet."""
+    FRIST = 20  # Sekunden für ein Bild, samt Start der PowerShell
+
+    def __init__(self, nebenher=False):
+        self.vorrang = subprocess.BELOW_NORMAL_PRIORITY_CLASS if nebenher else 0
+        self.starten()
+
+    def starten(self):
+        self.prozess = subprocess.Popen(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ORDNER / "ocr.ps1")],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW | self.vorrang)
+
+    def lesen(self, bild):
+        puffer = io.BytesIO()
+        bild.convert("RGB").save(puffer, "JPEG", quality=95, subsampling=0)  # volle Farbe, sonst verschwimmt die grüne Schrift
+        zeile = base64.b64encode(puffer.getvalue()) + b"\n"
+        try:
+            return self.anfragen(zeile)
+        except (OSError, RuntimeError):  # abgestürzt oder hängt: einmal neu starten, dann erst aufgeben
+            self.schließen()
+            try:
+                self.starten()
+                return self.anfragen(zeile)
+            except (OSError, RuntimeError) as fehler:
+                keine_sprache = self.prozess.poll() == 3  # siehe ocr.ps1
+                raise OcrFehler("Windows: keine Sprache mit Texterkennung / no OCR language" if keine_sprache else fehler) from fehler
+
+    def anfragen(self, zeile):
+        wache = threading.Timer(self.FRIST, self.prozess.kill)  # beendet auch ein hängendes readline
+        wache.start()
+        try:
+            self.prozess.stdin.write(zeile)
+            self.prozess.stdin.flush()
+            antwort = self.prozess.stdout.readline()
+        finally:
+            wache.cancel()
+        if not antwort.endswith(b"\n"):
+            raise RuntimeError("Die Windows-Texterkennung ist abgestürzt oder antwortet nicht.")
+        return json.loads(antwort)
+
+    def schließen(self):
+        try:
+            self.prozess.stdin.close()
+            self.prozess.wait(5)
+        except (OSError, subprocess.TimeoutExpired):
+            self.prozess.kill()
+
+
+PIPER_NETZ = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0"
+KOKORO_NETZ = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
+
+
+class Stimme:
+    """Spricht mit den Stimmen aus stimmen/ in einem eigenen Thread, damit das Fenster nicht stockt."""
+    PIPER = {"Thorsten": "de_DE-thorsten-high.onnx", "LJSpeech": "en_US-ljspeech-high.onnx"}
+    KOKORO = {"Heart": "af_heart", "Bella": "af_bella", "Nicole": "af_nicole", "Emma": "bf_emma",
+              "Michael": "am_michael", "Fenrir": "am_fenrir", "Puck": "am_puck", "George": "bm_george"}
+    # Zu groß für den Installer. Datei in stimmen/, Adresse, Größe, Prüfsumme
+    DATEIEN = {
+        "Thorsten": [("de_DE-thorsten-high.onnx", f"{PIPER_NETZ}/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx", 113895201,
+                      "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1"),
+                     ("de_DE-thorsten-high.onnx.json", f"{PIPER_NETZ}/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json", 4875,
+                      "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a")],
+        "LJSpeech": [("en_US-ljspeech-high.onnx", f"{PIPER_NETZ}/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx", 114199011,
+                      "5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a"),
+                     ("en_US-ljspeech-high.onnx.json", f"{PIPER_NETZ}/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx.json", 4970,
+                      "7e1f4634af596d83cca997fb7a931ba80b70f8a316a2655ee69c55365e0ace14")],
+        "Kokoro": [("kokoro/kokoro-v1.0.onnx", f"{KOKORO_NETZ}/kokoro-v1.0.onnx", 325532387,
+                    "7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5"),
+                   ("kokoro/voices-v1.0.bin", f"{KOKORO_NETZ}/voices-v1.0.bin", 28214398,
+                    "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d")]}
+
+    def __init__(self):
+        self.aufträge, self.fehler = queue.SimpleQueue(), queue.SimpleQueue()
+        self.geladen = {}
+        threading.Thread(target=self.arbeiten, daemon=True).start()
+
+    def fehlt(self, name):
+        """Die Dateien, die noch nicht auf dem PC sind."""
+        return [d for d in self.DATEIEN["Kokoro" if name in self.KOKORO else name] if not (STIMMEN / d[0]).exists()]
+
+    def sprechen(self, name, text="", tempo=1, laut=1):
+        """Ein neuer Tipp unterbricht den alten. Ohne Text wird die Stimme nur vorgeladen."""
+        self.aufträge.put((name, text, tempo, laut))
+
+    def arbeiten(self):
+        while True:
+            name, text, tempo, laut = self.aufträge.get()
+            while not self.aufträge.empty():  # Überholtes nicht mehr vorlesen
+                name, neu, tempo, laut = self.aufträge.get()
+                text = neu or text
+            try:
+                self.laden(name)
+                if text:
+                    ton = self.erzeugen(name, text, tempo, laut)
+                    winsound.PlaySound(None, 0)  # gibt auch die Datei wieder frei
+                    datei = STIMMEN / "tipp.wav"
+                    datei.write_bytes(ton)
+                    winsound.PlaySound(str(datei), winsound.SND_FILENAME | winsound.SND_ASYNC)
+            except Exception as fehler:
+                self.fehler.put(fehler)
+
+    def laden(self, name):
+        modell = "Kokoro" if name in self.KOKORO else name  # alle Kokoro-Stimmen teilen sich ein Modell
+        if modell not in self.geladen:
+            if modell == "Kokoro":  # Importe erst hier: Sie dauern, und meist wird nur eins von beiden gebraucht
+                from kokoro_onnx import Kokoro
+                ordner = STIMMEN / "kokoro"
+                self.geladen[modell] = Kokoro(str(ordner / "kokoro-v1.0.onnx"), str(ordner / "voices-v1.0.bin"))
+            else:
+                from piper_tts import PiperVoice
+                self.geladen[modell] = PiperVoice.load(STIMMEN / self.PIPER[name])
+            self.erzeugen(name, "Test")  # der erste Satz dauert sonst viel länger
+        return self.geladen[modell]
+
+    def erzeugen(self, name, text, tempo=1, laut=1):
+        stimme, puffer = self.laden(name), io.BytesIO()
+        with wave.open(puffer, "wb") as ton:
+            if name in self.KOKORO:
+                kennung = self.KOKORO[name]
+                werte, rate = stimme.create(text, voice=kennung, speed=tempo,
+                                            lang="en-gb" if kennung[0] == "b" else "en-us")
+                ton.setnchannels(1)
+                ton.setsampwidth(2)
+                ton.setframerate(rate)  # auf volle Lautstärke gebracht wie bei Piper
+                ton.writeframes((werte / max(abs(werte).max(), 0.01) * laut * 32767).astype("<i2").tobytes())
+            else:
+                from piper_tts import SynthesisConfig
+                stimme.synthesize_wav(text, ton, SynthesisConfig(
+                    length_scale=stimme.config.length_scale / tempo, volume=laut))
+        return puffer.getvalue()
+
+
+def ist_name(bild, zeile):
+    """Kartennamen sind in der Farbe der Seltenheit geschrieben, Beschreibungen weiß mit grünen Zahlen."""
+    teil = bild.crop([round(zeile[k]) for k in ("links", "oben", "rechts", "unten")])
+    schrift = [(r, g, b) for _, (r, g, b) in teil.getcolors(teil.width * teil.height) or () if max(r, g, b) > 150]
+    bunt = sum(min(f) < 0.7 * max(f) and f[1] < max(f) for f in schrift)
+    return bunt > 0.6 * len(schrift) > 0
+
+
+def blöcke(zeilen, höhe):
+    """Fasst Textzeilen, die untereinander stehen, zu Blöcken zusammen (eine Karte = ein Block)."""
+    fertig, lücke = [], höhe * 0.035  # Wörter einer Zeile liest Windows manchmal getrennt
+    for z in sorted(zeilen, key=lambda z: z["oben"]):
+        for b in fertig:
+            if (z["links"] < b["rechts"] + lücke and z["rechts"] > b["links"] - lücke
+                    and z["oben"] - b["unten"] < höhe * 0.07):
+                if abs(z["oben"] - b["zeile"]["oben"]) < höhe * 0.008:  # dieselbe Zeile, von links nach rechts
+                    links_davon = z["links"] < b["zeile"]["links"]
+                    b["texte"][-1] = " ".join((z["text"], b["texte"][-1]) if links_davon else (b["texte"][-1], z["text"]))
+                elif z.get("name") and b["zeile"].get("name"):  # langer Name über mehrere Zeilen
+                    b["texte"][-1] += ("" if b["texte"][-1].endswith("-") else " ") + z["text"]
+                else:
+                    b["texte"].append(z["text"])
+                b["zeile"] = z
+                b["links"], b["rechts"] = min(b["links"], z["links"]), max(b["rechts"], z["rechts"])
+                b["unten"] = max(b["unten"], z["unten"])
+                break
+        else:
+            fertig.append({**{k: z[k] for k in ("links", "rechts", "oben", "unten")}, "texte": [z["text"]],
+                           "zeile": z})
+    return fertig
+
+
+def passung(text, eigene, stil):
+    """Karten für ein Element, eine Munition usw.: 3 = passt zu Auswahl und Build, -9 = bringt dem Spieler nichts."""
+    # Die Module "Fire Master", "Fusion Master" usw. stärken zusätzlich jede Fertigkeit, auch die fremder Elemente.
+    fremd = 0 if re.search("base skill power|basis-fertigkeitsstärke", text, re.IGNORECASE) else -9
+    nahkampf = re.search("melee|nahkampf", text, re.IGNORECASE) and not re.search("firearm|schusswaffen", text, re.IGNORECASE)
+    gruppen = [MUNITION, WAFFENARTEN]
+    if re.search("skill|fertigkeit", text, re.IGNORECASE):
+        gruppen += [ELEMENTE, TYPEN]
+    punkte = 0
+    for gruppe in gruppen:
+        genannt = {name for name, muster in gruppe.items() if re.search(muster, text, re.IGNORECASE)}
+        if genannt and eigene & set(gruppe):  # ohne Auswahl des Spielers zählt die Gruppe nicht
+            waffe = gruppe is MUNITION or gruppe is WAFFENARTEN
+            if not genannt & eigene or waffe and nahkampf:
+                punkte += -9 if waffe else fremd
+            elif waffe == (stil == "waffe"):
+                punkte += 3
+    return punkte
+
+
+def liste_laden():
+    """Kartenpunkte: karten.json von Hand, dazu die Schätzwerte aus karten_module.json."""
+    def laden(name):
+        try:
+            return json.loads((ORDNER / name).read_text(encoding="utf-8"))
+        except ValueError as fehler:
+            raise ValueError(f"{name} ist beschädigt: {fehler}") from fehler
+    return laden("karten.json") | {"module": laden("karten_module.json")["namen"]}
+
+
+@functools.lru_cache(1000)  # dieselben Karten werden bei offener Auswahl mehrmals pro Sekunde gelesen
+def ähnlich(text, namen):
+    """Der Name aus namen, der text bis auf kleine Lesefehler entspricht, sonst None."""
+    def falten(name):  # was Windows leicht verwechselt, gilt als gleich
+        return name.lower().replace("rn", "m").replace("i", "l")
+    klein = {falten(n): n for n in namen}
+    treffer = difflib.get_close_matches(falten(text), klein, 1, 0.85)
+    return klein[treffer[0]] if treffer else None
+
+
+def nachteile(text):
+    """Werte, die eine Karte verschlechtert: {Wert: (Prozent, Textstelle)}."""
+    schlecht = {}
+    for wert, muster in WERTE.items():
+        for t in re.finditer(rf"(?P<vor>.{{0,25}}?)(?P<stelle>(?:{muster})\s*(?:by\s+)?(?P<minus>[-–−])?\s*\+?\s*(?P<zahl>\d[\d.,]*)\s*%)",
+                             text, re.IGNORECASE):
+            if re.search(r"target|enem|gegner|\bziel", re.split("[.,;:]", t["vor"])[-1], re.IGNORECASE):
+                continue  # schwächt den Gegner
+            gesenkt = re.search(r"(?:decreas|reduc|lower)\w*\s+$", t["vor"], re.IGNORECASE)
+            if gesenkt and re.search(rf"increases (?:{muster}) by", text, re.IGNORECASE):
+                continue  # "Conditional Defense" erhöht den Wert und nimmt nur einen Teil wieder weg
+            # Beim "Nachladezeit-Modifikator" ist mehr besser, anders als bei der Nachladezeit selbst.
+            weniger_ist_gut = wert in WENIGER_IST_GUT and "modifi" not in t["stelle"].lower()
+            if bool(t["minus"] or gesenkt) != weniger_ist_gut:
+                zahl = re.sub(r"[.,](?=\d{3})", "", t["zahl"]).replace(",", ".")  # 1,200 und 12,5
+                zahl = float(re.match(r"\d+(?:\.\d+)?", zahl)[0])  # verlesen auch "12.,5"
+                schlecht[wert] = max(schlecht.get(wert, (0, "")), (zahl, t["stelle"]))
+        fest = re.search(rf"(?:{muster}) (?:is )?fixed at [\d.,]+\s*%?", text, re.IGNORECASE)
+        if fest:  # "Critical Hit Damage is fixed at 100%": Alles, was den Wert erhöht, ist damit wertlos
+            schlecht[wert] = 100, fest[0]
+    for wert, muster in (("Schild", "(?:shield|schild)"), ("LP", "(?:hp|lp)"), ("MP", "mp")):
+        if eins := re.search(rf"fixes max {muster} at 1\b|setzt max\. {muster} auf 1 fest", text, re.IGNORECASE):
+            schlecht[wert] = 100, eins[0]
+        verbrauch = re.search(rf"consumes?(?: all| [-\d.,]+%?(?:\[.\])?)?(?: of)?(?: max| energy)* {muster}\b|"
+                              r"verbrauch(?:t|en)(?: bei einem fertigkeitsangriff den gesamten)?"
+                              rf"(?: [\d.,]+\s*%(?:\[.\])? der max\.)? {muster}\b", text, re.IGNORECASE)
+        if verbrauch:  # nur ein leichter Nachteil, denn der Höchstwert bleibt
+            schlecht.setdefault(wert, (20, verbrauch[0]))
+    return schlecht
+
+
+def ohne_nachteile(text):
+    """Damit "Skill Power -50%" weder als Pluspunkt noch als Kombi zählt."""
+    rest = text
+    for _, stelle in nachteile(text).values():
+        rest = rest.replace(stelle, "")
+    return text if rest == text else ohne_nachteile(rest)  # derselbe Wert kann mehrmals sinken
+
+
+def stärken(text):
+    """Werte, die eine Karte erhöht oder auf denen sie aufbaut."""
+    return sorted(w for w, muster in WERTE.items() if re.search(muster, text, re.IGNORECASE) and w not in nachteile(text))
+
+
+def pluspunkt(text, stil):
+    """Der erste für den Build wichtige Wert in den Worten der Karte, damit man ihn dort wiederfindet."""
+    stellen = [re.search(WERTE[w], text, re.IGNORECASE) for w in stärken(text) if w in WICHTIG[stil]]
+    return min(stellen, key=lambda s: s.start())[0].strip("( ") if stellen else ""
+
+
+def wunsch_treffer(text, wunsch):
+    """(Zahl der wichtigen Werte auf der Karte, bringt sie nur Egales?, Textstelle des ersten wichtigen)."""
+    schlecht, text = nachteile(text), ohne_nachteile(text)
+    drauf = {w: t for w, muster in WUNSCHWERTE.items() if w not in schlecht and (t := re.search(muster, text, re.IGNORECASE))}
+    stellen, egal = [], set()
+    for gruppe in OPTIONEN.values():
+        for name, (werte, *_) in gruppe.items():
+            treffer = [drauf[w] for w in werte if w in drauf]
+            if wunsch.get(name) == 1:
+                stellen += treffer[:1]
+            elif wunsch.get(name) == -1:
+                egal |= werte
+    # "Skill 3 Enhancement (Power)" hilft nur Skill 3. Ist der egal, hilft auch die Stärke nichts.
+    nur_egal = any(teil and teil <= egal for teil in (set(drauf), set(drauf) & set(FÄHIGKEITEN)))
+    return len(stellen), nur_egal, min(stellen, key=lambda t: t.start())[0].strip("( ") if stellen else ""
+
+
+def abzug(text, stil, lauf, bekannt, eigene=frozenset(), wunsch={}):
+    """(Minuspunkte, geschwächte Werte des Laufs). Je mehr gewählte Karten auf einem Wert aufbauen, desto mehr."""
+    summe, schwächt = 0, []
+    wichtig, egal = ({w for gruppe in OPTIONEN.values() for name, (werte, *_) in gruppe.items() if wunsch.get(name) == zeichen
+                      for w in werte} for zeichen in (1, -1))
+    for wert, (prozent, stelle) in nachteile(text).items():
+        if prozent < 15 or wert in egal or wert not in WICHTIG[stil] | ÜBERLEBEN | wichtig:
+            continue
+        if wert == "Magazin" and ("Magazin egal" in eigene and wert not in wichtig or any(k["name"] == "Infinite Magazine" for k in lauf)):
+            continue  # Munition geht ohnehin nicht aus
+        betroffen = min(3, sum(wert in k.get("stärken", ()) or wert in stärken(k["name"]) for k in lauf)
+                        + 2 * (wert in wichtig))
+        if betroffen:
+            schwächt.append(stelle)
+        # Bei bekannten Karten steckt der Nachteil selbst schon in den Punkten.
+        summe += (1 if prozent < 40 else 2) * (betroffen + (not bekannt and wert not in ÜBERLEBEN))
+    return summe, schwächt
+
+
+def bewerten(texte, stil, liste, eigene=frozenset()):
+    """(Punkte, Name) eines Textblocks. Der Name darf kleine Lesefehler haben."""
+    spalte = STILE.index(stil)
+    for text in texte:
+        name = ähnlich(text, tuple(liste["namen"]))
+        if name:
+            punkte = liste["namen"][name][spalte]
+            regel = liste["nur_mit_waffe"].get(name)
+            if regel and stil == "waffe" and eigene & set(WAFFENARTEN):
+                punkte = punkte + 2 if eigene & set(regel["waffen"]) else regel["sonst"]
+            return punkte, name
+    alles = KLAMMER.sub("", " ".join(texte))
+    # "Better Insight (General Rounds)" steht je nach Munition mit oder ohne Klammer in der Liste.
+    module = tuple(liste["module"])
+    modul = ähnlich(texte[0], module) or ähnlich(re.sub(r"\s*\(.*", "", texte[0]), module)
+    if modul:
+        punkte = liste["module"][modul][spalte]
+        # Diese Module gibt es unter gleichem Namen für Schuss- und Nahkampfwaffen. In der Liste steht mal das eine, mal
+        # das andere: Ist die Karte lesbar und nicht für Nahkampf, gelten die Punkte ohne Klammer.
+        if modul.endswith((" Rounds)", "munition)")) and not re.search("melee|nahkampf", alles, re.IGNORECASE) \
+                and re.search(r"firearm|schusswaffen|weak point|schwachpunkt|\batk\b|-ang\b", alles, re.IGNORECASE):
+            punkte = liste["module"].get(modul.split(" (")[0], [punkte] * 2)[spalte]
+        # Bringt die Karte dem Build nichts, hilft auch die passende Munition nicht.
+        return max(0, punkte + passung(alles, eigene, stil)) if punkte else 0, texte[0] if "(" in texte[0] else modul
+    alles = ohne_nachteile(alles)
+    # "When using a skill, Firearm ATK +40%": Die Bedingung selbst ist kein Bonus.
+    bonus = re.sub(r"\b(?:when|upon|bei|beim|wenn)\b[^,:.%]*[,:]", "", alles, flags=re.IGNORECASE)
+    punkte = sum(p[spalte] for wort, p in liste["wörter"].items()
+                 # Kürzel nur als ganzes Wort: "VER" steckt auch in "verursacht", "DEF" in "defeating".
+                 if re.search(r"\b" + re.escape(wort) + r"\b" * wort.isupper(), bonus, re.IGNORECASE))
+    if not punkte and stil == "skill":
+        return 0, texte[0]  # passende Munition macht aus einer Waffenkarte keine Skillkarte
+    return max(0, min(punkte, 7) + passung(alles, eigene, stil)), texte[0]
+
+
+def merkmale(texte):
+    text = KLAMMER.sub("", " ".join(texte))
+    return sorted(name for name, muster in MERKMALE.items() if re.search(muster, text, re.IGNORECASE))
+
+
+def erfahrung(läufe):
+    """{Karte: -2 bis 2 Punkte aus alten Läufen}. Es zählt der Abstand zum Schnitt aller Läufe: Gingen alle schlecht
+    aus, lag es nicht an einer Karte."""
+    schnitt, mit, punkte = sum(alt["gut"] for alt in läufe) / max(1, len(läufe)), {}, {}
+    for alt in läufe:
+        for name in set(alt["karten"]):
+            mit.setdefault(name, []).append(alt["gut"])
+    for name, urteile in mit.items():
+        grenze = min(2, len(urteile))  # ein einzelner Lauf zählt höchstens einen Punkt
+        quote = (sum(urteile) - schnitt * len(urteile)) / (len(urteile) + 2)  # +2: Wenige Läufe sagen noch wenig
+        punkte[name] = max(-grenze, min(round(4 * quote), grenze))
+    return punkte
+
+
+def zusatz(karte, lauf, läufe):
+    """Pluspunkte für Kombis mit schon gewählten Karten (bis 2), dazu die Erfahrung aus alten Läufen (bis +-2)."""
+    eigene = set(karte["merkmale"])
+    if any(k["name"] == "Infinite Magazine" for k in lauf):
+        eigene.discard("Magazin")  # Mit unendlicher Munition bringt das nichts mehr
+    kombi = sum(bool(eigene & set(k["merkmale"])) for k in lauf)
+    return min(kombi, 2) + erfahrung(läufe).get(karte["name"], 0)
+
+
+def ausschnitt(bild, links, oben, rechts, unten):
+    """Bildteil in Pixeln eines 1920x1080-Bilds. Waagerecht ab der Mitte gerechnet, damit Breitbild passt."""
+    f, mitte = bild.height / 1080, bild.width / 2
+    return bild.crop([round(v) for v in (mitte + (links - 960) * f, oben * f, mitte + (rechts - 960) * f, unten * f)])
+
+
+def nur_weiß(bild):
+    """Weiße Schrift schwarz auf weiß. Helles hinter der Überschrift, etwa Schnee, stört Windows sonst beim Lesen."""
+    r, g, b = bild.convert("RGB").split()
+    hell = ImageChops.darker(ImageChops.darker(r, g), b)
+    grenze = hell.getextrema()[1] * 0.84  # am Hellsten gemessen, denn die Helligkeit ist im Spiel einstellbar
+    return hell.point([255 if wert <= grenze else 0 for wert in range(256)])
+
+
+def kopf(bild, onslaught):
+    """Der Streifen mit der Überschrift. In Onslaught steht sie etwas höher."""
+    return ausschnitt(bild, 576, 110, 1344, 165) if onslaught else ausschnitt(bild, 576, 140, 1344, 200)
+
+
+def kopf_helligkeit(bild, onslaught=False):
+    """Hellste Stelle der Überschrift. Sie ändert sich nur, während die Auswahl ein- oder ausblendet."""
+    return kopf(bild, onslaught).convert("L").getextrema()[1]
+
+
+def offene_auswahlen(zeilen):
+    """Die Zahl aus "Select Variable Code: 1". 0 heißt auch: Text gefunden, Zahl unlesbar. None: kein Text."""
+    treffer = next(filter(None, (AUSWAHL.search(z["text"]) for z in zeilen)), None)
+    return int(treffer[1] or 0) if treffer else None
+
+
+def kopf_lesen(bild, ocr, onslaught=False):
+    """offene_auswahlen der Überschrift. Mehrere Fassungen, weil Windows je nach Hintergrund eine andere besser liest.
+    In Onslaught steht dort keine Zahl, eine offene Auswahl zählt als 1."""
+    streifen, offen = kopf(bild, onslaught), None
+    groß = streifen.resize((streifen.width * 2, streifen.height * 2), Image.BICUBIC)
+    for fassung in (nur_weiß(streifen), streifen, nur_weiß(groß)):
+        zeilen = ocr.lesen(fassung)
+        gelesen = (1 if any(ARCHE.search(z["text"]) for z in zeilen) else None) if onslaught else offene_auswahlen(zeilen)
+        if gelesen:
+            return gelesen
+        offen = gelesen if offen is None else offen
+    return offen
+
+
+def lagen(bild, bereich):
+    """(Bild, Bereich) des Spielbilds: ohne die Balken, die bei 16:10 oben und unten stehen können, und ganz."""
+    links, oben, rechts, unten = bereich
+    balken = max(0, round((bild.height - bild.width * 9 / 16) / 2))
+    ohne = bild.crop((0, balken, bild.width, bild.height - balken)), (links, oben + balken, rechts, unten - balken)
+    return [ohne, (bild, bereich)] if balken else [(bild, bereich)]
+
+
+def rest_lesen(bild, ocr):
+    """offene_auswahlen rechts am Rand. Breitbild: am Bildrand oder am Rand der 16:9-Mitte."""
+    f, offen = bild.height / 1080, None
+    for rechts in sorted({bild.width, min(bild.width, round(bild.width / 2 + 960 * f))}, reverse=True):
+        rand = bild.crop([round(v) for v in (rechts - 380 * f, 570 * f, rechts - 80 * f, 620 * f)])
+        for größe in ((300, 50), (450, 75)):  # die blasse Schrift liest Windows nur in dieser Größe verlässlich
+            noch = offene_auswahlen(ocr.lesen(rand.resize(größe, Image.BICUBIC)))
+            if noch:
+                return noch
+            offen = noch if offen is None else offen  # 0 kann auch "Zahl unlesbar" heißen: weiter versuchen
+    return offen
+
+
+def würfe_übrig(bild):
+    """Zählt die grünen Punkte unter dem Reroll-Knopf."""
+    pixel = ausschnitt(bild, 900, 938, 1020, 958).resize((120, 20), Image.BOX).convert("RGB").load()
+
+    def punkt(x):  # Um jeden Punkt liegt ein dunkler Ring, anders als bei grünem Boden oder dem Mauszeiger
+        kern = [pixel[x + i, 10 + j] for i in range(-2, 2) for j in (-2, 1)]
+        ring = [min(pixel[x + i * weit, 10 + j * weit][1] for weit in (5, 6, 7))
+                for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1))]
+        return (all(g > 40 and r < 0.5 * g and b < 0.92 * g for r, g, b in kern)
+                and max(ring) < 0.75 * min(g for _, g, _ in kern))
+    grün = [punkt(x) for x in range(7, 113)]
+    # Die Punkte liegen 20 Pixel auseinander: Lücken darunter sind Flackern im selben Punkt.
+    return sum(jetzt and not any(grün[max(0, i - 8):i]) for i, jetzt in enumerate(grün))
+
+
+def beste_karte(bild, ocr, stil, liste, eigene=frozenset(), lauf=(), läufe=(), wunsch={}):
+    """Liest und bewertet die Karten einer offenen Auswahl: beste zuerst, leer, wenn sie unlesbar sind."""
+    # Nur der Textstreifen: Mit den Kartenrahmen im Bild liest Windows gar nichts.
+    streifen = ausschnitt(bild, 460, 560, 1460, 790)
+    karten = []
+    zeilen = [z | {"name": ist_name(streifen, z), "text": PROZENT.sub("%", z["text"]).replace("Mu Iti", "Multi")}
+              for z in ocr.lesen(streifen)]
+    for b in blöcke(zeilen, bild.height):
+        if not re.search(r"[^\W\d_]{3}", " ".join(b["texte"])):
+            continue
+        punkte, name = bewerten(b["texte"], stil, liste, eigene)
+        text = " ".join(b["texte"])
+        minus, schwächt = abzug(text, stil, lauf, name in liste["namen"] or name in liste["module"], eigene, wunsch)
+        karte = {"name": name, "merkmale": merkmale([ohne_nachteile(text)]), "stärken": stärken(text), "schwächt": schwächt,
+                 "gut": pluspunkt(text, stil),
+                 "mitte": (b["links"] + b["rechts"]) / 2 + (bild.width - streifen.width) / 2}
+        if karte["stärken"] and set(karte["stärken"]) <= {"Magazin", "Nachladen"} and any(
+                k["name"] == "Infinite Magazine" for k in lauf):
+            punkte = 0  # Mit unendlicher Munition bringt das nichts mehr
+        wichtig, nur_egal, stelle = wunsch_treffer(text, wunsch)
+        if nur_egal:
+            punkte = min(punkte, 1)
+        elif wichtig and passung(text, eigene, stil) >= 0:  # Karten für fremde Elemente oder Waffen bleiben wertlos
+            punkte, karte["gut"] = punkte + 2 * min(wichtig, 2), stelle
+        if fest := FEST.search(text):
+            punkte, karte["schwächt"] = 0, [fest[0].strip().removeprefix("but ")]
+        # Schwache Karten bleiben schwach, auch wenn sie zu einer Kombi passen: höchstens die Hälfte dazu.
+        karte["punkte"] = max(0, punkte + (min(zusatz(karte, lauf, läufe), punkte // 2) if punkte > 1 else 0) - minus)
+        karten.append(karte)
+    if len(karten) < 2:
+        return []
+    # Karten stehen mittig in festem Abstand. So stimmt der Platz auch, wenn eine dazwischen unlesbar ist.
+    rand = max(abs(k["mitte"] - bild.width / 2) for k in karten)
+    for karte in karten:
+        karte["platz"] = round((karte["mitte"] - bild.width / 2 + rand) / (340 * bild.height / 1080)) + 1
+    return sorted(karten, key=lambda k: (-k["punkte"], bool(k["schwächt"])))
+
+
+def tauschbar(bild, karten):
+    """Karten, unter denen in Onslaught der Knopf zum Austauschen noch frei ist: Das Symbol ist weiß, nach dem Benutzen grau."""
+    def knopf(karte):
+        x = 960 + round((karte["mitte"] - bild.width / 2) / (170 * bild.height / 1080)) * 170
+        stufen = ausschnitt(bild, x - 20, 861, x + 20, 901).convert("L").histogram()
+        return 0.04 < sum(stufen[200:]) / sum(stufen) < 0.3
+    return [k for k in karten if knopf(k)]
+
+
+def gleiche_namen(a, b):
+    """Dieselben Karten, bis auf kleine Lesefehler?"""
+    return len(a) == len(b) and all(difflib.SequenceMatcher(None, x, y).ratio() > 0.8 for x, y in zip(a, b))
+
+
+def karten_bekannt(bild, ocr, liste):
+    """Stehen da mindestens zwei Karten, deren Namen in der Liste sind?"""
+    return bekannt(beste_karte(bild, ocr, "waffe", liste), liste)
+
+
+def bekannt(karten, liste):
+    return sum(k["name"] in liste["namen"] or k["name"] in liste["module"] for k in karten) >= 2
+
+
+def tasten_erlaubt():
+    """Nur im Spiel und in der App selbst: Andere Programme brauchen F7 bis F10 auch."""
+    if spielfenster():
+        return True
+    prozess = wintypes.DWORD()
+    ctypes.windll.user32.GetWindowThreadProcessId(win32gui.GetForegroundWindow(), ctypes.byref(prozess))
+    return prozess.value == os.getpid()
+
+
+def hotkeys_starten(gedrückt, melden):
+    """Eigener Thread, denn das Fenster verwirft Tastennachrichten, die es nicht kennt."""
+    def lauschen():
+        user32, an, gemeldet, nachricht = ctypes.windll.user32, False, [], wintypes.MSG()
+        user32.SetTimer(None, 0, 250, None)  # weckt GetMessageW, um das Fenster vorn zu prüfen
+        while True:
+            if tasten_erlaubt() != an:
+                an, belegt = not an, []
+                for nummer, taste in ((F7, win32con.VK_F7), (F8, win32con.VK_F8), (F9, win32con.VK_F9), (F10, win32con.VK_F10)):
+                    if not an:
+                        user32.UnregisterHotKey(None, nummer)
+                    elif not user32.RegisterHotKey(None, nummer, 0x4000, taste):  # 0x4000: keine Wiederholung
+                        belegt.append(f"F{7 + nummer}")
+                if belegt and belegt != gemeldet:
+                    melden.put(("belegt", {"taste": ", ".join(belegt)}))
+                    gemeldet = belegt
+            if user32.GetMessageW(ctypes.byref(nachricht), None, 0, 0) <= 0:
+                break
+            if nachricht.message == win32con.WM_HOTKEY:
+                gedrückt.put(nachricht.wParam)
+
+    threading.Thread(target=lauschen, daemon=True).start()
+
+
+def videoplatz():
+    """Wie viele Bytes die Aufnahmen belegen."""
+    try:
+        return sum(video.stat().st_size for video in VIDEOS.glob("*.mkv"))
+    except OSError:  # gerade gelöscht oder verschoben
+        return 0
+
+
+SICHERUNG = "????-??-?? ??-??-??.zip"
+ALTE_NAMEN = {"groesse": "größe", "staerken": "stärken", "laeufe.jsonl": "läufe.jsonl"}  # so hieß das bis Version 2.0
+
+
+def neue_namen(alt):
+    return {ALTE_NAMEN.get(name, name): wert for name, wert in alt.items()}
+
+
+def sicherung_lesen(pfad):
+    """{Dateiname: Inhalt}"""
+    with zipfile.ZipFile(pfad) as archiv:
+        return neue_namen({name: archiv.read(name) for name in archiv.namelist()})
+
+
+def sicherungen_lesen():
+    """Neueste zuerst, mit der Zahl der Läufe und Aufnahmen darin."""
+    liste = []
+    for pfad in sorted(SICHERUNGEN.glob(SICHERUNG), reverse=True):
+        try:
+            zeilen = {name: inhalt.count(b"\n") for name, inhalt in sicherung_lesen(pfad).items()}
+        except Exception:  # eine kaputte Sicherung darf den Start nicht verhindern
+            logging.exception("Sicherung %s", pfad.name)
+            continue
+        liste.append({"name": pfad.stem, "läufe": zeilen.get(LÄUFE.name, 0), "aufnahmen": zeilen.get(SCHÄDEN.name, 0)})
+    return liste
+
+
+def absturz_melden(fehler):
+    """Erst wenn das Spiel nicht mehr vorn ist: Eine Meldung mitten im Kampf wäre schlimmer als die fehlende App."""
+    while spielfenster():
+        time.sleep(1)
+    win32api.MessageBox(0, f"{ABSTURZ}{type(fehler).__name__}: {fehler}"[:1500], "TFD Assistant", win32con.MB_ICONERROR)
+
+
+class Brücke:
+    """Was das Fenster aufrufen darf. pywebview ruft aus eigenen Threads, gearbeitet wird nur in App.arbeiten."""
+
+    def __init__(self, befehle):
+        self._befehle = befehle
+
+    def senden(self, name, werte):
+        self._befehle.put((name, werte))
+
+
+# Farbe der Titelleiste je Thema, gleich --grund in fenster.html. Dort stehen auch die übrigen Farben.
+THEMEN = {"Nacht": "#1a2030", "Schwarz": "#000000", "Ozean": "#0c2229", "Wald": "#14211b", "Violett": "#1f1830",
+          "Rubin": "#28151f", "Hell": "#dde2ec", "Clean": "#f3f4f6"}
+
+
+class App:
+    """Der Stand der App. fenster.html zeigt ihn an und schickt Klicks über die Brücke zurück."""
+
+    def __init__(self):
+        self.liste = liste_laden()
+        self.top = json.loads((ORDNER / "builds.json").read_text(encoding="utf-8"))  # Seite "Top-Builds"
+        # Unbekannte Onslaught-Karten zählen nach ihrem Text: Gleichnamige Module wirken dort anders.
+        self.liste_onslaught = self.liste | {"namen": self.liste["onslaught"], "module": {}}
+        self.tasten, self.meldungen, self.befehle = queue.SimpleQueue(), queue.SimpleQueue(), queue.SimpleQueue()
+        self.laden()
+        self.sicherungen = sicherungen_lesen()
+        self.patzer = []  # wann zuletzt etwas schiefging
+        self.aufnahme, self.ausstehend = None, None  # ausstehend: Eintrag, dessen Video gerade ausgewertet wird
+        self.ausgewertet = queue.SimpleQueue()
+        self.angebot = []  # zuletzt gezeigte Karten, die angenommene Wahl zuerst
+        self.genommen = []  # die Auswahl, aus der die letzte Karte im Lauf stammt, die gezählte Karte zuerst
+        self.gezählt, self.auf = True, False  # auf: Im letzten Bild war eine Auswahl offen
+        self.marken, self.gelesen = None, []  # was das Overlay umrahmt, Kartennamen im letzten Bild
+        self.gesehen = self.lesbar = self.zurück = 0  # zurück: zuletzt war ein anderes Fenster vorn; wann zuletzt eine Auswahl offen und Karten lesbar und ruhig waren
+        self.hell = 0  # Helligkeit der Überschrift im letzten Bild
+        self.offen = 0  # Zahl in der Überschrift der letzten Auswahl
+        self.lage = 0  # welche der lagen() zuletzt gepasst hat
+        self.pause, self.letzter, self.nächstes = False, None, 0
+        self.läuft, self.spielsuche = False, 0  # ob es ein Fenster des Spiels gibt, wann die App wieder nachsieht
+        self.tipp = self.bereit()
+        self.karten, self.beste = [], None
+        self.geladen, self.ende, self.ocr = False, threading.Event(), None
+        self.stimme = Stimme()
+        self.stimme_lädt, self.stimmwunsch = None, None  # was gerade lädt, und der Befehl, der darauf wartet
+        self.update, self.suchen = None, threading.Event()  # Stand für die Seite, nur in der installierten App
+        self.installer, self.neustart, self.absturz = None, False, False  # ein geprüftes Update, das beim Schließen drankommt
+        self.anstoß, self.später, self.klappt = threading.Event(), 0, True  # für beim_server_melden
+        self.verbindung = {"aktive": None, "stand": "löscht" if self.wahl["teilen"] == "Weg" else None,
+                           "geteilt": teilen.anzahl()} if teilen.möglich() else None
+        self.fenster = webview.create_window(
+            "TFD Assistant", html=(ORDNER / "fenster.html").read_text(encoding="utf-8").replace(
+                '<html lang="de">', f'<html lang="de" data-thema="{self.wahl["thema"]}">'),  # sonst blitzt beim Start Nachtblau auf
+            js_api=Brücke(self.befehle), width=1080, height=760, min_size=(400, 520), background_color=THEMEN[self.wahl["thema"]])
+        self.fenster.events.before_show += self.bilder_anbinden
+        self.fenster.events.shown += self.rahmen_färben
+        self.fenster.events.shown += self.fenster_hinstellen
+        self.fenster.events.closing += self.schließen
+
+    def laden(self):
+        """Einstellungen, Läufe und Aufnahmen aus den Dateien, beim Start und nach dem Zurückholen einer Sicherung."""
+        self.beendet = None  # der zuletzt beendete Lauf und seine Karten, solange er sich zurückholen lässt
+        self.wahl = {"sprache": "Deutsch", "held": None, "waffe": None, "build": "Waffe", "ausgabe": "Overlay", "erkennung": "Auto", "thema": "Nacht", "größe": "100",
+                     "modus": "Trials", "mut": "Normal", "wunsch": {},  # wunsch: je Descendant und Build {Name aus OPTIONEN: 1 wichtig, -1 egal}
+                     "stimme_Deutsch": "Thorsten", "stimme_English": "Heart", "tempo": 1, "laut": 1, "lauf": [], "version": VERSION,
+                     "teilen": "Aus",  # "Weg": Der Server soll die geteilten Läufe noch löschen
+                     "risiko": False,  # ob der Hinweis zum Risiko bestätigt ist
+                     "zuletzt": time.time()}  # wann die letzte Karte gewählt wurde
+        if EINSTELLUNGEN.exists():
+            try:
+                gespeichert = json.loads(EINSTELLUNGEN.read_text(encoding="utf-8-sig"), object_hook=neue_namen)
+                self.wahl |= {"version": None} | {k: v for k, v in gespeichert.items() if v is not None}
+            except (ValueError, AttributeError):
+                defekt = EINSTELLUNGEN.with_suffix(".defekt.json")
+                EINSTELLUNGEN.replace(defekt)
+                self.meldungen.put(("wahl_kaputt", {"datei": defekt.name}))
+        if self.wahl["thema"] not in THEMEN:
+            self.wahl["thema"] = "Nacht"
+        if self.wahl["größe"] not in GRÖSSEN:
+            self.wahl["größe"] = "100"
+        if (alt := LÄUFE.with_name("laeufe.jsonl")).exists() and not LÄUFE.exists():
+            alt.replace(LÄUFE)
+        self.läufe, kaputt = wissen.zeilen_lesen(LÄUFE, {"held", "build", "gut", "karten"})
+        if kaputt:
+            self.meldungen.put(("läufe_kaputt", {"datei": LÄUFE.name, "zahl": kaputt}))
+        self.schäden, kaputt = wissen.zeilen_lesen(SCHÄDEN, {"held", "waffe", "build", "modus", "dauer", "schaden", "karten", "zeit"})
+        if kaputt:
+            self.meldungen.put(("läufe_kaputt", {"datei": SCHÄDEN.name, "zahl": kaputt}))
+
+    def sichern(self, sofort=True):
+        """Packt Einstellungen, Läufe und Aufnahmen (ohne Videos) in eine Datei. Von selbst höchstens einmal am Tag."""
+        da = [p for p in (EINSTELLUNGEN, LÄUFE, SCHÄDEN) if p.exists()]
+        if not da or not sofort and any(s["name"].startswith(time.strftime("%Y-%m-%d")) for s in self.sicherungen):
+            return
+        SICHERUNGEN.mkdir(exist_ok=True)
+        puffer = io.BytesIO()
+        with zipfile.ZipFile(puffer, "w", zipfile.ZIP_DEFLATED) as archiv:
+            for pfad in da:
+                archiv.write(pfad, pfad.name)
+        while (ziel := SICHERUNGEN / time.strftime("%Y-%m-%d %H-%M-%S.zip")).exists():  # nie eine überschreiben
+            time.sleep(0.1)
+        wissen.schreiben(ziel, puffer.getvalue())
+        for alt in sorted(SICHERUNGEN.glob(SICHERUNG))[:-BEHALTEN]:
+            alt.unlink()
+        self.sicherungen = sicherungen_lesen()
+        self.anzeigen()
+
+    def zurückholen(self, name):
+        """Der Stand von damals. Der jetzige wird vorher selbst gesichert, so geht dabei nichts verloren."""
+        if name not in [s["name"] for s in self.sicherungen]:
+            raise FileNotFoundError(name)
+        archiv = sicherung_lesen(SICHERUNGEN / f"{name}.zip")
+        damals = {p: archiv[p.name] for p in (EINSTELLUNGEN, LÄUFE, SCHÄDEN) if p.name in archiv}
+        self.sichern()
+        einwilligung = self.wahl["teilen"]
+        for pfad, daten in ({LÄUFE: b"", SCHÄDEN: b""} | damals).items():  # was es damals nicht gab, ist wieder leer
+            wissen.schreiben(pfad, daten)
+        self.laden()
+        self.wahl["teilen"] = einwilligung  # es gilt, was man zuletzt wollte, nicht was damals galt
+        self.angebot, self.genommen, self.gezählt = [], [], True
+        self.tipp, self.karten, self.beste = self.bereit(), [], None
+        self.auswahl_anwenden()
+        self.rahmen_färben()
+        self.vergrößern()
+
+    def läufe_löschen(self):
+        self.sichern()
+        wissen.schreiben(LÄUFE, b"")
+        self.läufe, self.beendet = [], None
+        self.anzeigen()
+
+    def bericht(self):
+        """Was man braucht, um einen Fehler zu finden. Der Name aus Pfaden wie C:\\Users\\Name und der Update-Server bleiben draußen."""
+        protokoll = PROTOKOLL.read_text(encoding="utf-8", errors="replace").splitlines()[-100:] if PROTOKOLL.exists() else []
+        wahl = {k: self.wahl.get(k) for k in ("sprache", "held", "waffe", "build", "modus", "ausgabe", "erkennung", "mut", "thema", "größe")}
+        text = "\n".join([
+            f"TFD Assistant {VERSION}, {platform.platform()}, Python {platform.python_version()}",
+            f"{win32api.GetSystemMetrics(0)} x {win32api.GetSystemMetrics(1)}, {self.text('läufe_zahl', zahl=len(self.läufe))}, "
+            f"{self.text('aufnahmen_zahl', zahl=len(self.schäden))}, {self.text('spiel_da' if self.läuft else 'spiel_fehlt')}",
+            json.dumps(wahl, ensure_ascii=False), "", *protokoll])
+        if update.ADRESSE:
+            text = text.replace(urlsplit(update.ADRESSE).hostname, "...")
+        return re.sub(r"(Users[\\/]+)[^\\/\n]+", r"\1...", text)
+
+    def bericht_kopieren(self):
+        win32clipboard.OpenClipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+            win32clipboard.SetClipboardText(self.bericht(), win32con.CF_UNICODETEXT)
+        finally:
+            win32clipboard.CloseClipboard()
+        self.einblenden("bericht_kopiert")
+
+    def einblenden(self, schlüssel, **werte):
+        """Kurze Bestätigung unten im Fenster der App, nie über dem Spiel."""
+        if not self.ende.is_set():  # ein geschlossenes Fenster antwortet nie
+            self.fenster.run_js(f"einblenden({json.dumps(self.text(schlüssel, **werte))})")
+
+    def rahmen_färben(self):
+        """Titelleiste in der Farbe des Fensters (Windows 11) und eigenes Symbol."""
+        fenster = self.fenster.native.Handle.ToInt32()
+        farbe = win32api.RGB(*bytes.fromhex(THEMEN[self.wahl["thema"]][1:]))
+        for eigenschaft, wert in ((20, self.wahl["thema"] not in ("Hell", "Clean")), (35, farbe)):  # dunkler Modus, Farbe
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(fenster, eigenschaft, ctypes.byref(ctypes.c_int(wert)), 4)
+        for art, größe in ((win32con.ICON_SMALL, 16), (win32con.ICON_BIG, 32)):
+            symbol = win32gui.LoadImage(0, str(ORDNER / "symbol.ico"), win32con.IMAGE_ICON, größe, größe,
+                                        win32con.LR_LOADFROMFILE)
+            win32gui.PostMessage(fenster, win32con.WM_SETICON, art, symbol)
+
+    def fenster_hinstellen(self):
+        """Dahin, wo es beim letzten Mal war. Gibt es den Bildschirm nicht mehr, rückt Windows es selbst zurecht."""
+        if lage := self.wahl.get("fenster"):
+            win32gui.SetWindowPlacement(self.fenster.native.Handle.ToInt32(), (*lage[:2], *map(tuple, lage[2:])))
+
+    def schließen(self):
+        try:
+            _, zustand, *rest = win32gui.GetWindowPlacement(self.fenster.native.Handle.ToInt32())
+            groß = zustand == win32con.SW_SHOWMAXIMIZED  # minimiert soll es nicht wieder aufgehen
+            self.wahl["fenster"] = [0, win32con.SW_SHOWMAXIMIZED if groß else win32con.SW_SHOWNORMAL, *rest]
+        finally:
+            self.ende.set()
+
+    def vergrößern(self):
+        from System import Action  # gibt es erst, wenn pywebview .NET geladen hat
+        form = self.fenster.native
+        form.Invoke(Action(lambda: setattr(form.webview, "ZoomFactor", int(self.wahl["größe"]) / 100)))
+
+    def bilder_anbinden(self):
+        """https://bilder.example/ ist für die Seite der Bilderordner auf dem PC, einen solchen Server gibt es nicht.
+        Das gilt nur für Seiten, die danach geladen werden. Darum hängt es sich direkt vor das Laden."""
+        from Microsoft.Web.WebView2.Core import CoreWebView2HostResourceAccessKind
+        wissen.BILDER.mkdir(exist_ok=True)
+        browser = self.fenster.native.browser
+        laden = browser.load_html
+
+        def mit_bildern(*seite):
+            browser.webview.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                "bilder.example", str(wissen.BILDER), CoreWebView2HostResourceAccessKind.Allow)
+            laden(*seite)
+        browser.load_html = mit_bildern
+
+    def arbeiten(self):
+        """Läuft in einem eigenen Thread, denn der Hauptthread gehört dem Fenster."""
+        try:
+            self.overlay = Overlay()
+            self.ocr = Texterkennung()
+            self.auswahl_anwenden()
+            try:
+                self.sichern(sofort=False)
+            except OSError:  # etwa eine volle Festplatte: Die App läuft auch ohne
+                logging.exception("Tägliche Sicherung")
+            while not self.ende.wait(0.05):
+                try:
+                    self.takt()
+                except OcrFehler as fehler:  # vielleicht ist der PC nur ausgelastet
+                    self.nächstes = time.monotonic() + 30
+                    self.tipp, self.karten, self.beste = self.text("ocr_kaputt", fehler=fehler), [], None
+                    self.anzeigen()
+                except Exception:  # ein einzelner Fehler soll die App nicht mitten im Lauf beenden
+                    logging.exception("Unerwarteter Fehler")
+                    self.patzer = [t for t in self.patzer if t > time.monotonic() - 60] + [time.monotonic()]
+                    if len(self.patzer) > 3:
+                        raise
+                    self.nächstes = time.monotonic() + 2
+                    self.meldungen.put(("patzer", {}))
+                self.overlay.pflegen()
+            while not self.befehle.empty():  # "Lauf war gut" kurz vor dem Schließen zählt noch
+                self.befehl(*self.befehle.get())
+            self.wahl_speichern()  # wo das Fenster zuletzt war
+            if self.aufnahme and self.aufnahme.stoppen():  # beim Schließen bleibt keine Zeit zum Auswerten
+                self.schaden_speichern(self.schaden_eintrag())
+            elif self.ausstehend:
+                try:
+                    geklappt, schaden = self.ausgewertet.get(timeout=30)  # meist ist die Auswertung schnell fertig
+                except queue.Empty:
+                    geklappt, schaden = True, None
+                if geklappt:
+                    self.schaden_speichern(self.ausstehend | {"schaden": schaden})
+            self.overlay.tk.destroy()
+        except Exception as fehler:
+            logging.exception("Die App musste aufgeben")
+            if self.aufnahme and self.aufnahme.stoppen():  # ffmpeg liefe sonst unsichtbar weiter
+                self.schaden_speichern(self.schaden_eintrag())
+            if not self.ende.is_set():
+                try:
+                    self.overlay.tk.destroy()  # sonst bliebe ein Rahmen über dem Spiel stehen
+                except Exception:  # vielleicht war gerade das Overlay schuld
+                    logging.exception("Overlay")
+                self.absturz = True
+                absturz_melden(fehler)
+                self.fenster.destroy()
+        finally:
+            if self.ocr:
+                self.ocr.schließen()
+            self.overlay = None
+            gc.collect()  # hier, wo es entstand: Räumt ein anderer Thread ein Tk-Fenster weg, beendet Tcl die ganze App
+
+    def text(self, schlüssel, **werte):
+        return TEXTE[schlüssel][self.wahl["sprache"] == "English"].format(**werte)
+
+    def bereit(self):
+        """Was als Nächstes zu tun ist, solange es keinen Rat gibt."""
+        self.schritt = self.text("schritt_held" if not self.wahl["held"] else "schritt_waffe" if not self.wahl["waffe"]
+                                 else "bereit_pause" if self.pause else "schritt_spiel" if not self.läuft
+                                 else "bereit_f8" if self.wahl["erkennung"] == "F8" else "bereit")
+        return self.schritt
+
+    def nur_f8(self):
+        """Die App macht von selbst keine Bildschirmfotos."""
+        return self.pause or self.wahl.get("erkennung") == "F8"
+
+    def spiel_prüfen(self):
+        self.spielsuche = time.monotonic() + 2
+        if self.läuft != bool(aufnahme.spiel_suchen()):
+            self.läuft = not self.läuft
+            if self.tipp in (self.schritt, self.text("kein_spiel")):  # einen Rat oder eine Meldung nicht überschreiben
+                self.tipp = self.bereit()
+            self.anzeigen()
+
+    def felder(self):
+        """Auswahlmöglichkeiten je Feld: [gespeicherter Wert, Beschriftung]."""
+        englisch = self.wahl["sprache"] == "English"
+        return {
+            "held": [(n, n.replace("Ultimate-", "Ultimate ") if englisch else n) for n in wissen.descendant_namen()],
+            "bilder": wissen.bilder(),
+            "waffe": [(w, WAFFEN_EN[w], MUNITION_EN[m]) if englisch else (w, w, f"{m}munition")
+                      for w, m in MUNITION_VON.items()],
+            "build": [(b, self.text(b)) for b in BUILDS],
+            "ausgabe": [(a, self.text(a)) for a in ("Overlay", "Stimme", "Fenster")],
+            "erkennung": [(e, self.text(e)) for e in ("Auto", "F8")],
+            "teilen": [(t, self.text(t)) for t in ("Aus", "An")],
+            "thema": [(t, self.text(t)) for t in THEMEN],
+            "größe": [(g, self.text(f"größe_{g}")) for g in GRÖSSEN],
+            "modus": [(m, m) for m in MODI],
+            "mut": [(m, self.text(m)) for m in WÜRFELN],
+            "optionen": [(self.text(gruppe), [(name, texte[englisch]) for name, (_, *texte) in optionen.items()])
+                         for gruppe, optionen in OPTIONEN.items()],
+            "stimme": list(STIMMEN_EN.items()) if englisch else [("Thorsten", "Thorsten")],
+            "sprache": [(s, s) for s in ("Deutsch", "English")]}
+
+    def anzeigen(self):
+        """Schickt den ganzen Stand ans Fenster, sobald es geladen ist."""
+        if not self.geladen or self.ende.is_set():  # ein geschlossenes Fenster antwortet nie
+            return
+        spalte = self.wahl["sprache"] == "English"
+        stand = {
+            "sprache": "en" if spalte else "de", "t": {k: v[spalte] for k, v in TEXTE.items()}, "felder": self.felder(),
+            "wahl": self.wahl | {"stimme": self.wahl[self.stimmfeld()], "lauf": None, "wunsch": self.wunsch(),
+                                 "teilen": "An" if self.wahl["teilen"] == "An" else "Aus"},
+            "tipp": self.tipp, "beste": self.beste, "pause": self.pause,
+            "schritt": (schritt := self.bereit()), "meldung": self.tipp != schritt and not self.karten, "videos": videoplatz(),
+            "offen": not self.gezählt, "läuft": self.läuft, "rückgängig": self.rückholbar(),
+            "karten": [{k: c[k] for k in ("platz", "name", "punkte")} | {
+                           "anzeige": self.text("punkte", **c), "schlecht": bool(c["schwächt"]),
+                           "grund": self.text("schwächt", was=c["schwächt"][0]) if c["schwächt"]
+                           else self.text("grund_gut", was=c["gut"]) if c["gut"] and c["punkte"] >= GEHT_AB else ""}
+                       for c in sorted(self.karten, key=lambda c: c["platz"])],
+            "läufe": self.läufe[:-101:-1],  # die letzten 100, neueste zuerst
+            "gelernt": sorted(((n, p) for n, p in erfahrung(self.passende()).items() if p), key=lambda np: (-np[1], np[0])),
+            "lauf": [k["name"] for k in self.wahl["lauf"]], "schäden": self.schäden[::-1],
+            "sicherungen": self.sicherungen, "version": VERSION, "läufe_zahl": len(self.läufe),
+            "stimme_lädt": self.stimme_lädt, "update": self.update, "verbindung": self.verbindung,
+            "aufnahme": self.aufnahme and self.aufnahme.beginn, "wertet": bool(self.ausstehend)}
+        self.fenster.run_js(f"zeigen({json.dumps(stand)})")
+
+    def stimmfeld(self):
+        return f"stimme_{self.wahl['sprache']}"
+
+    def wunsch(self):
+        """Was im Fenster für diesen Descendant und Build als wichtig (1) oder egal (-1) markiert ist."""
+        return self.wahl.get("wunsch", {}).get(f"{self.wahl['held']}|{self.wahl['build']}", {})
+
+    def wünschen(self, name):
+        """Ein Klick schaltet weiter: nichts, wichtig, egal. Ohne Namen ist alles wieder aus."""
+        neu = self.wunsch() | {name: {0: 1, 1: -1, -1: 0}[self.wunsch().get(name, 0)]} if name else {}
+        self.wahl["wunsch"][f"{self.wahl['held']}|{self.wahl['build']}"] = neu
+        self.auswahl_anwenden()
+
+    def wählen(self, name, wert):
+        if name in ("ausgabe", "stimme"):
+            self.stimmwunsch = None  # überholt
+            sprecher = wert if name == "stimme" else self.wahl[self.stimmfeld()]
+            if (name == "stimme" or wert == "Stimme") and not self.stimme_da(sprecher, "wählen", [name, wert]):
+                return
+        if name == "modus" and wert != self.wahl["modus"]:  # jeder Modus behält seinen angefangenen Lauf
+            for feld, leer in (("lauf", []), ("zuletzt", 0)):
+                self.wahl[f"{feld}_{self.wahl['modus']}"] = self.wahl[feld]
+                self.wahl[feld] = self.wahl.pop(f"{feld}_{wert}", leer)
+            self.gezählt, self.angebot, self.genommen, self.offen = True, [], [], 0
+        self.wahl[self.stimmfeld() if name == "stimme" else name] = wert
+        if name == "teilen" and self.verbindung:
+            self.verbindung |= {"stand": {"An": "unterwegs", "Weg": "löscht"}.get(wert)}
+            self.später = 0  # wer selbst klickt, wartet nicht
+            self.anstoß.set()
+        if name in ("sprache", "modus", "held", "waffe", "build"):  # der alte Rat gilt nicht mehr
+            self.tipp, self.karten, self.beste = self.bereit(), [], None
+        elif name == "erkennung" and self.tipp == self.schritt:
+            self.tipp = self.bereit()
+        if name == "sprache" and self.wahl["ausgabe"] == "Stimme" and self.stimme.fehlt(self.wahl[self.stimmfeld()]):
+            self.wahl["ausgabe"] = "Overlay"  # bis die Stimme für diese Sprache da ist
+            self.befehle.put(("wählen", ["ausgabe", "Stimme"]))
+        self.auswahl_anwenden()
+        if name == "thema":
+            self.rahmen_färben()
+        if name == "größe":
+            self.vergrößern()
+        if name in ("stimme", "tempo", "laut") and not self.stimme.fehlt(self.wahl[self.stimmfeld()]):  # den angezeigten Text zur Probe
+            self.vorlesen(self.tipp)
+
+    def stimme_da(self, sprecher, *befehl):
+        """Ob es die Stimme schon auf dem PC gibt. Sonst lädt die App sie und führt den Befehl danach noch einmal aus."""
+        if not (fehlt := self.stimme.fehlt(sprecher)):
+            return True
+        self.stimmwunsch = befehl
+        if not self.stimme_lädt:  # sonst ist sie nach der laufenden dran
+            self.stimme_lädt = {"name": sprecher, "mb": round(sum(d[2] for d in fehlt) / 1e6), "prozent": 0}
+            threading.Thread(target=self.stimme_laden, args=(fehlt,), daemon=True).start()
+        self.anzeigen()
+        return False
+
+    def stimme_laden(self, dateien):
+        """Läuft in einem eigenen Thread."""
+        gesamt, fertig, fehler = sum(d[2] for d in dateien), 0, None
+        try:
+            for name, adresse, größe, summe in dateien:
+                update.laden(adresse, STIMMEN / name, größe, summe, gebremst=lambda: self.läuft,
+                             melden=lambda da: self.befehle.put(("stimme_lädt", [(fertig + da) * 100 // gesamt])))
+                fertig += größe
+        except (OSError, ValueError, http.client.HTTPException) as grund:
+            logging.warning("Stimme nicht geladen: %s", fehler := f"{type(grund).__name__}: {grund}")
+        self.befehle.put(("stimme_fertig", [fehler]))
+
+    def auswahl_anwenden(self):
+        held, waffe = self.wahl["held"], self.wahl["waffe"]
+        self.eigene = wissen.eigenschaften(held) if held in wissen.descendant_namen() else set()
+        if waffe in MUNITION_VON:
+            self.eigene |= {waffe, MUNITION_VON[waffe]}
+        self.letzter = None  # dieselbe Auswahl darf neu bewertet werden
+        if self.wahl["ausgabe"] == "Stimme":
+            self.stimme.sprechen(self.wahl[self.stimmfeld()])
+        self.wahl_speichern()
+        self.anzeigen()
+
+    def wahl_speichern(self):
+        try:
+            wissen.schreiben(EINSTELLUNGEN, json.dumps(self.wahl, ensure_ascii=False).encode("utf-8"))
+        except OSError as fehler:  # etwa vom Virenscanner gesperrt: die nächste Änderung speichert wieder alles
+            self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+
+    def loadout(self, held):
+        return self.wahl.get("loadouts", {}).get(held)
+
+    def loadout_merken(self, held, loadout):
+        """Ein Loadout je Descendant. Unbekannte Namen fallen weg, die Zahl der Plätze ist begrenzt."""
+        if held not in wissen.descendant_namen():
+            return
+        waffen, module = {w["name"] for w in wissen.waffen()}, {m["name"] for m in wissen.modulliste()}
+
+        def namen(liste, plätze):
+            return [n for n in dict.fromkeys(liste) if n in module][:plätze]
+
+        self.wahl["loadouts"] = self.wahl.get("loadouts", {}) | {held: {
+            "module": namen(loadout["module"], MODULPLÄTZE),
+            "waffen": [{"name": w["name"], "module": namen(w["module"], WAFFENMODULE)} if w and w["name"] in waffen else None
+                       for w in loadout["waffen"][:3]]}}
+        self.wahl_speichern()
+        self.anzeigen()
+
+    def vorlesen(self, text):
+        self.stimme.sprechen(self.wahl[self.stimmfeld()], text, self.wahl["tempo"], self.wahl["laut"])
+
+    def passende(self):
+        """Die Läufe, aus denen die App für die jetzige Auswahl lernt."""
+        return [a for a in self.läufe if (a["held"], a["build"], a.get("modus", "Trials") == "Onslaught")
+                == (self.wahl["held"], self.wahl["build"], self.wahl["modus"] == "Onslaught")]
+
+    def karte_zählen(self):
+        """Eine Karte wurde genommen: die unter der Maus, sonst nimmt die App die empfohlene an."""
+        self.gezählt, self.genommen, self.wahl["zuletzt"] = True, self.angebot, time.time()
+        if self.aufnahme:
+            self.aufnahme.karten.append([round(time.time() - self.aufnahme.beginn), self.genommen[0]["name"]])
+        self.genommene_eintragen()
+
+    def genommene_eintragen(self):
+        self.beendet = None
+        self.wahl["lauf"].append({k: self.genommen[0][k] for k in ("name", "merkmale", "stärken")} | {"held": self.wahl["held"]})
+        self.auswahl_anwenden()
+
+    def andere_karte(self):
+        """F10: Es war nicht die angenommene Karte, sondern die nächste (mehrmals drücken geht)."""
+        if not self.gezählt:
+            self.auswerten(False)  # vielleicht ist die Auswahl gerade erst zugegangen
+        if not self.gezählt and not self.auf:  # Auswahl zu, aber der Rand ist noch nicht lesbar
+            self.karte_zählen()
+        if not self.genommen:
+            return
+        self.genommen.append(self.genommen.pop(0))
+        self.wahl["lauf"].pop()
+        if self.aufnahme and self.aufnahme.karten:
+            self.aufnahme.karten[-1][1] = self.genommen[0]["name"]
+        self.genommene_eintragen()
+        self.ausgeben(self.text("gemerkt", name=self.genommen[0]["name"]))
+        self.nächstes = time.monotonic() + 2  # erst lesen lassen, dann kommt der Rat zur nächsten Auswahl
+
+    def lauf_beenden(self, gut):
+        if self.wahl["lauf"]:
+            # gespielt hat ihn die Figur bei der letzten Karte, auch wenn jetzt schon die nächste gewählt ist
+            held = self.wahl["lauf"][-1].get("held") or self.wahl["held"]
+            lauf = {"held": held, "waffe": self.wahl["waffe"], "build": self.wahl["build"], "modus": self.wahl["modus"], "gut": gut,
+                    "karten": [k["name"] for k in self.wahl["lauf"]], "loadout": self.loadout(held), "zeit": time.strftime("%Y-%m-%d %H:%M")}
+            try:
+                wissen.zeile_anhängen(LÄUFE, lauf)
+            except OSError as fehler:  # der Lauf bleibt stehen, ein neuer Klick versucht es wieder
+                self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+                return
+            self.läufe.append(lauf)
+            self.beendet = lauf, self.wahl["lauf"]
+        self.neuer_lauf()
+
+    def karte_weg(self, stelle, name):
+        """Eine falsch gemerkte Karte aus dem Lauf nehmen."""
+        lauf = self.wahl["lauf"]
+        if stelle < len(lauf) and lauf[stelle]["name"] == name:  # inzwischen kann eine dazugekommen sein
+            lauf.pop(stelle)
+            self.genommen = []  # F10 würde sonst die falsche Karte ersetzen
+            self.auswahl_anwenden()
+
+    def eintrag_ändern(self, art, alt, *wert):
+        """Ein Lauf bekommt ein anderes Urteil, eine Aufnahme einen anderen Schaden. Ohne Wert wird der Eintrag gelöscht."""
+        datei, liste, feld = (LÄUFE, self.läufe, "gut") if art == "lauf" else (SCHÄDEN, self.schäden, "schaden")
+        if alt not in liste:
+            return
+        stelle, neu = liste.index(alt), [alt | {feld: w} for w in wert]
+        try:
+            wissen.zeile_ersetzen(datei, alt, neu)
+        except OSError as fehler:
+            self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+            return
+        liste[stelle:stelle + 1] = neu
+        if art == "lauf":
+            self.beendet = None  # "Rückgängig" fände die Zeile nicht mehr
+        self.anzeigen()
+
+    def video_öffnen(self, name):
+        pfad = VIDEOS / name
+        if name in {s.get("video") for s in self.schäden} and pfad.exists():
+            try:
+                os.startfile(pfad)
+            except OSError:  # kein Programm für .mkv
+                os.startfile(VIDEOS)
+        else:
+            self.hinweis("video_fehlt")
+
+    def rückholbar(self):
+        return bool(self.beendet and not self.wahl["lauf"] and self.beendet[0]["modus"] == self.wahl["modus"])
+
+    def lauf_zurückholen(self):
+        """Der Klick auf "Lauf war gut" oder "schlecht" war ein Versehen."""
+        if not self.rückholbar():
+            return
+        lauf, karten = self.beendet
+        try:
+            zeile = json.dumps(lauf, ensure_ascii=False).encode("utf-8") + b"\n"
+            wissen.schreiben(LÄUFE, LÄUFE.read_bytes().removesuffix(zeile))
+        except OSError as fehler:  # der Lauf bleibt beendet, ein neuer Klick versucht es wieder
+            self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+            return
+        self.läufe.pop()
+        self.wahl["lauf"], self.beendet = karten, None
+        self.auswahl_anwenden()
+
+    def overlay_probe(self):
+        """Zeigt das echte Overlay mit erfundenen Karten auf dem Hauptbildschirm."""
+        breite, höhe = win32api.GetSystemMetrics(0), win32api.GetSystemMetrics(1)
+        karten = [{"platz": platz, "mitte": breite / 2 + (platz - 2) * 340 * höhe / 1080, "punkte": punkte, "gut": gut, "schwächt": schwächt}
+                  for platz, punkte, gut, schwächt in ((2, 9, self.text("wert_krit"), []), (1, 4, "", []),
+                                                        (3, 0, "", [self.text("wert_magazin")]))]
+        self.overlay.umrahmen(*self.markierungen(karten, 0, "", (0, 0, breite, höhe), Image.new("1", (breite, höhe))))
+        self.overlay.ende = time.monotonic() + 4
+        self.nächstes = max(self.nächstes, self.overlay.ende)  # sonst blendet der nächste Blick aufs Spiel es aus
+
+    def neuer_lauf(self):
+        self.wahl["lauf"], self.angebot, self.genommen, self.gezählt = [], [], [], True
+        self.auswahl_anwenden()
+
+    def aufnehmen(self):
+        """F7 oder Knopf: Aufnahme starten oder beenden."""
+        if self.aufnahme:
+            self.aufnahme_beenden()
+        elif self.ausstehend:
+            self.hinweis("wertet_aus")
+        elif not aufnahme.shutil.which("ffmpeg"):
+            self.hinweis("kein_ffmpeg")
+        elif not (fenster := aufnahme.spiel_suchen()):
+            self.hinweis("kein_spiel")
+        else:
+            try:
+                self.aufnahme = aufnahme.Aufnahme(fenster, VIDEOS / time.strftime("%Y-%m-%d %H-%M-%S.mkv"))
+                self.hinweis("aufnahme_läuft")
+            except OSError as fehler:
+                self.hinweis("aufnahme_kaputt", grund=fehler)
+
+    def schaden_eintrag(self):
+        a = self.aufnahme
+        return {k: self.wahl[k] for k in ("held", "waffe", "build", "modus")} | {
+            "dauer": round(time.time() - a.beginn), "schaden": None, "karten": a.karten, "loadout": self.loadout(self.wahl["held"]), "video": a.pfad.name,
+            "zeit": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(a.beginn))}
+
+    def aufnahme_beenden(self):
+        """Das Auswerten dauert, darum läuft es nebenher. Das Ergebnis holt takt() ab."""
+        fertig, self.ausstehend, self.aufnahme = self.aufnahme, self.schaden_eintrag(), None
+
+        def auswerten():
+            ergebnis, ocr = (False, ""), None
+            try:
+                if fertig.stoppen():
+                    ergebnis = True, None
+                    ocr = Texterkennung(nebenher=True)
+                    ergebnis = True, aufnahme.auswerten(fertig.pfad, ocr)
+                else:
+                    ergebnis = False, fertig.grund
+            except Exception:  # das Video bleibt, der Schaden gilt als nicht erkannt
+                logging.exception("Schaden nicht ausgewertet")
+            finally:
+                self.ausgewertet.put(ergebnis)
+                if ocr:
+                    ocr.schließen()
+
+        threading.Thread(target=auswerten, daemon=True).start()
+        self.hinweis("aufnahme_fertig")
+
+    def schaden_speichern(self, eintrag):
+        try:
+            wissen.zeile_anhängen(SCHÄDEN, eintrag)
+        except OSError as fehler:
+            self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+        self.schäden.append(eintrag)
+
+    def hinweis(self, schlüssel, **werte):
+        """Kurze Meldung, ohne die angezeigten Karten zu verwerfen."""
+        text = self.text(schlüssel, **werte)
+        if not self.auf or self.nur_f8() or not spielfenster():
+            self.tipp, self.karten, self.beste = text, [], None
+        self.letzter = None  # eine offene Auswahl wird danach wieder umrahmt
+        self.anzeigen()
+        self.ansagen(text)
+        self.nächstes = max(self.nächstes, time.monotonic() + 3)  # erst lesen lassen, dann kommt der Kartenrat wieder
+
+    def ansagen(self, text):
+        if self.wahl["ausgabe"] == "Overlay":
+            self.overlay.zeigen(text)
+        elif self.wahl["ausgabe"] == "Stimme":
+            self.vorlesen(text)
+
+    def ausgeben(self, text, karten=(), beste=None):
+        self.tipp, self.karten, self.beste = text, karten, beste
+        self.anzeigen()
+        if self.wahl["ausgabe"] == "Overlay":
+            self.overlay_zeigen()
+        elif self.wahl["ausgabe"] == "Stimme":
+            self.vorlesen(text)
+
+    def overlay_zeigen(self):
+        if self.karten:
+            self.overlay.umrahmen(*self.marken)
+        else:
+            self.overlay.zeigen(self.tipp)
+
+    def befehl(self, name, werte):
+        if name == "wählen":
+            self.wählen(*werte)
+        elif name == "wunsch":
+            self.wünschen(*werte)
+        elif name == "lauf":
+            self.lauf_beenden(*werte)
+        elif name == "rückgängig":
+            self.lauf_zurückholen()
+        elif name == "karte_weg":
+            self.karte_weg(*werte)
+        elif name == "eintrag":
+            self.eintrag_ändern(*werte)
+        elif name == "video":
+            self.video_öffnen(*werte)
+        elif name == "gelesen":
+            if not self.karten:
+                self.tipp = self.bereit()
+                self.anzeigen()
+        elif name == "probe":
+            self.overlay_probe()
+        elif name == "stimmprobe":
+            if self.stimme_da(self.wahl[self.stimmfeld()], "stimmprobe", []):
+                self.vorlesen(self.tipp)
+        elif name == "stimme_lädt":
+            self.stimme_lädt["prozent"] = werte[0]
+            self.anzeigen()
+        elif name == "stimme_fertig":
+            wunsch, self.stimme_lädt, self.stimmwunsch = self.stimmwunsch, None, None
+            if werte[0]:
+                self.einblenden("stimme_fehler", fehler=werte[0])
+            elif wunsch:
+                self.befehl(*wunsch)
+            self.anzeigen()
+        elif name == "update":  # von aktuell_halten
+            self.update = dict(zip(("stand", "version", "prozent"), werte))
+            self.anzeigen()
+        elif name == "update_suchen":
+            self.suchen.set()
+        elif name == "verbunden":  # von beim_server_melden
+            if self.verbindung != (neu := dict(zip(("aktive", "stand", "geteilt"), werte))):
+                self.verbindung = neu
+                self.anzeigen()
+        elif name == "teilen_löschen":
+            self.wählen("teilen", "Weg")
+        elif name == "teilen_gelöscht":
+            if self.wahl["teilen"] == "Weg":
+                self.wählen("teilen", "Aus")
+            self.einblenden("teilen_gelöscht")
+        elif name == "neustart":
+            self.neustart = True
+            self.fenster.destroy()
+        elif name == "loadout":
+            self.loadout_merken(*werte)
+        elif name == "aufnahme":
+            self.aufnehmen()
+        elif name == "ordner":
+            ordner = SICHERUNGEN if werte else VIDEOS
+            ordner.mkdir(exist_ok=True)
+            os.startfile(ordner)
+        elif name in ("sichern", "zurückholen", "läufe_löschen"):
+            try:
+                getattr(self, name)(*werte)
+                self.einblenden(f"{name}_fertig")
+            except OSError as fehler:
+                self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+        elif name == "bericht":
+            self.bericht_kopieren()
+        elif name == "fehler":
+            logging.error("Im Fenster: %s", str(werte[0])[:500])
+        elif name == "pause":
+            self.pause = not self.pause
+            if self.tipp == self.schritt:
+                self.tipp = self.bereit()
+            self.anzeigen()
+        elif name == "quelle":
+            # nur Adressen aus der eigenen Datei, auch verschachtelte (Einstufungen, überholte Builds)
+            if werte[0].startswith("https://") and json.dumps(werte[0]) in json.dumps(self.top):
+                webbrowser.open(werte[0])
+        elif name == "daten":  # daten_pflegen hat neue geholt
+            wissen.descendant_namen.cache_clear()
+            wissen.bilder.cache_clear()
+            if self.geladen:  # sonst kommen sie gleich mit "bereit"
+                self.anzeigen()
+                self.daten_schicken()
+        else:  # "bereit": die Seite ist geladen
+            self.geladen = True
+            self.vergrößern()
+            self.anzeigen()
+            self.daten_schicken()
+
+    def daten_schicken(self):
+        daten = (self.top, wissen.waffen(), wissen.modulliste(), wissen.helden())
+        self.fenster.run_js(f"topLaden({', '.join(map(json.dumps, daten))})")
+
+    def takt(self):
+        sofort = False
+        while not self.befehle.empty():
+            self.befehl(*self.befehle.get())
+        while not self.tasten.empty():
+            taste = self.tasten.get()
+            if taste == F8:
+                sofort = True
+            elif taste == F7:
+                self.aufnehmen()
+            elif taste == F10:
+                self.andere_karte()
+            else:
+                self.wählen("build", "Skill" if self.wahl["build"] == "Waffe" else "Waffe")
+                self.ansagen(f"{self.text('stil')}: {self.text(self.wahl['build'])}")
+        if self.aufnahme and not self.aufnahme.läuft():  # Spiel zu, Höchstdauer erreicht oder Fehler
+            self.aufnahme_beenden()
+        if not self.ausgewertet.empty():
+            geklappt, schaden = self.ausgewertet.get()
+            eintrag, self.ausstehend = self.ausstehend | {"schaden": schaden}, None
+            if geklappt:
+                self.schaden_speichern(eintrag)
+            punkt = "," if self.wahl["sprache"] == "English" else "."
+            self.hinweis("aufnahme_kaputt" if not geklappt else "schaden_da" if schaden is not None else "schaden_weg",
+                         grund=schaden, schaden=f"{schaden:,}".replace(",", punkt) if geklappt and schaden is not None else "")
+        if not self.stimme.fehler.empty():
+            fehler = self.stimme.fehler.get()
+            self.wahl["ausgabe"] = "Overlay"
+            self.auswahl_anwenden()
+            self.ausgeben(self.text("stimme_kaputt", fehler=f"{type(fehler).__name__}: {fehler}"))
+        meldungen = []
+        while not self.meldungen.empty():
+            schlüssel, werte = self.meldungen.get()
+            meldungen.append(self.text(schlüssel, **werte))
+        if meldungen:
+            self.tipp = " ".join(meldungen)
+            self.anzeigen()
+        if time.monotonic() >= self.spielsuche:
+            self.spiel_prüfen()
+        if sofort or (not self.nur_f8() and time.monotonic() >= self.nächstes):
+            self.nächstes = time.monotonic() + 0.8
+            self.auswerten(sofort)
+
+    def auswerten(self, sofort):
+        bereich = spielfenster()
+        if not bereich:
+            self.zurück = time.monotonic()
+            if self.overlay.rahmen.winfo_viewable():  # nicht über anderen Programmen stehen bleiben
+                self.overlay.weg()
+            if sofort:
+                self.ausgeben(self.text("nicht_vorn"))
+            return
+        onslaught = self.wahl.get("modus") == "Onslaught"
+        liste = self.liste_onslaught if onslaught else self.liste
+        try:
+            bild = ImageGrab.grab(bereich, all_screens=True)
+        except OSError:  # etwa bei Sperrbildschirm oder UAC-Abfrage
+            if sofort:
+                self.ausgeben(self.text("kein_bild"))
+            return
+        try:
+            maus = win32api.GetCursorPos()  # gleich zum Bild: Nach dem Lesen kann die Karte schon genommen sein
+        except win32api.error:  # Sperrbildschirm oder UAC-Abfrage: dann gilt die empfohlene Karte
+            maus = None
+        if sofort:  # zum Nachsehen und Nachbessern
+            try:
+                bild.save(DATEN / "letztes_bild.png")
+            except OSError as fehler:  # bewerten geht trotzdem
+                self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+        möglich = lagen(bild, bereich)
+        self.lage = min(self.lage, len(möglich) - 1)  # das Fenster kann seine Form geändert haben
+        for lage in sorted(range(len(möglich)), key=lambda i: i != self.lage):  # die letzte zuerst
+            offen = kopf_lesen(möglich[lage][0], self.ocr, onslaught)
+            if offen is not None:
+                self.lage = lage
+                break
+        bild, bereich = möglich[self.lage]
+        if offen is None and (sofort or not self.gezählt) and karten_bekannt(bild, self.ocr, liste):
+            offen = 0  # Überschrift unlesbar, aber die Karten sind da
+        self.auf = offen is not None
+        if offen is None:
+            self.lesbar = time.monotonic()  # die Frist beginnt mit der nächsten Auswahl
+            if self.overlay.rahmen.winfo_viewable():
+                self.overlay.weg()
+            if sofort:
+                self.ausgeben(self.text("keine_auswahl"))
+            if not self.gezählt:
+                if not onslaught:
+                    self.auswahl_zu(bild)
+                elif time.monotonic() - max(self.gesehen, self.zurück) > 1.5:  # ohne Wahl geht sie dort nicht zu; kurz weg ist sie nur beim Blenden
+                    self.letzter = None
+                    self.karte_zählen()
+            if time.monotonic() - self.gesehen < 3:  # beim Würfeln ist die Überschrift kurz weg
+                self.nächstes = time.monotonic() + 0.2
+            return
+        if time.monotonic() - self.gesehen > 3:  # App gerade gestartet, Pause oder anderes Fenster: Frist neu beginnen
+            self.lesbar = time.monotonic()
+        self.gesehen = time.monotonic()
+        self.nächstes = time.monotonic() + 0.4  # bei offener Auswahl öfter hinsehen, wegen Maus und Würfen
+        if not self.gezählt and 0 < offen < self.offen:  # gleich die nächste Auswahl, ohne Pause
+            self.karte_zählen()
+        if self.wahl["lauf"] and time.time() - self.wahl["zuletzt"] > NEUER_LAUF_NACH:
+            self.neuer_lauf()  # "Lauf war gut/schlecht" wurde vergessen: Alte Karten sollen nicht mehr mitzählen
+        karten = beste_karte(bild, self.ocr, BUILDS[self.wahl["build"]], liste, self.eigene,
+                             self.wahl["lauf"], self.passende(), self.wunsch())
+        namen = [k["name"] for k in sorted(karten, key=lambda k: k["platz"])]
+        hell = kopf_helligkeit(bild, onslaught)
+        ruhig = gleiche_namen(namen, self.gelesen) and abs(hell - self.hell) <= 3
+        self.gelesen, self.hell = namen, hell
+        if karten and ruhig:
+            self.lesbar = time.monotonic()
+        if (onslaught and ruhig and self.gezählt and self.genommen and self.wahl["lauf"]
+                and gleiche_namen(namen, [k["name"] for k in sorted(self.genommen, key=lambda k: k["platz"])])):
+            # Dieselben drei Karten sind wieder da: Die Auswahl war nur verdeckt, etwa vom Menü.
+            self.wahl["lauf"].pop()
+            if self.aufnahme and self.aufnahme.karten:
+                self.aufnahme.karten.pop()
+            self.genommen = []
+            self.auswahl_anwenden()
+        gewechselt = self.gezählt or not set(namen) & {k["name"] for k in self.angebot}
+        geurteilt = ruhig or sofort or time.monotonic() - self.lesbar >= 3
+        if onslaught and not self.gezählt and gewechselt and len(karten) == 3 and ruhig:
+            self.karte_zählen()  # Austauschen ändert nur eine Karte: Drei neue sind schon die nächste Auswahl
+        if karten and geurteilt or gewechselt and not onslaught and bekannt(karten, liste):
+            # Neue Karten gelten sofort, sonst zählt bei einer schnellen Wahl eine von vor dem Würfeln.
+            # Zahl unlesbar: Bei derselben Auswahl gilt die alte weiter.
+            self.offen, self.gezählt = offen or (1 if self.gezählt else self.offen), False
+            self.angebot = self.unter_maus_zuerst(karten, maus, bereich, bild)
+        if not sofort and not (karten and ruhig) and time.monotonic() - self.lesbar < 3:
+            # Karten blenden ein oder werden gewürfelt: Ein alter Rahmen gilt nicht mehr, und geurteilt wird erst,
+            # wenn sie stillstehen. Nach 3 Sekunden urteilt sie trotzdem.
+            if self.overlay.rahmen.winfo_viewable():
+                self.overlay.weg()
+            self.nächstes = time.monotonic() + 0.1
+            return
+        if karten:
+            k = karten[0]
+            # In Onslaught hat jede Karte ihren eigenen Knopf. Die beste gibt man nur her, wenn sie auch nichts taugt.
+            # Darum kostet Austauschen nichts, und es lohnt sich auch neben einer guten Karte.
+            frei = tauschbar(bild, karten) if onslaught else []
+            tausch = [c for c in frei if c is not k or k["punkte"] <= 1]
+            würfe = (len(frei) if tausch else 0) if onslaught else würfe_übrig(bild)
+            vorher = self.marken
+            knapp = self.text("knapp") if (karten[1]["punkte"], karten[1]["schwächt"]) == (k["punkte"], k["schwächt"]) else ""
+            # Mit mehreren Würfen lohnt es sich, auch eine halbwegs gute Karte liegen zu lassen.
+            mut = self.wahl.get("mut", "Normal")
+            grenze = liste["austauschen_bis"][mut] if onslaught else liste["neu_würfeln_bis"][mut][würfe > 1]
+            rat = "würfeln" if würfe and k["punkte"] <= grenze else "nimm"
+            if rat == "nimm":
+                satz = "notfalls" if k["punkte"] <= 1 else rat  # wie das Schild im Overlay
+            else:
+                satz = "zocken" if k["punkte"] >= GEHT_AB else rat
+            if tausch and rat == "würfeln":
+                satz, k = "tauschen", tausch[-1]
+            tipp = self.text(satz, würfe=würfe, **k) + (knapp if satz not in ("zocken", "tauschen") else "")
+            if k is not karten[0] and karten[0]["punkte"] > 1:
+                tipp += self.text("behalten", **karten[0])
+            if not (self.wahl.get("held") and self.wahl.get("waffe")):
+                tipp += f". {self.text('ohne_wahl')}"
+            beste = k["platz"] if rat == "nimm" else None
+            self.marken = self.markierungen(karten, würfe if rat == "würfeln" else 0, knapp, bereich, bild,
+                                           k if satz == "tauschen" else None)
+        else:
+            tipp, beste = self.text("keine_karten"), None
+        if sofort or tipp != self.letzter:
+            self.ausgeben(tipp, karten, beste)
+        elif karten != self.karten:  # gleicher Rat, aber andere Karten daneben
+            self.karten = karten
+            self.anzeigen()
+        self.letzter = tipp
+        if self.wahl["ausgabe"] == "Overlay":  # stehen lassen, solange die Auswahl offen ist
+            if not self.overlay.ende or karten and self.marken != vorher:
+                self.overlay_zeigen()
+            self.overlay.ende = time.monotonic() + (8 if self.nur_f8() else 2)  # ohne automatisches Lesen verlängert das nächste Bild nichts
+
+    def markierungen(self, karten, würfe, knapp, bereich, bild, tausch=None):
+        """Was das Overlay umrahmt: die beste Karte oder, wenn würfe > 0, den Reroll-Knopf. Rot: Schadet dem Lauf."""
+        f, mitte = bild.height / 1080, bild.width / 2
+
+        def marke(x, halb, oben, unten, text, farbe):
+            return ((bereich[0] + x - halb * f, bereich[1] + oben * f, bereich[0] + x + halb * f,
+                     bereich[1] + unten * f), text, farbe)
+
+        def um_karte(karte, text, farbe, halb=163, oben=277, unten=802):
+            raster = 170 * f  # Karten stehen in festem Abstand
+            return marke(mitte + round((karte["mitte"] - mitte) / raster) * raster, halb, oben, unten, text, farbe)
+        beste, schwach = karten[0], self.text("grund_schwach")
+        if tausch:
+            grund = self.text("grund_tauschen", würfe=würfe)
+            marken = [um_karte(tausch, f"{self.text('schild_tauschen')}\n{grund}", "#ffc83d", 157, 844, 916)]
+            if tausch is not beste and beste["punkte"] > 1:
+                was = self.text("grund_gut", was=beste["gut"]) if beste["gut"] else self.text("grund_beste", build=self.text(self.wahl["build"]))
+                marken.append(um_karte(beste, f"{self.text('schild_behalten')}\n{was}", "#3ee08f"))
+        elif würfe:
+            if beste["punkte"] >= GEHT_AB:
+                schwach = self.text("grund_zocken", platz=beste["platz"])
+            marken = [marke(mitte, 157, 870, 934, f"{self.text('schild_würfeln', würfe=würfe)}\n{schwach}",
+                            "#ffc83d")]
+        elif beste["punkte"] <= 1:
+            marken = [um_karte(beste, f"{self.text('schild_notfalls')}\n{(beste['schwächt'] or [schwach])[0]}", "#ffc83d")]
+        else:
+            grund = (self.text("grund_gut", was=beste["gut"]) if beste["gut"]
+                     else self.text("grund_beste", build=self.text(self.wahl["build"])))
+            marken = [um_karte(beste, f"{self.text('schild_nimm')}{knapp}\n{grund}", "#3ee08f")]
+        marken += [um_karte(k, f"{self.text('schild_schlecht')}\n{k['schwächt'][0]}", "#ff5c5c")
+                   for k in karten if k["schwächt"] and (
+                       k is not beste or würfe and beste["punkte"] < (2 if tausch else GEHT_AB))]
+        if not (self.wahl.get("held") and self.wahl.get("waffe")):  # Element und Munition zählen dann nicht mit
+            ort, text, farbe = marken[0]
+            marken[0] = ort, f"{text.partition(chr(10))[0]}\n{self.text('ohne_wahl')}", farbe
+        return marken, f
+
+    def unter_maus_zuerst(self, karten, maus, bereich, bild):
+        if not maus:
+            return karten
+        x, y, f = maus[0] - bereich[0], maus[1] - bereich[1], bild.height / 1080
+        return sorted(karten, key=lambda k: not (abs(k["mitte"] - x) < 155 * f and 285 * f < y < 795 * f))
+
+    def auswahl_zu(self, bild):
+        """Rechts am Rand steht, wie viele Auswahlen noch offen sind: weniger heißt, eine Karte wurde genommen."""
+        noch = rest_lesen(bild, self.ocr)
+        if noch is None:
+            return  # anderes Menü offen, etwa "Owned List": später noch einmal hinsehen
+        self.letzter = None
+        if noch < self.offen:
+            self.karte_zählen()
+        else:
+            self.gezählt, self.angebot = True, []  # mit Esc zurück, ohne zu wählen; F10 berichtigt weiter die vorige
+            self.anzeigen()
+
+
+def nach_vorn():
+    """Holt das Fenster der schon laufenden App nach vorn. Ein Ordner mit demselben Namen zählt nicht."""
+    gefunden = []
+
+    def merken(fenster, _):
+        if win32gui.GetWindowText(fenster) == "TFD Assistant" and win32gui.GetClassName(fenster).startswith("WindowsForms"):
+            gefunden.append(fenster)
+    try:
+        win32gui.EnumWindows(merken, None)
+        for fenster in gefunden:
+            if win32gui.IsIconic(fenster):
+                win32gui.ShowWindow(fenster, win32con.SW_RESTORE)
+            win32gui.SetForegroundWindow(fenster)
+    except win32gui.error:  # Windows erlaubt es nicht immer
+        return False
+    return bool(gefunden)
+
+
+def erster_start():
+    """Lädt Nexons Daten. Das dauert ein paar Sekunden, darum sagt ein kleines Fenster, was gerade passiert."""
+    with ThreadPoolExecutor(1) as helfer:
+        laden = helfer.submit(lambda: (wissen.spieldaten_aktualisieren(), wissen.waffen_aktualisieren()))
+        fenster = tkinter.Tk()
+        fenster.title("TFD Assistant")
+        fenster.iconbitmap(ORDNER / "symbol.ico")
+        fenster.configure(bg="#1a2030")
+        tkinter.Label(fenster, text="Erster Start: Ich lade die Spieldaten von Nexon …\nFirst start: loading game data from Nexon …",
+                      font=("Segoe UI", 12), bg="#1a2030", fg="#f0f3fa", padx=40, pady=32).pack()
+        fenster.eval("tk::PlaceWindow . center")
+
+        def warten():
+            fenster.destroy() if laden.done() else fenster.after(100, warten)
+        fenster.after(100, warten)
+        fenster.mainloop()
+        laden.result()  # reicht einen Fehler weiter
+
+
+def daten_pflegen(app):
+    """Läuft nebenher: erst frische Spieldaten, dann die Bilder dazu."""
+    wissen.spieldaten_aktualisieren()
+    if wissen.waffen_aktualisieren():
+        app.befehle.put(("daten", []))
+    wissen.bilder_laden()
+
+
+def aktuell_halten(app):
+    """Läuft nebenher: fragt beim Start und dann alle paar Stunden nach einer neuen Version und holt sie."""
+    da = VERSION  # die neueste, die schon auf dem PC ist
+
+    def melden(*stand):
+        app.befehle.put(("update", stand))
+    while True:
+        stand = "aktuell"
+        if not app.installer:
+            melden("sucht")
+        try:
+            if neu := update.nachsehen(da):
+                version, größe = neu["version"], neu["größe"]
+                melden("lädt", version, 0)
+                app.installer = update.holen(neu, lambda b: melden("lädt", version, b * 100 // größe), lambda: app.läuft)
+                da = version
+            elif not app.installer:
+                update.aufräumen()
+        except Exception as fehler:  # auch Unsinn vom Server: Die Suche geht weiter
+            logging.warning("Update: %s: %s", type(fehler).__name__, fehler)
+            stand = "fehler"
+        melden("bereit" if app.installer else stand, da)
+        app.suchen.wait(NACHSEHEN)
+        app.suchen.clear()
+
+
+@functools.lru_cache(2000)
+def englischer_name(karte):
+    """Deutsche und englische Spieler meinen dieselbe Karte. Was Nexons Daten nicht kennen, bleibt so, wie es im Spiel steht."""
+    englisch, (grund, _, munition) = {m["de"]: m["name"] for m in wissen.modulliste()}, karte.partition(" (")
+    zusatz = MUNITION_EN.get(munition.removesuffix("munition)"))
+    return englisch.get(karte) or (f"{englisch[grund]} ({zusatz})" if zusatz and grund in englisch else karte)
+
+
+def beim_server_melden(app):
+    """Eine Runde: Wie viele haben die App gerade offen? Wer seine Läufe teilt, dessen Läufe stehen danach dort genau so wie hier."""
+    teilt, löscht, aktive = app.wahl["teilen"] == "An", app.wahl["teilen"] == "Weg", None
+    stand = "fehler" if teilt else "löscht" if löscht else None  # gilt, bis es geklappt hat
+    try:
+        aktive = teilen.aktive()
+        if (teilt or löscht) and time.monotonic() >= app.später:
+            if löscht:
+                teilen.löschen(VERSION)
+                app.befehle.put(("teilen_gelöscht", []))
+            else:
+                teilen.abgleichen([*app.läufe, *app.schäden], VERSION, englischer_name, lambda: app.wahl["teilen"] == "An")
+            stand = "da" if teilt else None
+        app.klappt = True
+    except Exception as fehler:  # auch Unsinn vom Server: In einer Minute geht es weiter
+        if app.klappt:  # sonst stünde es ohne Internet jede Minute im Protokoll
+            logging.warning("Server: %s: %s", type(fehler).__name__, fehler)
+        app.klappt, app.später = False, time.monotonic() + WARTEN
+    app.befehle.put(("verbunden", [aktive, stand, teilen.anzahl()]))
+
+
+def verbunden_bleiben(app):
+    """Läuft nebenher, solange die App offen ist."""
+    while True:
+        beim_server_melden(app)
+        if app.anstoß.wait(MELDEN):  # jemand hat das Teilen umgestellt
+            app.anstoß.clear()
+
+
+def main():
+    sperre = win32event.CreateMutex(None, False, "TFD Assistant")  # gilt, solange dieser Prozess lebt
+    if win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS:  # zwei würden sich die Dateien überschreiben
+        if not nach_vorn():
+            win32api.MessageBox(0, "Der TFD Assistant läuft schon.\nTFD Assistant is already running.", "TFD Assistant",
+                                win32con.MB_ICONINFORMATION)
+        return
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # sonst stimmt der Ausschnitt bei Skalierung nicht
+    logging.info("Start, Version %s", VERSION)
+    if not wissen._brauchbar():  # sonst geht das Fenster mit den alten Daten sofort auf
+        try:
+            erster_start()
+        except Exception as fehler:
+            win32api.MessageBox(0, f"{OHNE_DATEN}({fehler})", "TFD Assistant", win32con.MB_ICONWARNING)
+            return
+        gc.collect()  # das Ladefenster, bevor es andere Threads gibt (siehe arbeiten)
+    app = App()
+    threading.Thread(target=daten_pflegen, args=(app,), daemon=True).start()
+    if update.ADRESSE:
+        threading.Thread(target=aktuell_halten, args=(app,), daemon=True).start()
+    if teilen.möglich():
+        threading.Thread(target=verbunden_bleiben, args=(app,), daemon=True).start()
+    hotkeys_starten(app.tasten, app.meldungen)
+    arbeiter = threading.Thread(target=app.arbeiten, daemon=True)
+    arbeiter.start()
+    try:
+        webview.start()  # bis das Fenster zu ist
+    finally:
+        app.ende.set()
+        arbeiter.join(45 if app.ausstehend else 10)
+        if arbeiter.is_alive() and app.aufnahme:
+            app.aufnahme.prozess.kill()
+        if arbeiter.is_alive() and app.ocr:  # hängt: Prozess trotzdem beenden, sonst bleiben die Tasten belegt
+            app.ocr.prozess.kill()
+    if app.absturz and not app.installer:
+        app.installer, app.neustart = update.nachholen(VERSION), True
+    if app.installer and not win32api.GetSystemMetrics(0x2000):  # SM_SHUTTINGDOWN: Windows bräche es mittendrin ab
+        update.einspielen(app.installer, app.neustart)
+
+
+def protokollieren():
+    """Schreibt mit, was schiefgeht, auch in den Threads nebenher."""
+    DATEN.mkdir(exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=[
+        logging.handlers.RotatingFileHandler(PROTOKOLL, maxBytes=300_000, backupCount=1, encoding="utf-8")])
+    logging.captureWarnings(True)
+    logging.getLogger("phonemizer").setLevel(logging.ERROR)  # warnt sonst bei jedem gesprochenen Satz
+    threading.excepthook = lambda a: logging.error("Fehler nebenher", exc_info=(a.exc_type, a.exc_value, a.exc_traceback))
+
+
+def prüfen():
+    """Für bauen.py: Was in der fertigen App fehlt, fiele sonst erst bei den Leuten auf."""
+    import webview.platforms.winforms  # noqa: F401, lädt .NET und WebView2
+    from kokoro_onnx import Kokoro  # noqa: F401
+    from kokoro_onnx.tokenizer import Tokenizer
+    from piper_tts import PiperVoice  # noqa: F401
+    from piper_tts.phonemize_espeak import EspeakPhonemizer
+    dateien = [ORDNER / name for name in ("fenster.html", "builds.json", "symbol.ico", "ocr.ps1")]
+    if not (Tokenizer().phonemize("Test", "en-us") and EspeakPhonemizer().phonemize("de", "Test") and liste_laden()
+            and all(d.stat().st_size for d in dateien) and tkinter.Tcl().eval("info patchlevel")):
+        raise RuntimeError("Stimmen, Kartenliste oder Fensterteile sind unvollständig")
+    if teilen.möglich():
+        teilen.vertrauen()  # ein unlesbares Zertifikat fiele sonst niemandem auf
+    leser = Texterkennung()
+    leser.lesen(Image.new("RGB", (200, 60), "white"))
+    leser.schließen()
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--prüfen":
+        try:
+            prüfen()
+        except Exception:
+            Path(sys.argv[2]).write_text(traceback.format_exc(), encoding="utf-8")
+            sys.exit(1)
+        sys.exit()
+    protokollieren()
+    try:
+        main()
+    except Exception as fehler:
+        logging.exception("Start fehlgeschlagen")
+        absturz_melden(fehler)
+        if installer := update.nachholen(VERSION):
+            update.einspielen(installer, neustart=True)
+        sys.exit(1)

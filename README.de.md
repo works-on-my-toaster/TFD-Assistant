@@ -1,0 +1,253 @@
+<div align="center">
+
+<img src="vorschau/symbol.png" width="96" alt="">
+
+# TFD Assistant
+
+Sagt dir in The First Descendant, welche Karte am besten passt.
+
+[<img src="vorschau/download.svg" alt="Download">](https://github.com/works-on-my-toaster/TFD-Assistant/releases/latest)
+
+Windows 10, 11 | [English](README.md)
+
+</div>
+
+> [!WARNING]
+> **Noch nicht von Nexon freigegeben.** Der Support von Nexon hat die App bisher weder freigegeben noch bestätigt. Niemand kann
+> garantieren, dass sie gegen keine Regel verstößt. Im schlimmsten Fall wird dein Konto gebannt. Bis zu einer Freigabe nutzt du
+> sie auf eigenes Risiko, am besten nur ab und zu und nicht dauerhaft. Mehr dazu steht unter [Risiko](#risiko).
+
+Kostenlose App für The First Descendant auf Windows 10 und 11. Sie liest in Trials die angebotenen Karten (Variable Codes) mit
+der Texterkennung von Windows und zeigt, welche am besten passt. Sie läuft auf deinem PC, ohne Konto und ohne laufende Kosten.
+Das ist ein Projekt von Spielern und gehört nicht zu Nexon.
+
+- **Kartentipps im Spiel:** als Rahmen und Schild über den Karten oder per Stimme, auf Deutsch und Englisch.
+- **Lernt mit:** Deine guten und schlechten Läufe verändern, wie die App Karten bewertet.
+- **Arsenal und Top-Builds:** alle Waffen mit Nexons Werten und über 100 Builds von Spielern, jeweils mit Quelle.
+- **Schaden messen:** liest den Gesamtschaden aus deiner Aufnahme und zeigt den Verlauf (braucht ffmpeg und eine AMD-Grafikkarte).
+- **Läufe teilen, wenn du willst:** hilft bei Statistiken und besseren Tipps. Ausgeschaltet, bis du es selbst einschaltest.
+- **Nutzer online:** zeigt, wie viele die App gerade offen haben.
+- **Updates von selbst:** Neue Versionen kommen nebenher und installieren sich, wenn du die App schließt.
+
+![Seite „Live“: Die App rät zur mittleren von drei Karten](vorschau/live.png)
+
+| Top-Builds | Schaden |
+|---|---|
+| ![Seite „Top-Builds“: ein Build mit Waffen, Modulen und Quelle](vorschau/top-builds.png) | ![Seite „Schaden“: Gesamtschaden, Karten im Lauf und Verlauf](vorschau/schaden.png) |
+
+Die Bilder zeigen Beispieldaten. Figuren, Waffen und Symbole gehören Nexon.
+
+## Installieren
+
+1. Lade unter [Releases](https://github.com/works-on-my-toaster/TFD-Assistant/releases/latest) die neueste `TFD-Assistant-….exe` herunter und öffne sie.
+2. Die App ist nicht mit einem gekauften Zertifikat unterschrieben. Darum kann Windows melden: „Der Computer wurde durch Windows
+   geschützt“. Weiter geht es mit „Weitere Informationen“ und „Trotzdem ausführen“. Lade die Datei nur von hier.
+3. Beim ersten Start braucht die App Internet, um Nexons Spieldaten zu laden.
+
+Du brauchst dafür kein Python und keine Administratorrechte. Zum Entfernen öffnest du in Windows „Einstellungen“, „Apps“ und dort
+TFD Assistant. Deine Läufe, Videos und Einstellungen bleiben, wenn du nicht ausdrücklich etwas anderes wählst.
+
+### Updates
+
+Die App sieht beim Start und danach alle vier Stunden nach, ob es eine neue Version gibt. Sie lädt sie nebenher, während des Spiels
+langsam, damit deine Leitung frei bleibt, und installiert sie, wenn du die App schließt. Unter „Einstellungen“ siehst du den Stand
+und kannst auch sofort neu starten. Jede Version ist unterschrieben, eine veränderte installiert die App nicht. Über dich schickt
+sie dabei nichts mit.
+
+Der Server der App sieht wie bei jeder Internetverbindung deine IP-Adresse. Er nutzt sie nur kurz, um Missbrauch zu begrenzen,
+und schreibt sie nicht auf.
+
+## Benutzen
+
+1. Spiel im randlosen Fenstermodus starten.
+2. `TFD Assistant` im Startmenü öffnen.
+3. Auf der Seite „Build“ Descendant, Hauptwaffe und Spielweise wählen, dann ins Spiel wechseln. Unter „Was dir wichtig
+   ist“ kannst du markieren, was dir wichtig oder egal ist (etwa Skill 3, Krit, Magazin). Das merkt sich die App je Descendant und Spielweise.
+4. Nach dem Lauf „Lauf war gut“ oder „Lauf war schlecht“ drücken. Das startet einen neuen Lauf. Vergessen?
+   Liegt die letzte gewählte Karte über eine Stunde zurück, beginnt die nächste Auswahl von selbst einen neuen.
+   Verklickt? „Rückgängig“ holt den Lauf zurück, bis du die nächste Karte wählst. Eine falsch gemerkte Karte entfernst du mit
+   zwei Klicks unter „Dieser Lauf“.
+
+Solange im Spiel keine Kartenauswahl offen ist, zeigt „Live“ deine Erfolgsquote, deinen besten Schaden, die Karten aus deinen
+guten Läufen, dein Loadout und eine Build-Idee für deinen Descendant. Auf der Seite „Hilfe“ steht in der App selbst, wie du
+anfängst, was die Farben bedeuten und was du tun kannst, wenn kein Tipp kommt.
+
+`Strg+K` oder „Suchen“ oben links durchsucht alles: Seiten, Descendants, Waffen, Module, Builds, Hilfe und Einstellungen. Die
+Eingabetaste öffnet den ersten Treffer, mit den Pfeiltasten gehst du durch die Liste.
+
+Oben auf „Live“ wählst du Trials oder Onslaught. In Onslaught hat jede Karte einen eigenen
+Knopf zum Austauschen: Solange einer frei ist, zeigt die App, welche Karte du behältst und welche du austauschst. Wie
+lange sie das rät, stellst du unter „Neu würfeln“ ein. 48 Karten kennt sie mit Namen
+(geschätzte Punkte), die übrigen bewertet sie nach ihrem Text. Jeder Modus hat seinen eigenen Lauf.
+
+Sicher geprüft ist die Erkennung nur mit englischem Spiel. „Sprache“ ändert nur die App. F7 bis F10 gelten nur, wenn das
+Spiel oder die App vorn ist.
+
+| Taste | Wirkung |
+|---|---|
+| **F7** | Aufnahme starten und beenden |
+| **F8** | Jetzt bewerten |
+| **F9** | Spielweise wechseln (Waffe/Skill) |
+| **F10** | Andere Karte genommen: drücken, bis die richtige angezeigt wird |
+
+Tipps kommen als Overlay oder per Stimme. Eine Stimme lädt die App, sobald du sie zum ersten Mal auswählst (Thorsten und LJSpeech
+je 114 MB, die übrigen englischen zusammen 354 MB), danach geht sie ohne Internet. Sprache (Deutsch/Englisch), Stimme (Englisch
+neun, Deutsch eine), Tempo und Lautstärke stellst du auf der Seite „Einstellungen“ ein. Nach jeder Änderung an der Stimme und mit „Stimme testen“ hörst du eine Probe.
+Dort wählst du auch eines von acht Farbthemen: Nachtblau, Schwarz, Ozean, Wald, Violett, Rubin, Hell oder Clean. „Overlay testen“ zeigt ein Beispiel, auch ohne Spiel.
+„Größe“ macht alles in der App kleiner oder größer. Das Fenster geht dort wieder auf, wo es zuletzt war.
+
+Die Bilder kommen von Nexon. Nach dem ersten Start lädt die App sie nebenher auf den PC (etwa 1.300 Stück, rund 40 MB Download,
+verkleinert auf etwa 12 MB), danach sind sie sofort da. Fehlt eines, steht dort der Anfangsbuchstabe.
+
+### Läufe
+
+Die Seite „Läufe“ zeigt deine letzten 100 Läufe und wie viele davon gut waren, insgesamt und je Descendant. Ein Klick auf einen
+Descendant zeigt nur seine Läufe. „Was die App gelernt hat“ nennt die Karten, die wegen deiner Läufe mehr oder weniger Punkte
+bekommen. Klick einen Lauf an, um seine Karten zu sehen, das Urteil zu ändern oder ihn zu löschen.
+
+### Läufe teilen
+
+Unter „Einstellungen“ kannst du „Läufe teilen“ einschalten. Dann schickt die App deine Läufe und Schadenswerte verschlüsselt an ihren
+Server. Er speichert sie und wertet sie automatisch aus, damit daraus später Statistiken und bessere Tipps werden. Das ist freiwillig
+und aus, bis du es einschaltest. Ausschalten kannst du es dort jederzeit.
+
+- **Mit dabei:** Datum, Descendant, Waffenart, Spielweise, Spielmodus, Karten, Loadout, Ergebnis, Dauer und Schaden, dazu die
+  Version der App und eine zufällige Nummer. Mit ihr findet der Server deine Läufe wieder, wenn du sie löschen willst.
+- **Nicht dabei:** dein Name, dein Konto, Uhrzeiten, Bilder und Videos.
+- **Löschen:** Solange das Teilen an ist, gilt es auch auf dem Server, wenn du einen Lauf in der App löschst oder änderst. „Geteilte Läufe löschen“ entfernt dort
+  alles auf einmal und schaltet das Teilen aus. Auf deinem PC bleiben die Läufe. Willst du die App entfernen, lösch deine geteilten
+  Läufe vorher, denn danach kennt niemand mehr die Nummer dazu.
+
+### Nutzer online
+
+Links unten und unter „Einstellungen“ steht, wie viele die App gerade offen haben. Dafür meldet sich jede App einmal in der Minute
+verschlüsselt beim Server, mit einer Zufallszahl, die bei jedem Start neu ist. Der Server schreibt sie nicht auf, vergisst sie nach
+wenigen Minuten und verrät nur die Gesamtzahl.
+
+### Descendants
+
+Jeder Descendant hat eine eigene Seite mit Rang, Werten auf Stufe 40, Fertigkeiten, Builds, eigenen Modulen, Videos und deinen
+Läufen mit ihm. Du öffnest sie über die Suche, die Rangliste auf „Top-Builds“ oder „Details“ auf der Seite „Build“.
+
+### Deine Daten
+
+- Alles, was dir gehört, liegt in `%LOCALAPPDATA%\TFD Assistant` (so in die Adresszeile des Explorers eingeben). Updates ändern daran nichts.
+- Einmal am Tag legt die App eine Sicherung deiner Einstellungen, Läufe und Schadenswerte in `sicherungen/` ab. Die letzten 14
+  bleiben. Videos sind nicht dabei.
+- Unter „Einstellungen“ holst du eine Sicherung zurück. Den Stand davor sichert die App vorher.
+- „Läufe zurücksetzen“ löscht alle Läufe. Auch davor legt die App eine Sicherung an.
+- Geht etwas nicht, kopiert „Problembericht“ Version, Einstellungen und die letzten Fehler in die Zwischenablage. Dein
+  Windows-Name steht nicht darin. Alle Fehler stehen in `protokoll.txt`.
+
+### Arsenal
+
+Die Seite „Arsenal“ zeigt alle Waffen mit Nexons Werten auf Stufe 100, ohne Module. Du kannst suchen, filtern, sortieren
+und bis zu drei Waffen vergleichen. Ein Klick auf eine Waffe zeigt Werte, Fähigkeit, Builds, Einstufungen, Änderungen und
+Videos. Die Werte lädt die App höchstens einmal täglich neu. `Esc` oder `Alt+Links` geht zurück, `/` oder `Strg+F` springt in die Suche der Seite.
+
+### Loadout
+
+Auf der Seite „Build“ stellst du unter „Loadout“ je Descendant Module und drei Waffen samt Modulen zusammen. „Als Loadout
+übernehmen“ bei einem Top-Build füllt es für dich und ersetzt das bisherige. Die App speichert es in deinen Einstellungen, ändert aber nichts im Spiel.
+
+### Top-Builds
+
+Die Seite „Top-Builds“ zeigt, was Spieler im Internet veröffentlicht haben: Builds, Einstufungen von Descendants und Waffen,
+Patch-Änderungen, Wissenswertes und Videos, jeweils mit Datum und Quelle. Ältere und durch Patches überholte Builds sind
+markiert. Nichts davon ist selbst getestet. Die Sammlung steht in `builds.json` (Stand 25.12.2026, Patch 1.4.12) und
+aktualisiert sich nicht von selbst.
+
+### Schaden messen
+
+Drück im Spiel F7, spiel deinen Lauf, lass den Ergebnisbildschirm ein paar Sekunden offen und drück noch einmal F7. Die
+App liest den Gesamtschaden aus dem Video. Die Seite „Schaden“ zeigt jeden Lauf, ab drei Aufnahmen deinen Verlauf und den
+Durchschnitt je Descendant, Waffe und Spielweise. Kann die App die Zahl nicht sicher lesen, steht dort „Nicht erkannt“. Dann sieh mit „Video ansehen“ nach und trag sie
+selbst ein. Auch falsch gelesene Zahlen kannst du ändern. „Löschen“ entfernt nur den Eintrag, nicht das Video.
+
+- Lass die App offen, bis der Schaden angezeigt wird, sonst bleibt er oft „Nicht erkannt“.
+- Braucht ffmpeg ab Version 8.1 (`winget install Gyan.FFmpeg`) und eine AMD-Grafikkarte.
+- Aufgenommen wird nur das Spielfenster, ohne Ton, höchstens 2 Stunden. Der Chat im Spiel ist mit im Bild.
+- Die Videos liegen in `aufnahmen/` (höchstens etwa 45 MB pro Minute). Die App löscht sie nicht. Die Zahlen stehen in `schaden.jsonl`.
+
+### Was das Overlay zeigt
+
+- **Grün:** Nimm diese Karte.
+- **Gelb um den Reroll-Knopf:** Neu würfeln. Die beste Ersatzkarte steht im Fenster. Solange mehrere Würfe übrig sind,
+  rät die App auch bei einer halbwegs guten Karte dazu. Wie oft, stellst du unter „Neu würfeln“ ein.
+- **Gelb um eine Karte:** Keine gute Karte und keine Würfe übrig. Diese ist am wenigsten schlecht.
+- **Rot:** Nicht nehmen. Der Nachteil steht auf dem Schild. Weniger Magazin zählt nicht bei Descendants, denen die Munition kaum ausgeht (Raven, Gley, Serena, Ajax, Monet).
+
+Die übrigen Würfe liest die App an den grünen Punkten ab.
+
+### So entstehen die Punkte
+
+- Karten, die einen Wert festsetzen („fixed at 100%“), bekommen immer 0 Punkte.
+- Karten für Fertigkeiten eines fremden Elements oder Typs zählen nicht für deinen Descendant, Karten für eine andere
+  Munition oder Waffenart nicht für deine Hauptwaffe. Ausnahme: Karten wie „Fire Master“, die jede Fertigkeit stärken.
+- Was du als wichtig markierst, bringt je Treffer 2 Punkte (höchstens 4), Nachteile daran kosten mehr. Was egal ist,
+  zählt weder als Vorteil noch als Nachteil.
+- Senkt eine Karte einen Wert, zählt das nicht als Pluspunkt. Bauen schon gewählte Karten auf diesem Wert auf, verliert
+  sie deutlich Punkte.
+- Als genommen zählt die Karte, auf der die Maus zuletzt stand, sonst die empfohlene. Karten mit gleichen Merkmalen
+  (etwa Schwachpunkt) bekommen danach Pluspunkte.
+- Nach einem guten oder schlechten Lauf zählen seine Karten bei demselben Descendant und derselben Spielweise mehr oder weniger,
+  sobald es dort gute und schlechte Läufe zum Vergleich gibt.
+  Einzelne Läufe löschst du auf der Seite „Läufe“, alle unter „Einstellungen“.
+- Die Punkte stehen in `karten.json` (transzendente Karten) und `karten_module.json` (übrige Karten, geschätzt aus
+  Nexons Daten zu gleichnamigen Modulen). Wer die App aus dem Quelltext startet, kann sie frei ändern.
+
+Bei F8 speichert die App das Bild als `letztes_bild.png`, um die Erkennung nachzubessern. Was über dem Spiel liegt, etwa eine Benachrichtigung, ist mit im Bild. Es bleibt auf dem PC und wird
+jedes Mal überschrieben.
+
+## Aus dem Quelltext
+
+- Starten: Python 3.12, `pip install -r requirements.txt`, dann `start.bat`. Die Daten liegen dann im selben Ordner. Updates, „Läufe teilen“ und
+  „Nutzer online“ gibt es so nicht, denn aus dem Quelltext gestartet kennt die App keinen Server.
+- Bauen: `pip install pyinstaller`, [NSIS 3](https://nsis.sourceforge.io) installieren, dann `python bauen.py`. Der Installer
+  liegt danach in `fertig/`. Wer eigene Updates verteilen will, trägt seinen öffentlichen Schlüssel in `update.py` ein und nennt die Adresse
+  in der Umgebungsvariable `UPDATE_ADRESSE`. „Läufe teilen“ und „Nutzer online“ brauchen dazu das Zertifikat eines passenden Servers in `UPDATE_ZERTIFIKAT`.
+- Testen: `python -m unittest`
+
+## Variante mit Claude (`python assistent.py`, kostenpflichtig)
+
+Schaut beim Spielen zu und gibt Tipps per Sprache, nur auf Deutsch: Karten (Variable Codes) in Trials, Module,
+Boss-Mechaniken. Sie liest nur den Bildschirm und drückt nie eine Taste im Spiel.
+
+### Einrichten
+
+1. `pip install -r requirements.txt`
+2. `ant auth login` (oder `ANTHROPIC_API_KEY` setzen).
+   ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+
+### Benutzen
+
+1. Spiel im randlosen Fenstermodus starten.
+2. `python assistent.py` starten, mit Overlay: `python assistent.py --overlay`
+
+**F8** Tipp sofort, **F9** Pause, **Strg+C** im Fenster beendet.
+
+Fotografiert wird nur, solange das Spiel im Vordergrund ist. Die Bilder gehen an die Claude-API (auch der Chat im Bild)
+und werden hier nicht gespeichert. `verlauf.jsonl` merkt sich Tipps und Notizen. Zum Zurücksetzen löschen.
+
+Beim Start werden höchstens einmal täglich Nexons offizielle Spieldaten geladen. Nach einem Patch oder nach 7 Tagen
+schreibt Claude per Websuche `wissen/leitfaden.md` neu.
+
+### Kosten
+
+Jede Anfrage kostet Geld. Modell, Abstände und die Obergrenze pro Stunde stehen oben in `assistent.py`.
+
+## Risiko
+
+Der Support von Nexon hat die App bisher weder freigegeben noch bestätigt. Nexon bestraft „unauthorized programs“ mit permanentem
+Bann und erklärt öffentlich nicht genau, was dazu zählt. Dieses Programm greift nicht auf das Spiel zu, aber eine Garantie gibt es
+nicht. Bis zu einer Freigabe nutzt du es auf eigenes Risiko. Nutze es so lange am besten nur ab und zu und nicht dauerhaft.
+
+In der kostenlosen Variante ist das Overlay an, bis du „Stimme“ oder „Nur App“ wählst, in der Claude-Variante ist es aus.
+Am wenigsten macht die App mit „Nur App“ (nichts liegt über dem Spiel, lies die Tipps etwa auf einem zweiten Bildschirm)
+und „Nur mit F8“ (Bildschirmfotos zur Kartenerkennung nur auf Tastendruck). Beides steht unter „Einstellungen“. Die App
+versteckt sich nicht, und ein Schutz vor einem Bann ist das nicht.
+
+## Lizenz
+
+[GPL-3.0](LICENSE). Mitgeliefert werden unter anderem Piper und eSpeak NG (GPL-3.0), Kokoro-ONNX, pywebview und ONNX Runtime. Ihre
+Lizenztexte liegen in der installierten App unter `_internal\lizenzen`. Spieldaten und Bilder gehören Nexon, die App lädt sie direkt von dort.

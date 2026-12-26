@@ -1,0 +1,22 @@
+# Was die App beim Spielen anlegt, gehört nur dem Spieler
+einstellungen*.json
+läufe.jsonl
+laeufe.jsonl
+schaden.jsonl
+verlauf.jsonl
+protokoll.txt*
+letztes_bild.png
+sicherungen/
+aufnahmen/
+bilder/
+stimmen/
+wissen/
+update/
+
+# Gebautes
+fertig/
+adresse.py
+__pycache__/
+*.zip
+*.exe
+*.lnk

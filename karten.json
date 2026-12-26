@@ -1,0 +1,58 @@
+{
+  "hinweis": "Punkte 0 bis 10 als [waffe, skill]. Namen gelten für die ganze Karte, sonst zählen die Wörter im Text (zusammen höchstens 7). Frei änderbar.",
+  "namen": {
+    "Infinite Magazine": [10, 1], "Barrage Stacking": [10, 1], "Skill Enhancement: Weak Point Analysis": [9, 2],
+    "True Aim Full Auto": [9, 1], "Sympathetic Detonation": [9, 5], "Skill Enhancement: Multi-Hit": [8, 2],
+    "Vital Shot": [7, 1], "Wilderness Marksman": [7, 1], "Powder Keg": [7, 1], "Compressed Magazine": [8, 1],
+    "Skill Enhancement: Auto Load": [7, 2], "Skill Enhancement: Decisive Strike": [7, 2], "First Shot Explosion": [6, 1],
+    "Steel Barrage": [6, 1], "Snare Shot": [6, 2], "Cross Enhancement": [5, 1], "Weapon Circulation": [5, 1],
+    "Life Absorption": [6, 3], "Unified Offense and Defense": [6, 5], "Wind Dominator": [4, 4],
+    "Limit Break: Acceleration": [2, 10], "Skill Enhancement: Acceleration": [2, 9], "Hypernova": [1, 9],
+    "MP Explosion": [1, 9], "Overcharge": [1, 9], "HP Advantage": [1, 9], "Limit Break: Zone": [1, 8],
+    "Mental Focus": [1, 8], "Overcharge Shield": [1, 7], "HP Exploit": [1, 6], "Dimension Crusher": [1, 7],
+    "Rock Smash": [1, 6], "Neutralizing Strike": [1, 7], "Skill Enhancement: Domino Chain": [1, 7],
+    "Skill Enhancement: Guided Bomb": [1, 7], "Arche Weapon Enhancement": [2, 6], "Mental Barrier": [2, 6],
+    "Skill Enhancement: Defense Conversion": [3, 5], "Emergency Block": [4, 4], "Pressing Blade": [1, 4],
+    "Shockwave": [2, 2], "Barrier Deployment": [2, 2], "Death Stroke": [2, 2], "Heavy Swordsmanship": [1, 1],
+    "Iron Willpower": [2, 2], "Manus Magna": [1, 1], "Lethal Stance": [1, 1], "Hunt Initiation": [1, 1]
+  },
+  "hinweis_onslaught": "Karten aus Onslaught (Arche Parameter), Punkte wie bei namen, geschätzt nach Nexons Patchnotes und einem Guide. Gilt, wenn im Fenster Onslaught gewählt ist.",
+  "onslaught": {
+    "Enhanced Firearm": [6, 0], "Enhanced Melee Weapon": [1, 1], "Enhanced Skill": [0, 7], "Enhanced Skill Critical Hit": [0, 6], "Enhanced Multi-Hit": [5, 0],
+    "Enhanced HP": [4, 4], "Conditional Defense": [3, 3], "Last Stand": [4, 4], "Enhanced DEF": [4, 4], "Enhanced Shield": [3, 3],
+    "Attribute Amplification: Firearms": [6, 0], "Attribute Amplification: Melee Weapons": [1, 1],
+    "Attribute Amplification: Skills": [0, 6], "Surging HP": [3, 3], "Surging Shield": [3, 3], "Surging MP": [1, 5],
+    "Distorted Healing: HP": [1, 1], "Distorted Healing: MP": [1, 2],
+    "Fragment Collector": [4, 4], "Efficient Maintenance": [2, 2], "Tenacious HP": [1, 1],
+    "Evasion Specialist: Firearm": [6, 0], "Evasion Specialist: Melee Weapon": [1, 1], "Evasion Specialist: Skill": [0, 6],
+    "Hook Specialist: Firearm": [6, 0], "Hook Specialist: Melee Weapon": [1, 1], "Hook Specialist: Skill": [0, 6],
+    "Hunting Specialist: MP": [1, 6], "Hunting Specialist: Survivability": [5, 5], "Hunting Specialist: Mobility": [2, 2],
+    "Hunting Specialist: Slayer": [9, 9], "Colossus Hunter": [9, 8], "Rampage": [8, 8], "Tactical Synergy": [0, 0],
+    "Heyday": [9, 9], "Life Plunder": [7, 7], "Offense Master": [9, 9], "Defense Master": [7, 7],
+    "Risk Dividend: Firearms": [7, 0], "Risk Dividend: Melee Weapons": [1, 1],
+    "Tactical Advantage: Firearm": [6, 0], "Tactical Advantage: Skill": [0, 6], "Tactical Advantage: Melee Weapon": [1, 1],
+    "Aggressive Investment: Firearms": [8, 0], "Aggressive Investment: Skills": [0, 8],
+    "Aggressive Investment: Melee Weapon": [1, 1], "Lethal Regeneration": [9, 9], "Sword Energy Emission": [9, 7]
+  },
+  "hinweis_waffe": "Diese Karten brauchen eine bestimmte Waffe: mit ihr +2 Punkte, sonst gilt der Wert 'sonst'.",
+  "nur_mit_waffe": {
+    "Vital Shot": {"waffen": ["Scharfschützengewehr"], "sonst": 1},
+    "Wilderness Marksman": {"waffen": ["Pistole", "Revolver"], "sonst": 4}
+  },
+  "hinweis_würfeln": "Hat die beste Karte höchstens so viele Punkte, rät die App zum Neuwürfeln: [beim letzten Wurf, davor].",
+  "hinweis_austauschen": "Onslaught: Bis zu dieser Punktzahl der besten Karte werden die anderen noch ausgetauscht.",
+  "austauschen_bis": {"Selten": 5, "Normal": 8, "Oft": 10},
+  "neu_würfeln_bis": {"Selten": [3, 3], "Normal": [4, 5], "Oft": [5, 7]},
+  "wörter": {
+    "Schusswaffen": [4, 0], "Firearm": [4, 0], "Mehrfachtreffer": [3, 0], "Multi-Hit": [3, 0],
+    "Schwachpunkt": [2, 0], "Weak Point": [2, 0], "Magazin": [2, 0], "Munition": [2, 0],
+    "Rounds": [2, 0], "Feuerrate": [2, 0], "Fire Rate": [2, 0], "Nachlade": [1, 0], "Reload": [1, 0],
+    "Fertigkeit": [0, 4], "Skill": [0, 4], "Abklingzeit": [0, 3], "Cooldown": [0, 3],
+    "MP": [0, 1], "Wirkungsbereich": [0, 2], "Effect Range": [0, 2],
+    "Krit": [1, 1], "Crit": [1, 1], "LP": [1, 1], "HP": [1, 1], "VER": [1, 1], "DEF": [1, 1],
+    "Schild": [1, 1], "Shield": [1, 1], "Bewegungstempo": [1, 1], "Movement Speed": [1, 1],
+    "Nahkampf": [0.5, 0.5], "Melee": [0.5, 0.5],
+    "Outgoing DMG": [4, 4], "Outgoing Damage": [4, 4], "ausgeteilten SDN": [4, 4],
+    "Transzendent": [3, 3], "Transcendent": [3, 3]
+  }
+}
