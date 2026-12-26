@@ -449,6 +449,35 @@ class Ablauf(MitDateien):
         self.assertEqual(gespeichert["Raven"]["waffen"][1:], [None, None])
         self.assertEqual(len(gespeichert["Raven"]["waffen"][0]["module"]), einfach.WAFFENMODULE)
 
+    def test_gespeicherte_builds(self):
+        app = self.app()
+        modul, zweites = [m["name"] for m in wissen.modulliste()[:2]]
+        gespeichert = lambda: json.loads(self.wahl.read_text(encoding="utf-8")).get("presets", [])
+        app.befehl("preset_speichern", ["Ohne Descendant"])
+        self.assertNotIn("presets", app.wahl)
+        app.wahl |= {"held": "Raven", "build": "Skill", "waffe": "Pistole"}
+        app.befehl("loadout", ["Raven", {"module": [modul], "waffen": [None, None, None]}])
+        app.befehl("preset_speichern", ["  Bossjagd \n Raven "])
+        app.befehl("preset_speichern", ["   "])
+        self.assertEqual(gespeichert(), [{"name": "Bossjagd Raven", "held": "Raven", "build": "Skill", "waffe": "Pistole", "module": [modul], "waffen": [None, None, None]}])
+        app.befehl("loadout", ["Raven", {"module": [zweites], "waffen": [None, None, None]}])
+        self.assertEqual(gespeichert()[0]["module"], [modul], "das Loadout zu ändern ändert keinen gespeicherten Build")
+        app.befehl("preset_speichern", ["Zweiter"])
+        app.wahl |= {"held": "Gley", "build": "Waffe", "waffe": None}
+        app.befehl("preset_laden", ["Bossjagd Raven"])
+        self.assertEqual([app.wahl[f] for f in ("held", "build", "waffe")], ["Raven", "Skill", "Pistole"])
+        self.assertEqual(app.loadout("Raven"), {"module": [modul], "waffen": [None, None, None]})
+        app.befehl("preset_speichern", ["ZWEITER"])  # gleicher Name überschreibt
+        self.assertEqual([(p["name"], p["module"]) for p in gespeichert()], [("Bossjagd Raven", [modul]), ("ZWEITER", [modul])])
+        app.befehl("preset_umbenennen", ["ZWEITER", "bossjagd raven"])  # schon vergeben
+        app.befehl("preset_umbenennen", ["ZWEITER", " "])
+        app.befehl("preset_umbenennen", ["ZWEITER", "Zweiter"])
+        app.befehl("preset_umbenennen", ["Gibt es nicht", "Neu"])
+        self.assertEqual([p["name"] for p in gespeichert()], ["Bossjagd Raven", "Zweiter"])
+        app.befehl("preset_löschen", ["Bossjagd Raven"])
+        app.befehl("preset_laden", ["Bossjagd Raven"])
+        self.assertEqual([p["name"] for p in self.app().wahl["presets"]], ["Zweiter"])
+
     def test_gelernt_nur_aus_läufen_mit_dieser_auswahl(self):
         def läufe(gut, schlecht, **dazu):
             return [ZEILE | {"gut": urteil, "karten": [karte]} | dazu for urteil, karte in ((True, gut), (False, schlecht)) * 2]

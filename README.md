@@ -149,6 +149,9 @@ the values once a day at most. `Esc` or `Alt+Left` goes back, `/` or `Ctrl+F` ju
 On the "Build" page, "Loadout" lets you put together modules and three weapons with their modules for each Descendant.
 "Use as loadout" on a top build fills it in and replaces the current one. The app saves it in your settings but changes nothing in the game.
 
+Under "Saved", you can keep as many builds as you like, each with its own name. A build remembers the Descendant, playstyle,
+weapon type and loadout. "Load" brings it all back, and saving under the same name overwrites a build.
+
 ### Top builds
 
 The "Top builds" page shows what players published online: builds, Descendant and weapon ratings, patch changes, tips and

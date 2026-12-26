@@ -489,8 +489,13 @@ li:has(.merken[aria-pressed=true]) .stufenmarke { color: var(--schrift); }
 #waffenvergleich thead .bild { width: 100%; height: 76px; margin-bottom: 8px; }
 #waffenvergleich thead .link { font: 600 16px/1.25 var(--anzeige); overflow-wrap: anywhere; }
 /* Loadout */
-#berater, #loadoutfeld { display: flex; flex-direction: column; gap: 28px; }
-#build .seitenkopf .schalter { width: 260px; }
+#berater, #loadoutfeld, #presetfeld { display: flex; flex-direction: column; gap: 28px; }
+#build .seitenkopf .schalter { width: 400px; max-width: 100%; }
+.zeile { display: flex; flex-wrap: wrap; gap: 8px; }
+.zeile input { flex: 1 1 220px; min-width: 0; }
+#loadoutfeld > button { align-self: start; }
+#build .waffenplatz .bild:not(.waffe) { width: 52px; height: 52px; }
+#build .waffenplatz b { overflow-wrap: anywhere; }
 .waffenplatz { background: var(--feld); border-radius: var(--r-l); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
 .waffenplatz .oben { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .waffenplatz .oben > div:not(.chips) { flex: 1 1 200px; min-width: 120px; }
@@ -668,7 +673,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
   </section>
 
   <section class="seite" id="build" hidden>
-    <div class="seitenkopf"><h1 data-t="build"></h1><div class="schalter" id="was" role="radiogroup"></div></div>
+    <div class="seitenkopf"><h1 data-t="build"></h1><div class="schalter drei" id="was" role="radiogroup"></div></div>
     <div class="nächster"><p id="schritt"></p><button class="primär" data-auswählen data-t="auswählen"></button></div>
     <div id="gewählte" hidden></div>
     <div class="block" id="figurwahl">
@@ -691,6 +696,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
     </div>
     </div>
     <div id="loadoutfeld" hidden></div>
+    <div id="presetfeld" hidden></div>
   </section>
 
   <section class="seite" id="arsenal" hidden>
@@ -1060,7 +1066,7 @@ const prozent = (anteil, stellen = 0) => new Intl.NumberFormat(document.document
 const kurz = (zahl) => new Intl.NumberFormat(document.documentElement.lang, { notation: "compact", maximumSignificantDigits: 3 }).format(zahl);
 const schnitt = (läufe) => läufe.reduce((summe, l) => summe + l.schaden, 0) / läufe.length;
 const sicht = { nach: "held", nur: null, lauf: 0, laufmodus: "", lauffigur: null, wer: "ich", zweck: "",  // was auf "Schaden" und "Top-Builds" ausgewählt ist
-  bereich: "builds", was: "berater", figurwahl: false, waffe: null, figur: null, vergleich: [], stufen: [], nurBuilds: false };
+  bereich: "builds", was: "berater", preset: "", umbenennen: null, figurwahl: false, waffe: null, figur: null, vergleich: [], stufen: [], nurBuilds: false };
 
 /** Schalter nur für die Anzeige, Python erfährt davon nichts. */
 function sichtSchalter(feld, werte, danach = vergleichZeigen) {
@@ -1720,9 +1726,11 @@ function modulFeld(s, liste, klasse, plätze, ändern, wählen) {
 function loadoutZeigen(s) {
   const feld = $("#loadoutfeld");
   if (!top_ || !s.t) return;
-  sichtSchalter($("#was"), [["berater", s.t.berater], ["loadout", s.t.loadout]], loadoutZeigen);
+  sichtSchalter($("#was"), [["berater", s.t.berater], ["loadout", s.t.loadout], ["gespeichert", s.t.gespeichert]], loadoutZeigen);
   $("#berater").hidden = sicht.was !== "berater";
   feld.hidden = sicht.was !== "loadout";
+  gewählteZeigen(s);
+  presetsZeigen(s);
   if (feld.hidden) return;
   if (!s.wahl.held) return feld.replaceChildren(neu("p", "leise", s.t.loadout_wahl));
   const l = loadoutVon(s), anzahl = (n, von) => neu("output", "", `${n}/${von}`);
@@ -1741,7 +1749,90 @@ function loadoutZeigen(s) {
   });
   const module = abschnitt(s.t.module, modulFeld(s, l.module, "Nachfahre", 13, (m) => { l.module = m; loadoutSpeichern(l); }, modulWählen));
   module.querySelector("h2").append(anzahl(l.module.length, 13));
-  ersetzen(feld, neu("p", "leise", s.t.loadout_hilfe.replace("{held}", benennen(s, "held", s.wahl.held))), abschnitt(s.t.seite_arsenal, ...plätze), module);
+  ersetzen(feld, neu("p", "leise", s.t.loadout_hilfe.replace("{held}", benennen(s, "held", s.wahl.held))), abschnitt(s.t.seite_arsenal, ...plätze), module,
+    knopf(s.t.preset_als, () => { sicht.was = "gespeichert"; loadoutZeigen(vorher); $("#presetname").focus(); }, "primär"));
+}
+
+/* Gespeicherte Builds: was auf "Build" eingestellt ist, unter einem eigenen Namen. */
+const inhaltVon = (l) => JSON.stringify([l.module, l.waffen]);
+const presetVon = (s, name) => (s.wahl.presets || []).find((p) => p.name.toLowerCase() === name.trim().replace(/\s+/g, " ").toLowerCase());
+
+function namensfeld(s, wert) {
+  const feld = neu("input");
+  Object.assign(feld, { type: "text", maxLength: 60, value: wert, required: true });
+  feld.setAttribute("aria-label", s.t.preset_name);
+  return feld;
+}
+
+function presetsZeigen(s) {
+  const kasten = $("#presetfeld"), presets = s.wahl.presets || [];
+  kasten.hidden = sicht.was !== "gespeichert";
+  if (kasten.hidden) return;
+  const teile = [];
+  if (!s.wahl.held) teile.push(neu("p", "leise", s.t.loadout_wahl));
+  else {
+    const form = neu("form", "zeile"), k = neu("button", "primär", s.t.preset_neu);
+    const feld = namensfeld(s, $("#presetname")?.value ?? (presetVon(s, sicht.preset)?.held === s.wahl.held ? sicht.preset : ""));  // Getipptes bleibt stehen
+    feld.id = "presetname";
+    feld.placeholder = s.t.preset_beispiel;
+    k.setAttribute("aria-live", "polite");
+    const zurück = () => { delete k.dataset.fragt; k.textContent = s.t.preset_neu; };
+    feld.oninput = zurück;
+    k.onblur = zurück;
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const name = feld.value.trim();
+      if (!name) return;
+      if (presetVon(vorher, name) && !k.dataset.fragt) { k.dataset.fragt = "ja"; k.textContent = s.t.preset_ersetzen; k.focus(); return; }
+      sicht.preset = name;
+      feld.value = "";
+      zurück();
+      senden("preset_speichern", name);
+      einblenden(s.t.preset_da.replace("{name}", () => name));
+    };
+    form.append(feld, k);
+    teile.push(abschnitt(s.t.preset_neu, neu("p", "leise", s.t.preset_hilfe.replace("{held}", benennen(s, "held", s.wahl.held))), form));
+  }
+  teile.push(abschnitt(s.t.preset_liste, ...(presets.length ? presets.map((p) => presetZeile(s, p)) : [neu("p", "leise", s.t.preset_leer)])));
+  ersetzen(kasten, ...teile);
+}
+
+function presetZeile(s, p) {
+  const platz = neu("div", "waffenplatz"), oben = neu("div", "oben"), text = neu("div"), knöpfe = neu("div", "chips");
+  if (sicht.umbenennen === p.name) {
+    const form = neu("form", "zeile"), feld = namensfeld(s, p.name), fertig = () => { sicht.umbenennen = null; presetsZeigen(vorher); };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const name = feld.value.trim(), da = presetVon(vorher, name);
+      if (!name) return;
+      if (da && da.name !== p.name) return einblenden(s.t.preset_vergeben);
+      senden("preset_umbenennen", p.name, name);
+      fertig();
+    };
+    form.onkeydown = (e) => { if (e.key === "Escape") { e.stopPropagation(); fertig(); } };
+    const weg = knopf(s.t.abbrechen, fertig);
+    weg.type = "button";
+    form.append(feld, neu("button", "primär", s.t.speichern), weg);
+    platz.append(form);
+    return platz;
+  }
+  const waffen = p.waffen.filter(Boolean).map((w) => topName(s, w.name));
+  text.append(neu("b", "", p.name), neu("p", "leise", [benennen(s, "held", p.held), s.t[p.build], `${p.module.length}/13 ${s.t.module}`, ...waffen].join(", ")));
+  const laden = () => {
+    senden("preset_laden", p.name);
+    Object.assign(sicht, { was: "loadout", preset: p.name, figurwahl: false });
+    $("#presetname")?.remove();  // danach steht dort der geladene Name
+    loadoutZeigen(vorher);
+    einblenden(s.t.preset_geladen.replace("{name}", () => p.name));
+  };
+  const jetzt = s.wahl.loadouts?.[p.held], geht_verloren = jetzt && (jetzt.module.length || jetzt.waffen.some(Boolean))
+    && !(s.wahl.presets || []).some((x) => x.held === p.held && inhaltVon(x) === inhaltVon(jetzt));
+  knöpfe.append(geht_verloren ? zweimal(neu("button", "primär", s.t.preset_laden), s.t.loadout_ersetzen, laden) : knopf(s.t.preset_laden, laden, "primär"),
+    knopf(s.t.preset_umbenennen, () => { sicht.umbenennen = p.name; presetsZeigen(vorher); const f = $("#presetfeld .waffenplatz input"); f.focus(); f.select(); }),
+    zweimal(neu("button", "", s.t.löschen), s.t.wirklich_löschen, () => senden("preset_löschen", p.name)));
+  oben.append(bild(p.held, s.felder.bilder[p.held]?.[0]), text, knöpfe);
+  platz.append(oben);
+  return platz;
 }
 
 /** Auswahlfenster für Waffen und Module. einträge: {name, text, foto, gewählt(), klick()} */
@@ -2199,7 +2290,7 @@ function zeigen(s) {
   }
   if (anders("t", "felder") || ["held", "waffe", "build"].some((f) => s.wahl[f] !== vorher.wahl[f])) topZeigen(s);
   if (anders("t", "karten", "läufe", "schäden", "update") || ["held", "build", "modus", "loadouts", "version"].some((f) => JSON.stringify(s.wahl[f]) !== JSON.stringify(vorher.wahl[f]))) übersichtZeigen(s);
-  const loadoutAnders = anders("t") || s.wahl.held !== vorher.wahl.held || JSON.stringify(s.wahl.loadouts) !== JSON.stringify(vorher.wahl.loadouts), spracheAnders = anders("t");
+  const loadoutAnders = anders("t") || s.wahl.held !== vorher.wahl.held || ["loadouts", "presets"].some((f) => JSON.stringify(s.wahl[f]) !== JSON.stringify(vorher.wahl[f])), spracheAnders = anders("t");
   const figurAnders = anders("t", "läufe") || s.wahl.held !== vorher.wahl.held;
   vorher = s;
   if (loadoutAnders) loadoutZeigen(s);

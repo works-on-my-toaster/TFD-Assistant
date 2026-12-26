@@ -150,6 +150,9 @@ Videos. Die Werte lädt die App höchstens einmal täglich neu. `Esc` oder `Alt+
 Auf der Seite „Build“ stellst du unter „Loadout“ je Descendant Module und drei Waffen samt Modulen zusammen. „Als Loadout
 übernehmen“ bei einem Top-Build füllt es für dich und ersetzt das bisherige. Die App speichert es in deinen Einstellungen, ändert aber nichts im Spiel.
 
+Unter „Gespeichert“ legst du beliebig viele Builds mit eigenem Namen an. Jeder merkt sich Descendant, Spielweise, Waffenart und
+Loadout. „Laden“ stellt alles wieder so ein, mit demselben Namen überschreibst du einen Build.
+
 ### Top-Builds
 
 Die Seite „Top-Builds“ zeigt, was Spieler im Internet veröffentlicht haben: Builds, Einstufungen von Descendants und Waffen,

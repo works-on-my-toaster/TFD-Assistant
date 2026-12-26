@@ -55,7 +55,7 @@ VIDEOS = DATEN / "aufnahmen"
 SICHERUNGEN = DATEN / "sicherungen"
 STIMMEN = DATEN / "stimmen"
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.2.2"
+VERSION = "2.3"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -132,6 +132,7 @@ FÄHIGKEITEN = {f"Skill {n}": rf"(?:skill|fertigkeit) {n}\b(?! times)" for n in 
     "Passiv": r"passive skill|passive fertigkeit"}
 WUNSCHWERTE = WERTE | FÄHIGKEITEN | {"Nahkampf": r"melee|nahkampf", "Tempo": r"(?:movement speed|bewegungstempo)(?!\s*[-–−])"}
 MODULPLÄTZE, WAFFENMODULE = 13, 10  # zwölf Plätze und der für das Auslöser-Modul
+PRESETNAME = 60  # so lang darf der Name eines gespeicherten Builds sein
 WÜRFELN = ("Selten", "Normal", "Oft")
 GRÖSSEN = ("90", "100", "120", "140")  # Prozent
 GEHT_AB = 4  # Punkte, ab denen eine Karte halbwegs gut ist
@@ -269,6 +270,22 @@ TEXTE = {  # Deutsch, Englisch
     "loadout_ersetzen": ("Vorhandenes Loadout ersetzen?", "Replace existing loadout?"),
     "loadout_fertig": ("Übernommen", "Applied"),
     "loadout_wo": ("Gespeichert für {held}. Du findest es unter „Build“ bei „Loadout“.", "Saved for {held}. Find it on the Build page under \"Loadout\"."),
+    "gespeichert": ("Gespeichert", "Saved"),
+    "preset_name": ("Name für den Build", "Name for this build"),
+    "preset_beispiel": ("Zum Beispiel: Bossjagd", "For example: Boss hunt"),
+    "preset_hilfe": ("Speichert {held} mit Spielweise, Waffenart und Loadout.", "Saves {held} with playstyle, weapon type and loadout."),
+    "preset_neu": ("Build speichern", "Save build"),
+    "preset_als": ("Als Build speichern", "Save as build"),
+    "preset_ersetzen": ("Vorhandenen Build überschreiben?", "Overwrite existing build?"),
+    "preset_liste": ("Gespeicherte Builds", "Saved builds"),
+    "preset_leer": ("Noch keine Builds gespeichert. Stell unter „Loadout“ etwas zusammen und gib ihm hier einen Namen.",
+                    "No builds saved yet. Put something together under \"Loadout\" and name it here."),
+    "preset_laden": ("Laden", "Load"),
+    "preset_geladen": ("„{name}“ geladen.", "\"{name}\" loaded."),
+    "preset_da": ("„{name}“ gespeichert.", "\"{name}\" saved."),
+    "preset_umbenennen": ("Umbenennen", "Rename"),
+    "preset_vergeben": ("Diesen Namen gibt es schon.", "This name is already taken."),
+    "abbrechen": ("Abbrechen", "Cancel"),
     "loadout_rest": ("Nicht übernommen: {namen}", "Not applied: {namen}"),
     "waffe_wählen": ("Waffe wählen", "Choose weapon"),
     "waffe_wechseln": ("Waffe wechseln", "Change weapon"),
@@ -388,10 +405,12 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
+        "Eigene Builds speichern: Auf der Seite „Build“ gibt es jetzt „Gespeichert“. Dort legst du Builds mit Namen an und lädst sie mit einem Klick\n"
         "Wer die App neu startet, zählt bei „Nutzer online“ nicht mehr doppelt\n"
         "Links unten und in den Einstellungen steht jetzt, wie viele die App gerade offen haben\n"
         "„Läufe teilen“ in den Einstellungen schickt deine Läufe an den Server der App, für Statistiken und bessere Tipps. Es bleibt aus, bis du es einschaltest\n"
         "Die App weist jetzt darauf hin, dass Nexon sie noch nicht freigegeben hat",
+        "Save your own builds: the \"Build\" page now has \"Saved\". Name your builds there and load them with one click\n"
         "Restarting the app no longer counts you twice under \"Users online\"\n"
         "The bottom left and the settings now show how many people have the app open\n"
         "\"Share runs\" in the settings sends your runs to the app's server, for statistics and better tips. It stays off until you turn it on\n"
@@ -1714,6 +1733,40 @@ class App:
         self.wahl_speichern()
         self.anzeigen()
 
+    def preset(self, name):
+        """Der gespeicherte Build mit diesem Namen, Groß und Klein ist egal."""
+        return next((p for p in self.wahl.get("presets", []) if p["name"].casefold() == name.casefold()), None)
+
+    def presets_merken(self, presets):
+        self.wahl["presets"] = presets
+        self.wahl_speichern()
+        self.anzeigen()
+
+    def preset_speichern(self, name):
+        """Was auf der Seite „Build“ gerade eingestellt ist, unter einem Namen. Denselben Namen gibt es nur einmal."""
+        name, held = " ".join(name.split())[:PRESETNAME], self.wahl["held"]
+        if not name or held not in wissen.descendant_namen():
+            return
+        neu = {"name": name, "held": held, "build": self.wahl["build"], "waffe": self.wahl["waffe"]} | (
+            self.loadout(held) or {"module": [], "waffen": [None, None, None]})
+        alt, presets = self.preset(name), self.wahl.get("presets", [])
+        self.presets_merken([neu if p is alt else p for p in presets] if alt else [*presets, neu])
+
+    def preset_laden(self, name):
+        if (p := self.preset(name)) and p["held"] in wissen.descendant_namen():
+            self.wahl |= {"build": p["build"], "waffe": p["waffe"]}
+            self.loadout_merken(p["held"], p)
+            self.wählen("held", p["held"])
+
+    def preset_umbenennen(self, alt, neu):
+        neu, p = " ".join(neu.split())[:PRESETNAME], self.preset(alt)
+        if p and neu and self.preset(neu) in (None, p):
+            self.presets_merken([x | {"name": neu} if x is p else x for x in self.wahl["presets"]])
+
+    def preset_löschen(self, name):
+        weg = self.preset(name)
+        self.presets_merken([p for p in self.wahl.get("presets", []) if p is not weg])
+
     def vorlesen(self, text):
         self.stimme.sprechen(self.wahl[self.stimmfeld()], text, self.wahl["tempo"], self.wahl["laut"])
 
@@ -1968,6 +2021,8 @@ class App:
             self.fenster.destroy()
         elif name == "loadout":
             self.loadout_merken(*werte)
+        elif name in ("preset_speichern", "preset_laden", "preset_umbenennen", "preset_löschen"):
+            getattr(self, name)(*werte)
         elif name == "aufnahme":
             self.aufnehmen()
         elif name == "ordner":
