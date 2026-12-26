@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="190" height="52" viewBox="0 0 190 52">
+  <rect width="190" height="52" rx="10" fill="#3b62ba"/>
+  <path d="M34 16v14m-6.5-6.5 6.5 6.5 6.5-6.5M26 36h16" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="33" textLength="104" lengthAdjust="spacingAndGlyphs" fill="#fff" font-family="Segoe UI, system-ui, sans-serif" font-size="21" font-weight="600">Download</text>
+</svg>
