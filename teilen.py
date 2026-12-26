@@ -6,6 +6,7 @@ import json
 import re
 import secrets
 import ssl
+import time
 from urllib.parse import urlsplit
 
 import update
@@ -17,7 +18,9 @@ except ImportError:
     ZERTIFIKAT = ""
 
 GETEILT = wissen.DATEN / "geteilt.json"  # die eigene Kennung und die Nummern der Einträge, die auf dem Server stehen
-START = secrets.token_hex(16)  # damit zählt diese App als aktiv: bei jedem Start neu, und sie verrät die Kennung nicht
+AKTIV = wissen.DATEN / "aktiv.txt"  # die Zahl vom letzten Start
+START = secrets.token_hex(16)  # damit zählt diese App als aktiv, und sie verrät die Kennung nicht
+MERKEN = 180  # Sekunden: etwas länger, als der Server eine geschlossene App noch mitzählt
 NEUE, ALTE = 50, 200  # so viele Einträge gehen höchstens in ein Paket
 
 
@@ -46,9 +49,25 @@ def fragen(pfad, daten=None):
         leitung.close()
 
 
+def _zählnummer():
+    """Wer die App schließt und gleich wieder öffnet, behält seine Zahl und zählt nur einmal. Später gibt es eine neue."""
+    global START
+    try:
+        alt = AKTIV.read_bytes().decode("ascii")
+        if abs(time.time() - AKTIV.stat().st_mtime) < MERKEN and re.fullmatch("[0-9a-f]{32}", alt):
+            START = alt
+    except (OSError, ValueError):
+        pass
+    try:
+        wissen.schreiben(AKTIV, START.encode("ascii"))
+    except OSError:  # gezählt wird auch ohne die Datei
+        pass
+    return START
+
+
 def aktive():
     """Wie viele Leute die App gerade offen haben, diese hier mitgezählt."""
-    return int(fragen(f"/aktiv/{START}")["aktiv"])
+    return int(fragen(f"/aktiv/{_zählnummer()}")["aktiv"])
 
 
 def _lesen():

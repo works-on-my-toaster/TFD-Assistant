@@ -1,5 +1,6 @@
 """Läufe teilen und Nutzer zählen, gegen einen nachgebauten Server: python test_teilen.py"""
 import json
+import os
 import re
 import threading
 import time
@@ -49,7 +50,7 @@ class MitTeilen(MitDateien):
     def setUp(self):
         super().setUp()
         self.server = Server()
-        for ziel, name, wert in ((teilen, "GETEILT", self.ordner / "geteilt.json"), (teilen, "fragen", self.server), (teilen, "ZERTIFIKAT", "…"),
+        for ziel, name, wert in ((teilen, "GETEILT", self.ordner / "geteilt.json"), (teilen, "AKTIV", self.ordner / "aktiv.txt"), (teilen, "START", "0" * 32), (teilen, "fragen", self.server), (teilen, "ZERTIFIKAT", "…"),
                                  (update, "ADRESSE", "http://geheim.example:8443")):
             p = mock.patch.object(ziel, name, wert)
             p.start()
@@ -246,6 +247,28 @@ class Teilen(MitTeilen):
             self.melden(app)
             self.assertRegex(json.loads(teilen.GETEILT.read_bytes())["id"], r"^[0-9a-f]{32}$")
             self.assertEqual(app.verbindung["stand"], "da")
+
+    def test_neustart_zählt_nicht_doppelt(self):
+        """Der Server zählt eine geschlossene App noch 2,5 Minuten mit. Wer sie gleich wieder öffnet, ist trotzdem nur einer."""
+        def start(zufall):
+            teilen.START = zufall * 32
+            teilen.aktive()
+            return self.server.pfade()[-1].removeprefix("/aktiv/")
+
+        def vor(sekunden):
+            os.utime(teilen.AKTIV, (time.time() - sekunden,) * 2)
+
+        self.assertEqual([start("a"), start("b"), start("c")], ["a" * 32] * 3)
+        vor(170)
+        self.assertEqual(start("d"), "a" * 32)
+        vor(200)  # der Server hat sie vergessen, also wieder eine neue
+        self.assertEqual(start("e"), "e" * 32)
+        for kaputt in (b"", b"\xff\0", b"x" * 32, b"/laeufe"):
+            teilen.AKTIV.write_bytes(kaputt)
+            self.assertEqual(start("f"), "f" * 32)
+        with mock.patch.object(wissen, "schreiben", side_effect=PermissionError):  # gezählt wird auch ohne die Datei
+            teilen.AKTIV.unlink()
+            self.assertEqual([start("a"), teilen.aktive()], ["a" * 32, 3])
 
     def test_unsinn_statt_einer_zahl(self):
         app = self.app()

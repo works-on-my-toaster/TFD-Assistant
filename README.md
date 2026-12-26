@@ -120,8 +120,8 @@ turn it on. You can turn it off there at any time.
 ### Users online
 
 The bottom left and "Settings" show how many people have the app open right now. For this, every app checks in with the server once a
-minute, encrypted and with a random number that is new on every start. The server does not write it down, forgets it after a few
-minutes and only reveals the total.
+minute, encrypted and with a random number. If the app was closed for more than three minutes, it gets a new one. The server does not
+write it down, forgets it after a few minutes and only reveals the total.
 
 ### Descendants
 

@@ -121,8 +121,8 @@ und aus, bis du es einschaltest. Ausschalten kannst du es dort jederzeit.
 ### Nutzer online
 
 Links unten und unter „Einstellungen“ steht, wie viele die App gerade offen haben. Dafür meldet sich jede App einmal in der Minute
-verschlüsselt beim Server, mit einer Zufallszahl, die bei jedem Start neu ist. Der Server schreibt sie nicht auf, vergisst sie nach
-wenigen Minuten und verrät nur die Gesamtzahl.
+verschlüsselt beim Server, mit einer Zufallszahl. War die App länger als drei Minuten zu, bekommt sie eine neue. Der Server schreibt
+sie nicht auf, vergisst sie nach wenigen Minuten und verrät nur die Gesamtzahl.
 
 ### Descendants
 

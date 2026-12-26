@@ -55,7 +55,7 @@ VIDEOS = DATEN / "aufnahmen"
 SICHERUNGEN = DATEN / "sicherungen"
 STIMMEN = DATEN / "stimmen"
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.2.1"
+VERSION = "2.2.2"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -388,9 +388,11 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
+        "Wer die App neu startet, zählt bei „Nutzer online“ nicht mehr doppelt\n"
         "Links unten und in den Einstellungen steht jetzt, wie viele die App gerade offen haben\n"
         "„Läufe teilen“ in den Einstellungen schickt deine Läufe an den Server der App, für Statistiken und bessere Tipps. Es bleibt aus, bis du es einschaltest\n"
         "Die App weist jetzt darauf hin, dass Nexon sie noch nicht freigegeben hat",
+        "Restarting the app no longer counts you twice under \"Users online\"\n"
         "The bottom left and the settings now show how many people have the app open\n"
         "\"Share runs\" in the settings sends your runs to the app's server, for statistics and better tips. It stays off until you turn it on\n"
         "The app now points out that Nexon has not approved it yet"),
