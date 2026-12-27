@@ -162,7 +162,7 @@ body { font-weight: 500; }
   main { position: relative; background: none; border-radius: 0; } nav { position: relative; } nav button { background: none; }
   @media (min-width: 600px) {
     body { display: block; } main { height: 100%; mask: linear-gradient(#000 calc(100% - 108px), #0000 calc(100% - 72px)); }
-    section.seite { padding-bottom: 116px; } .korb { bottom: 96px; margin: 0 32px; border-radius: var(--r-m); box-shadow: 0 10px 30px rgb(0 0 0 / .5); } #einblendung { bottom: 104px; }
+    section.seite { padding-bottom: 116px; } #frageform { bottom: 96px; z-index: 5; } #frageform::before { background: linear-gradient(#0000, #0b0714 12px); } #frage { background: #1c1926; } .korb { bottom: 96px; margin: 0 32px; border-radius: var(--r-m); box-shadow: 0 10px 30px rgb(0 0 0 / .5); } #einblendung { bottom: 104px; }
   }
   button, .schalter label { border-radius: 22px; } button { box-shadow: none; background: rgb(255 255 255 / .13); } button:hover { background: rgb(255 255 255 / .22); }
   .link, .link:hover { background: none; border-radius: 4px; } .säulen button, .figur, .module button { background: none; } .säulen button:hover { background: var(--glas); } .merken { background: var(--feld-hell); }
@@ -288,7 +288,7 @@ body { font-weight: 500; }
 
 /* ---------- Anzeigetafel: Die Breite einer Spalte ist ihre Punktzahl ---------- */
 :root[data-thema=Anzeigetafel] {
-  body { font-weight: 600; } main { border-radius: 0; } :focus-visible:not(h1) { outline: 3px solid #fff; outline-offset: -3px; }
+  body { font-weight: 600; } main { border-radius: 0; } #frageform::before { background: var(--seite); } :focus-visible:not(h1) { outline: 3px solid #fff; outline-offset: -3px; }
   button, .schalter label, .marke, .chips { font-family: var(--anzeige); } button { font-size: 19px; box-shadow: none; } .chips button { font-size: 19px; } .link { font: inherit; } .link { font-weight: 600; } button:active { transform: none; filter: brightness(.88); } .säulen button { font: 600 14px var(--text); }
   :is(.primär, #aufnehmen):is(button) { background: var(--gold); font-weight: 700; } :is(.primär):hover, #aufnehmen:hover { background: #fff; } .nimmt-auf #aufnehmen { background: var(--nimmt-auf); }
   :is(.tafel, .inhalt, .waffenplatz, .stand, dialog, #gewählte) button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .primär, .merken, .schalter *, nav *, .balken *, .säulen *, .module *, .kartenliste *, #aufnahmen *)) { background: var(--seite); } button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .primär, .merken, .schalter *, nav *, .balken *, .säulen *, .module *, .kartenliste *, #aufnahmen *)):hover { background: var(--gewählt); }

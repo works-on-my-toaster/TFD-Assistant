@@ -178,6 +178,32 @@ class InDerApp(MitServer, MitDateien):
             fertig()
             self.assertEqual((app.wahl["ausgabe"], sprechen.call_args.args), ("Stimme", ("Thorsten",)))
 
+    def test_sprachmodell_lädt_nur_auf_knopfdruck(self):
+        summe, adressen = hashlib.sha256(INSTALLER).hexdigest(), []
+        dateien = [(n, f"{self.adresse}/{n}", len(INSTALLER), summe) for n in ("woerter.model", "modell.onnx")]
+        app, echt = self.app(), update.laden
+        with mock.patch.object(einfach, "MODELL", self.ordner / "modell"), mock.patch.object(einfach, "MODELLDATEIEN", dateien), \
+                mock.patch.object(app, "einblenden") as einblenden, mock.patch.object(update, "laden", side_effect=lambda a, *r, **k: (adressen.append(a), echt(a, *r, **k))):
+            def fertig():
+                ende = time.monotonic() + 10
+                while app.modell_lädt is not None and time.monotonic() < ende:
+                    app.takt()
+                    time.sleep(0.01)
+            app.deuten(1, "Hallo", False)
+            self.assertEqual(adressen, [])  # Fragen allein lädt nichts
+            self.dateien["/woerter.model"] = INSTALLER
+            app.befehl("modell_laden", [])
+            fertig()
+            self.assertEqual(einblenden.call_args.args, ("modell_fehler",))
+            self.assertFalse((einfach.MODELL / "modell.onnx").exists())
+            self.dateien["/modell.onnx"] = INSTALLER
+            app.befehl("modell_laden", [])
+            app.befehl("modell_laden", [])  # doppelt geklickt
+            fertig()
+            self.assertEqual(einblenden.call_args.args, ("modell_da",))
+            self.assertEqual([a.rsplit("/", 1)[1] for a in adressen], ["woerter.model", "modell.onnx", "modell.onnx"])  # was schon da ist, lädt sie nicht noch einmal
+            self.assertEqual((einfach.MODELL / "modell.onnx").read_bytes(), INSTALLER)
+
     def test_andere_sprache_ohne_stimme(self):
         app = self.app()
         app.wahl["ausgabe"] = "Stimme"

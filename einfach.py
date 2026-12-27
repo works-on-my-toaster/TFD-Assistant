@@ -54,8 +54,13 @@ SCHÄDEN = DATEN / "schaden.jsonl"
 VIDEOS = DATEN / "aufnahmen"
 SICHERUNGEN = DATEN / "sicherungen"
 STIMMEN = DATEN / "stimmen"
+MODELL = DATEN / "modell"  # hilft dem Chat, Fragen zu verstehen, siehe verstehen.py. Ohne es geht der Chat auch
+MODELL_NETZ = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx"
+# Zu groß für den Installer. Datei in modell/, Adresse, Größe, Prüfsumme. modell.onnx zuletzt: Ist sie da, ist alles da
+MODELLDATEIEN = [("woerter.model", f"{MODELL_NETZ}/sentencepiece.bpe.model", 5069051, "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
+                 ("modell.onnx", f"{MODELL_NETZ}/model_qint8_avx512_vnni.onnx", 118346824, "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88")]
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.4"
+VERSION = "2.5"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -301,6 +306,112 @@ TEXTE = {  # Deutsch, Englisch
     "modul_suche": ("Name oder Wirkung", "Name or effect"),
     "auslöser": ("Auslöser-Modul", "Trigger module"),
     "treffer_leer": ("Nichts gefunden.", "Nothing found."),
+    "seite_fragen": ("Fragen", "Ask"),
+    "frage_hilfe": ("Antwortet nur aus den Daten dieser App und erfindet nichts dazu. Du kannst Deutsch oder Englisch schreiben.",
+                    "Answers only from this app's data and makes nothing up. You can write in German or English."),
+    "frage_feld": ("Zum Beispiel: Welche Karte in Trials?", "For example: Which card in Trials?"),
+    "fragen_los": ("Fragen", "Ask"),
+    "frage_beispiele": ("Bester Build für Bunny\nWelche Karten soll ich in Trials nehmen?\nIst Donnerschlag gut?\nWas kann Gley?\nBeste Schrotflinte\nWas wurde generft?",
+                        "Best build for Bunny\nWhich cards should I pick in Trials?\nIs Thunderclap good?\nWhat are Gley's skills?\nBest shotgun\nWhat got nerfed?"),
+    "frage_builds": ("Passende Builds: {zahl}. Aktuelle zuerst; welcher der beste ist, steht nicht in den Daten.",
+                     "Matching builds: {zahl}. Current ones first; the data doesn't say which one is best."),
+    "frage_builds_andere": ("Genau dafür habe ich keinen Build. Andere, die es gibt: {zahl}.", "I have no build for exactly that. Others I do have: {zahl}."),
+    "frage_rang": ("{name} hat Rang {stufe} bei Axeetech und {zweite} bei RankedMeta (nur 7 Stimmen).",
+                   "{name} is tier {stufe} on Axeetech and {zweite} on RankedMeta (only 7 votes)."),
+    "frage_rang_eins": ("{name} hat Rang {stufe} bei Axeetech.", "{name} is tier {stufe} on Axeetech."),
+    "frage_ohne_rang": ("Für {name} habe ich keinen Rang.", "I have no tier for {name}."),
+    "frage_mehr": ("Mehr zu {name}", "More about {name}"),
+    "frage_keine_videos": ("Dazu habe ich kein Video.", "I have no video for this."),
+    "frage_woher": ("Woher man das bekommt, steht nicht in meinen Daten.", "My data doesn't say where to get this."),
+    "frage_kein_patch": ("Für diese Waffe ist keine Patch-Änderung eingetragen.", "No patch change is listed for this weapon."),
+    "frage_werte": ("Werte auf Stufe 100, ohne Module", "Values at level 100, without modules"),
+    "frage_ohne_wertung": ("Dafür habe ich keine Einstufung.", "I have no rating for this."),
+    "frage_nur_für": ("Nur für: {namen}", "Only for: {namen}"),
+    "frage_modul_builds": ("So viele der gesammelten Builds nutzen es: {zahl}", "Collected builds that use it: {zahl}"),
+    "frage_nur_mit": ("Lohnt sich vor allem mit: {waffen}", "Mainly worth it with: {waffen}"),
+    "frage_karte": ("{modus}: {waffe} von 10 Punkten für Waffen-Builds, {skill} von 10 für Skill-Builds.",
+                    "{modus}: {waffe} out of 10 points for weapon builds, {skill} out of 10 for skill builds."),
+    "frage_karten": ("Die Karten mit den meisten Punkten in {modus}, Spielweise {build}:", "The cards with the most points in {modus}, playstyle {build}:"),
+    "frage_karten_hinweis": ("Die Punkte sind geschätzt. Im Spiel rechnet die App noch deinen Descendant, deine Waffe und deine Läufe ein.",
+                             "The points are estimates. In the game, the app also factors in your Descendant, weapon and runs."),
+    "frage_patch": ("Die neuesten Änderungen, die ich kenne:", "The latest changes I know of:"),
+    "frage_element": ("Descendants mit diesem Element, der beste Rang zuerst:", "Descendants with this element, best tier first:"),
+    "frage_beste_helden": ("Diese Descendants haben den höchsten Rang:", "These Descendants have the highest tier:"),
+    "frage_beste_waffen": ("Diese Waffen sind am besten eingestuft:", "These weapons are rated highest:"),
+    "frage_meist": ("In den Builds für {zweck} am häufigsten: {namen}.", "Most used in the builds for {zweck}: {namen}."),
+    "frage_moment": ("Einen Moment …", "One moment …"),
+    "frage_verstanden": ("So habe ich dich verstanden: {frage}", "I took that as: {frage}"),
+    "quellen": ("Quellen", "Sources"),
+    "frage_auch": ("Ähnliche Fragen:", "Similar questions:"),
+    "frage_meintest_du": ("Genau weiß ich es nicht. Meintest du eine davon?", "I'm not sure. Did you mean one of these?"),
+    "frage_unsicher": ("Nur eine Quelle, kann veraltet sein.", "Only one source, may be outdated."),
+    "frage_vielleicht": ("Genau beantworten kann ich das nicht. Das hier könnte dazu passen:", "I can't answer that exactly. This might be related:"),
+    "frage_unbekannt": ("Das weiß ich nicht. Ich kenne Descendants, Waffen, Module, Karten, Builds, Patches und viele allgemeine Antworten zum Spiel. Frag zum Beispiel:",
+                        "I don't know that. I know Descendants, weapons, modules, cards, builds, patches and many general answers about the game. Try asking:"),
+    "modell_titel": ("Der Chat kann dich noch besser verstehen", "The chat can understand you even better"),
+    "modell_text": ("Dafür lädt die App einmalig 123 MB von huggingface.co: ein kleines Sprachmodell, das nur Fragen deutet. Es läuft auf deinem PC und braucht beim Benutzen etwa 200 MB Arbeitsspeicher. Ohne es findet der Chat nur Fragen mit ähnlichen Wörtern.",
+                    "For this, the app downloads 123 MB once from huggingface.co: a small language model that only interprets questions. It runs on your PC and uses about 200 MB of memory. Without it, the chat only finds questions with similar words."),
+    "modell_stand": ("Wird geladen: {prozent} % von 123 MB. Du kannst weiter fragen.", "Loading: {prozent}% of 123 MB. You can keep asking."),
+    "modell_laden": ("Laden (123 MB)", "Download (123 MB)"),
+    "modell_da": ("Fertig. Der Chat versteht dich jetzt besser.", "Done. The chat now understands you better."),
+    "modell_fehler": ("Das Sprachmodell ließ sich nicht laden. ({fehler})", "The language model could not be loaded. ({fehler})"),
+    "frage_nein": ("Okay. Schreib die Frage bitte noch einmal etwas anders oder genauer.", "Okay. Please ask again in other words or with more detail."),
+    "frage_ok": ("Alles klar. Frag einfach weiter.", "Alright. Just keep asking."),
+    "frage_mehr_zu": ("Mehr zu: {frage}", "More about: {frage}"),
+    "frage_sprache": ("Ja, ich verstehe Deutsch und Englisch und antworte in der Sprache, in der du schreibst.",
+                      "Yes, I understand German and English and answer in the language you write in."),
+    "frage_hallo": ("Hallo! Frag mich etwas zu The First Descendant, zum Beispiel:", "Hello! Ask me something about The First Descendant, for example:"),
+    "frage_danke": ("Gern geschehen!", "You're welcome!"),
+    "frage_tschüss": ("Bis bald und viel Erfolg im Spiel!", "See you, and good luck in the game!"),
+    "frage_gehts": ("Mir geht es gut, danke! Was möchtest du wissen?", "I'm fine, thanks! What would you like to know?"),
+    "frage_wer": ("Ich bin der Fragen-Chat dieser App. Ich suche Antworten in ihren Daten, frei plaudern kann ich nicht. Frag zum Beispiel:",
+                  "I'm this app's question chat. I look up answers in its data and can't chat freely. Try asking:"),
+    "frage_kann": ("Ich kenne Descendants, Waffen, Module, Karten, Builds und Patches, beantworte viele allgemeine Fragen zum Spiel und erkläre Begriffe. Kleine Rechnungen gehen auch. Frag zum Beispiel:",
+                   "I know Descendants, weapons, modules, cards, builds and patches, answer many general questions about the game and explain terms. Simple sums work too. Try asking:"),
+    "frage_durch_null": ("Durch null kann man nicht teilen.", "You can't divide by zero."),
+    "frage_version": ("Diese App hat die Version {version}.", "This app is version {version}."),
+    "frage_patchstand": ("Meine Builds und Einstufungen sind vom {datum}, das war Patch {patch}. Ob es seitdem einen neueren gibt, weiß ich nicht.",
+                         "My builds and ratings are from {datum}, which was patch {patch}. I don't know if there has been a newer one since."),
+    "frage_anzahl": ("{was}, so viele kenne ich: {zahl}", "{was}, how many I know: {zahl}"),
+    "frage_elemente": ("Elemente: {elemente}. Fertigkeitstypen: {typen}.", "Elements: {elemente}. Skill types: {typen}."),
+    "begriff_trials": ("Trials ist ein Spielmodus mit mehreren Runden. Zwischendurch wählst du Karten, die dich für diesen Lauf stärker machen. Leg dich früh fest: Waffe oder Skill. Trials gibt es ab dem Schwierigkeitsgrad Schwer.",
+                       "Trials is a game mode with several rounds. Along the way you pick cards that make you stronger for that run. Commit early to weapon or skill. Trials is available from Hard difficulty."),
+    "begriff_onslaught": ("Onslaught ist ein Spielmodus mit Gegnerwellen und einem Koloss. Du schützt dabei die Energie vor den Gegnern und wählst Karten, die Arche-Parameter heißen.",
+                          "Onslaught is a game mode with waves of enemies and a Colossus. You protect the energy from the enemies and pick cards called Arche Parameters."),
+    "begriff_arche": ("Arche-Parameter sind die Karten, die du in Onslaught auswählst. Sie machen dich für diesen Lauf stärker.", "Arche Parameters are the cards you pick in Onslaught. They make you stronger for that run."),
+    "begriff_descendant": ("Descendants sind die Figuren, die du spielst. Jeder hat vier Fertigkeiten und eine passive.", "Descendants are the characters you play. Each has four skills and one passive."),
+    "begriff_ultimate": ("Ein Ultimate Descendant ist die stärkere Ausgabe einer Figur, zum Beispiel Ultimate Bunny. Bei Waffen ist „Ultimativ“ die zweithöchste Seltenheit.",
+                         "An Ultimate Descendant is the stronger version of a character, for example Ultimate Bunny. For weapons, Ultimate is the second-highest rarity."),
+    "begriff_transzendent": ("Transzendent ist die höchste Seltenheit bei Waffen. Diese Waffen findest du mit einer Qualität von 1 bis 400.", "Transcendent is the highest weapon rarity. These weapons drop with a quality from 1 to 400."),
+    "begriff_reaktor": ("Der Reaktor bestimmt vor allem, wie stark deine Fertigkeiten sind. Am besten passt er zu Element und Typ der Fertigkeiten, die du nutzt.",
+                        "The reactor mainly decides how strong your skills are. It works best when it matches the element and type of the skills you use."),
+    "begriff_komponenten": ("Komponenten sind vier Ausrüstungsteile: Hilfsenergie, Sensor, Speicher und Prozessor. Sie geben vor allem Werte zum Überleben. Mit 2 oder 4 Teilen desselben Sets gibt es einen Bonus.",
+                            "Components are four pieces of gear: Auxiliary Power, Sensor, Memory and Processor. They mostly add survival stats. Wearing 2 or 4 pieces of the same set gives a bonus."),
+    "begriff_auslöser": ("Ein Auslöser-Modul hat bei Descendants einen eigenen Platz. Dort passt kein anderes Modul hinein.", "A trigger module has its own slot on Descendants. No other module fits there."),
+    "begriff_modul": ("Module steckst du in Descendants und Waffen. Sie erhöhen Werte oder verändern Fertigkeiten.", "You put modules into Descendants and weapons. They raise stats or change skills."),
+    "begriff_build": ("Ein Build ist die Zusammenstellung aus Descendant, Waffen, Modulen, Reaktor und Komponenten.", "A build is the combination of Descendant, weapons, modules, reactor and components."),
+    "begriff_loadout": ("Dein Loadout ist die Ausrüstung, die du gerade trägst. In dieser App stellst du es unter „Build“ zusammen.", "Your loadout is the gear you have equipped. In this app you put it together on the Build page."),
+    "begriff_koloss": ("Ein Koloss ist ein riesiger Boss mit viel Leben.", "A Colossus is a giant boss with a lot of health."),
+    "begriff_munition": ("Es gibt vier Arten Munition. Standard: Sturmgewehr, Maschinenpistole, Maschinengewehr, Pistole. Einschlag: Revolver, Spähergewehr. Hochleistung: Scharfschützengewehr, Schrotflinte, Werfer. Verbessert: Strahlengewehr, Taktisches Gewehr.",
+                         "There are four kinds of ammo. General: assault rifle, submachine gun, machine gun, handgun. Impact: hand cannon, scout rifle. High-Power: sniper rifle, shotgun, launcher. Special: beam rifle, tactical rifle."),
+    "begriff_elemente": ("Die Elemente sind Feuer, Kälte, Gift und Elektro. Fertigkeiten ohne Element heißen attributlos.", "The elements are Fire, Chill, Toxic and Electric. Skills without an element are called Non-Attribute."),
+    "begriff_typen": ("Fertigkeiten haben einen von vier Typen: Fusion, Singulär, Dimension oder Tech. Manche Module und Reaktoren stärken nur einen davon.",
+                      "Skills have one of four types: Fusion, Singular, Dimension or Tech. Some modules and reactors only boost one of them."),
+    "begriff_krit": ("Ein kritischer Treffer macht mehr Schaden. Die Krit-Rate sagt, wie oft das passiert, der Krit-Schaden, wie viel mehr es ist.", "A critical hit deals more damage. Crit rate is how often it happens, crit damage is how much more it deals."),
+    "begriff_mehrfachtreffer": ("Mit Mehrfachtreffer kann ein Schuss zusätzlich noch einmal Schaden machen. Es gibt dafür eine Chance und einen Schadenswert.", "Multi-hit lets a shot deal damage an extra time. It has a chance and a damage value."),
+    "begriff_schwachpunkt": ("Schwachpunkte sind Stellen am Gegner, an denen deine Waffe mehr Schaden macht.", "Weak points are spots on an enemy where your weapon deals more damage."),
+    "begriff_abklingzeit": ("Die Abklingzeit sagt, wie lange du warten musst, bis du eine Fertigkeit wieder einsetzen kannst.", "The cooldown is how long you have to wait before you can use a skill again."),
+    "begriff_mp": ("MP brauchst du, um Fertigkeiten einzusetzen.", "You need MP to use skills."),
+    "begriff_def": ("VER ist deine Verteidigung. Je höher sie ist, desto weniger Schaden nimmst du.", "DEF is your defense. The higher it is, the less damage you take."),
+    "begriff_dps": ("DPS heißt Schaden pro Sekunde.", "DPS means damage per second."),
+    "begriff_aoe": ("AoE heißt Flächenschaden: Du triffst mehrere Gegner auf einmal.", "AoE means area damage: you hit several enemies at once."),
+    "begriff_meta": ("Meta heißt, was viele Spieler gerade für am stärksten halten.", "Meta means what many players currently consider the strongest."),
+    "begriff_nerf": ("Ein Nerf ist eine Änderung, die etwas schwächer macht.", "A nerf is a change that makes something weaker."),
+    "begriff_buff": ("Ein Buff macht etwas stärker, durch einen Patch oder für kurze Zeit im Kampf.", "A buff makes something stronger, through a patch or for a short time in combat."),
+    "begriff_farmen": ("Farmen heißt, dasselbe oft zu wiederholen, um Material oder Beute zu sammeln.", "Farming means repeating the same thing to collect materials or loot."),
+    "begriff_mobbing": ("Mobbing heißt hier, viele kleine Gegner schnell zu besiegen.", "Mobbing here means defeating many small enemies quickly."),
+    "begriff_pvp": ("PvP heißt Spieler gegen Spieler. In The First Descendant geht das in Colosseum-A: Dort kämpfen Descendants gegen einen Koloss, den ein Spieler steuert.",
+                    "PvP means player versus player. In The First Descendant that is Colosseum-A, where Descendants fight a Colossus controlled by a player."),
     "seite_läufe": ("Läufe", "Runs"),
     "seite_einstellungen": ("Einstellungen", "Settings"),
     "seite_hilfe": ("Hilfe", "Help"),
@@ -405,14 +516,14 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
-        "Fünf ganz neue Designs statt der acht Farbthemen: Visier, Premiere, Kartentisch, Messgerät und Anzeigetafel\n"
-        "Jedes hat eigene Karten, eine eigene Navigation und eigene Schriften\n"
-        "Die App startet jetzt bei allen mit Visier. Ein anderes Design wählst du in den Einstellungen unter „Aussehen“\n"
-        "Das Fenster bleibt beim Start nicht mehr kurz leer, wenn die App schon aus deinen Läufen gelernt hat",
-        "Five all-new designs replace the eight color themes: Reticle, Premiere, Card table, Gauge and Scoreboard\n"
-        "Each has its own cards, navigation and fonts\n"
-        "The app now starts with Reticle for everyone. Pick another design in the settings under \"Appearance\"\n"
-        "The window no longer stays blank for a moment at startup if the app has already learned from your runs"),
+        "Neue Seite „Fragen“: ein Chat, der Fragen zu Builds, Waffen, Karten, Figuren und zum ganzen Spiel beantwortet, auf Deutsch und Englisch\n"
+        "Er kennt fast 500 allgemeine Antworten und nennt rechts die Quellen dazu\n"
+        "Er merkt sich, worum es geht: Nach einer Frage zu Ines versteht er auch „Wie stark ist sie?“ oder „Und Keelan?“\n"
+        "Für das beste Verstehen lädt die App auf deinen Knopfdruck einmalig 123 MB. Danach läuft der Chat ganz auf deinem PC",
+        "New \"Ask\" page: a chat that answers questions about builds, weapons, cards, characters and the whole game, in German and English\n"
+        "It knows almost 500 general answers and lists their sources on the right\n"
+        "It remembers what you are talking about: after a question about Ines, it also understands \"Is she good?\" or \"What about Keelan?\"\n"
+        "To understand you best, the app downloads 123 MB once when you press the button. After that, the chat runs entirely on your PC"),
     "bericht": ("Problembericht", "Problem report"),
     "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
                       "Something not working? The report contains the version, settings and recent errors, but not your name."),
@@ -1341,6 +1452,7 @@ class App:
         self.patzer = []  # wann zuletzt etwas schiefging
         self.aufnahme, self.ausstehend = None, None  # ausstehend: Eintrag, dessen Video gerade ausgewertet wird
         self.ausgewertet = queue.SimpleQueue()
+        self.denker, self.versteher, self.spielwissen = ThreadPoolExecutor(1), None, None  # das Laden dauert über eine Sekunde
         self.angebot = []  # zuletzt gezeigte Karten, die angenommene Wahl zuerst
         self.genommen = []  # die Auswahl, aus der die letzte Karte im Lauf stammt, die gezählte Karte zuerst
         self.gezählt, self.auf = True, False  # auf: Im letzten Bild war eine Auswahl offen
@@ -1356,6 +1468,7 @@ class App:
         self.geladen, self.ende, self.ocr = False, threading.Event(), None
         self.stimme = Stimme()
         self.stimme_lädt, self.stimmwunsch = None, None  # was gerade lädt, und der Befehl, der darauf wartet
+        self.modell_lädt = None  # Prozent
         self.update, self.suchen = None, threading.Event()  # Stand für die Seite, nur in der installierten App
         self.installer, self.neustart, self.absturz = None, False, False  # ein geprüftes Update, das beim Schließen drankommt
         self.anstoß, self.später, self.klappt = threading.Event(), 0, True  # für beim_server_melden
@@ -1589,14 +1702,15 @@ class App:
                 self.tipp = self.bereit()
             self.anzeigen()
 
+    def namen(self, englisch):
+        return {"held": [(n, n.replace("Ultimate-", "Ultimate ") if englisch else n) for n in wissen.descendant_namen()],
+                "waffe": [(w, WAFFEN_EN[w], MUNITION_EN[m]) if englisch else (w, w, f"{m}munition") for w, m in MUNITION_VON.items()]}
+
     def felder(self):
         """Auswahlmöglichkeiten je Feld: [gespeicherter Wert, Beschriftung]."""
         englisch = self.wahl["sprache"] == "English"
         return {
-            "held": [(n, n.replace("Ultimate-", "Ultimate ") if englisch else n) for n in wissen.descendant_namen()],
-            "bilder": wissen.bilder(),
-            "waffe": [(w, WAFFEN_EN[w], MUNITION_EN[m]) if englisch else (w, w, f"{m}munition")
-                      for w, m in MUNITION_VON.items()],
+            **self.namen(englisch), "bilder": wissen.bilder(),
             "build": [(b, self.text(b)) for b in BUILDS],
             "ausgabe": [(a, self.text(a)) for a in ("Overlay", "Stimme", "Fenster")],
             "erkennung": [(e, self.text(e)) for e in ("Auto", "F8")],
@@ -1631,7 +1745,7 @@ class App:
             "gelernt": sorted(((n, p) for n, p in erfahrung(self.passende()).items() if p), key=lambda np: (-np[1], np[0])),
             "lauf": [k["name"] for k in self.wahl["lauf"]], "schäden": self.schäden[::-1],
             "sicherungen": self.sicherungen, "version": VERSION, "läufe_zahl": len(self.läufe),
-            "stimme_lädt": self.stimme_lädt, "update": self.update, "verbindung": self.verbindung,
+            "stimme_lädt": self.stimme_lädt, "modell": {"fehlt": not (MODELL / "modell.onnx").exists(), "prozent": self.modell_lädt}, "update": self.update, "verbindung": self.verbindung,
             "farbton": wissen.farbton(self.wahl["held"]), "aufnahme": self.aufnahme and self.aufnahme.beginn, "wertet": bool(self.ausstehend)}
         self.fenster.run_js(f"zeigen({json.dumps(stand)})")
 
@@ -1686,21 +1800,21 @@ class App:
         self.stimmwunsch = befehl
         if not self.stimme_lädt:  # sonst ist sie nach der laufenden dran
             self.stimme_lädt = {"name": sprecher, "mb": round(sum(d[2] for d in fehlt) / 1e6), "prozent": 0}
-            threading.Thread(target=self.stimme_laden, args=(fehlt,), daemon=True).start()
+            threading.Thread(target=self.dateien_laden, args=(fehlt, STIMMEN, "stimme"), daemon=True).start()
         self.anzeigen()
         return False
 
-    def stimme_laden(self, dateien):
+    def dateien_laden(self, dateien, ordner, was):
         """Läuft in einem eigenen Thread."""
         gesamt, fertig, fehler = sum(d[2] for d in dateien), 0, None
         try:
             for name, adresse, größe, summe in dateien:
-                update.laden(adresse, STIMMEN / name, größe, summe, gebremst=lambda: self.läuft,
-                             melden=lambda da: self.befehle.put(("stimme_lädt", [(fertig + da) * 100 // gesamt])))
+                update.laden(adresse, ordner / name, größe, summe, gebremst=lambda: self.läuft,
+                             melden=lambda da: self.befehle.put((f"{was}_lädt", [(fertig + da) * 100 // gesamt])))
                 fertig += größe
         except (OSError, ValueError, http.client.HTTPException) as grund:
-            logging.warning("Stimme nicht geladen: %s", fehler := f"{type(grund).__name__}: {grund}")
-        self.befehle.put(("stimme_fertig", [fehler]))
+            logging.warning("%s nicht geladen: %s", was, fehler := f"{type(grund).__name__}: {grund}")
+        self.befehle.put((f"{was}_fertig", [fehler]))
 
     def auswahl_anwenden(self):
         held, waffe = self.wahl["held"], self.wahl["waffe"]
@@ -1996,6 +2110,19 @@ class App:
         elif name == "stimmprobe":
             if self.stimme_da(self.wahl[self.stimmfeld()], "stimmprobe", []):
                 self.vorlesen(self.tipp)
+        elif name == "modell_laden":
+            if self.modell_lädt is None and not (MODELL / "modell.onnx").exists():
+                self.modell_lädt = 0
+                fehlt = [d for d in MODELLDATEIEN if not (MODELL / d[0]).exists()]
+                threading.Thread(target=self.dateien_laden, args=(fehlt, MODELL, "modell"), daemon=True).start()
+                self.anzeigen()
+        elif name == "modell_lädt":
+            self.modell_lädt = werte[0]
+            self.anzeigen()
+        elif name == "modell_fertig":
+            self.modell_lädt = None
+            self.einblenden("modell_fehler", fehler=werte[0]) if werte[0] else self.einblenden("modell_da")
+            self.anzeigen()
         elif name == "stimme_lädt":
             self.stimme_lädt["prozent"] = werte[0]
             self.anzeigen()
@@ -2051,8 +2178,13 @@ class App:
             self.anzeigen()
         elif name == "quelle":
             # nur Adressen aus der eigenen Datei, auch verschachtelte (Einstufungen, überholte Builds)
-            if werte[0].startswith("https://") and json.dumps(werte[0]) in json.dumps(self.top):
+            if werte[0].startswith("https://") and (json.dumps(werte[0]) in json.dumps(self.top)
+                                                      or self.spielwissen and any(werte[0] in e["quelle"] for e in self.spielwissen.einträge)):
                 webbrowser.open(werte[0])
+        elif name == "deuten":
+            self.denker.submit(self.deuten, *werte)
+        elif name == "gedeutet":
+            self.fenster.run_js(f"gedeutet({', '.join(map(json.dumps, werte))})")
         elif name == "daten":  # daten_pflegen hat neue geholt
             wissen.descendant_namen.cache_clear()
             wissen.bilder.cache_clear()
@@ -2065,8 +2197,37 @@ class App:
             self.anzeigen()
             self.daten_schicken()
 
+    def deuten(self, nummer, frage, sprache, ohne=(), streng=False):
+        """Läuft im eigenen Thread. Antwortet immer, sonst wartet der Chat ewig. sprache: ob die Frage englisch ist, egal wie die App steht"""
+        gemeint, sicher, einträge, vektor, thema = None, False, [], None, None
+        frage = re.sub(r"\btra(il|li)s?\b", "Trials", frage, flags=re.I)
+        try:
+            import verstehen
+            if not self.spielwissen:
+                self.spielwissen = verstehen.Spielwissen(ORDNER / "spielwissen.json", {re.sub("^Ultimate-", "", h["name"]).lower() for h in wissen.helden()},
+                                                         time.strftime("%Y-%m-%d"))
+            if (MODELL / "modell.onnx").exists():
+                try:
+                    if not self.versteher:
+                        self.versteher = verstehen.Verstehen(MODELL)
+                        self.spielwissen.vektoren_laden(ORDNER / "spielwissen.npy")
+                    vektor = self.versteher.vektor(frage)
+                    if treffer := self.versteher.deuten(frage, vektor):
+                        gemeint = treffer[sprache]
+                except Exception:  # ein beschädigtes Modell darf nur das bessere Verstehen kosten
+                    logging.exception("Frage nicht gedeutet")
+            sicher, einträge = self.spielwissen.suchen(frage, vektor, ohne, streng)
+            thema = self.spielwissen.genanntes_thema(frage)
+        except Exception:
+            logging.exception("Spielwissen nicht gelesen")
+        self.befehle.put(("gedeutet", [nummer, gemeint, sicher, [
+            {"frage": e["fragen"][sprache][0], "antwort": e["antwort"][sprache], "quelle": e["quelle"], "stand": e["stand"], "sicher": e["sicher"],
+             "thema": self.spielwissen.thema(e, sprache)} for e in einträge], thema]))
+
     def daten_schicken(self):
-        daten = (self.top, wissen.waffen(), wissen.modulliste(), wissen.helden())
+        punkte = {"Trials": self.liste["namen"], "Onslaught": self.liste["onslaught"], "nur": self.liste["nur_mit_waffe"]}
+        texte = {kürzel: {"t": {k: v[spalte] for k, v in TEXTE.items()}} | self.namen(spalte) for spalte, kürzel in enumerate(("de", "en"))}  # der Chat kann beides
+        daten = (self.top, wissen.waffen(), wissen.modulliste(), wissen.helden(), punkte, texte)
         self.fenster.run_js(f"topLaden({', '.join(map(json.dumps, daten))})")
 
     def takt(self):
@@ -2470,6 +2631,10 @@ def prüfen():
             and all(d.stat().st_size for d in dateien) and tkinter.Tcl().eval("info patchlevel")):
         raise RuntimeError("Stimmen, Kartenliste oder Fensterteile sind unvollständig")
     seite_laden(next(iter(THEMEN)))  # mit allen Schriften
+    import onnxruntime  # noqa: F401
+    import sentencepiece  # noqa: F401
+    import verstehen
+    verstehen.Spielwissen(ORDNER / "spielwissen.json", (), "").vektoren_laden(ORDNER / "spielwissen.npy")  # wirft, wenn beide nicht zusammenpassen
     if teilen.möglich():
         teilen.vertrauen()  # ein unlesbares Zertifikat fiele sonst niemandem auf
     leser = Texterkennung()

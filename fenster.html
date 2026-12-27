@@ -437,6 +437,40 @@ li:has(.merken[aria-pressed=true]) .stufenmarke { color: var(--schrift); }
 #waffenvergleich td.top::after { content: " ▲"; font-size: 10px; }
 #waffenvergleich thead .bild { width: 100%; height: 76px; margin-bottom: 8px; }
 #waffenvergleich thead .link { font: 600 16px/1.25 var(--anzeige); overflow-wrap: anywhere; }
+/* Fragen */
+#fragen { gap: 20px; }
+#fragen .seitenkopf > div:first-child { display: block; }
+#chatmodell progress { grid-column: 1 / -1; }
+#gespräch { display: flex; flex-direction: column; gap: 28px; }
+.frageblock { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 80px; }  /* unter dem Hinweisbalken */
+.gefragt { align-self: flex-end; max-width: 80%; padding: 8px 16px; border-radius: var(--r-l); background: var(--blau-tief); color: var(--auf-blau); overflow-wrap: anywhere; user-select: text; }
+.antwort { display: flex; flex-direction: column; align-items: start; gap: 12px; }
+.antwort > :is(.liste, .werte, .eintrag) { width: 100%; }
+.antwort > p { max-width: 80ch; text-wrap: pretty; }
+.antwort > h2:not(:first-child) { margin-top: 12px; }
+#fragefläche { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+#fragefläche > div { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+#quellen { display: flex; flex-direction: column; gap: 16px; user-select: text; }
+#quellen > div:first-child { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+#quellenliste { display: flex; flex-direction: column; gap: 20px; }
+#quellenliste section { display: flex; flex-direction: column; align-items: stretch; gap: 6px; animation: auf .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+#quellenliste h3 { font: 600 14px/1.35 var(--text, inherit); overflow-wrap: anywhere; }
+#quellenliste button { height: auto; min-height: 40px; padding: 8px 12px; justify-content: start; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: 13px; line-height: 1.35; }
+#quellenliste section:not(:first-child) { opacity: .7; }
+#quellenliste section:is(:hover, :focus-within) { opacity: 1; }
+.denkt { display: flex; gap: 6px; padding: 10px 0; }
+.denkt i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .35; animation: denken 1s ease-in-out infinite; }
+.denkt i:nth-child(2) { animation-delay: .15s; } .denkt i:nth-child(3) { animation-delay: .3s; }
+@keyframes denken { 30% { opacity: 1; translate: 0 -4px; } 60% { opacity: .35; translate: 0 0; } }
+.gefragt { animation: auf .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+.erscheint, .wort { animation: auf .45s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: var(--wann, 0ms); }
+.wort { display: inline-block; white-space: pre; animation-duration: .35s; }
+.fragekarten { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.fragekarten li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.fragekarten strong { min-width: 2ch; text-align: right; font: 400 20px var(--anzeige); font-variant-numeric: tabular-nums; }
+#frageform { position: sticky; bottom: 16px; z-index: 2; margin-top: auto; display: flex; gap: 8px; }
+#frageform::before { content: ""; position: absolute; inset: -12px -8px -16px; z-index: -1; background: linear-gradient(#0000, var(--grund) 12px); }  /* sonst scheint das Gespräch durch */
+#frage { flex: 1; width: auto; min-width: 0; }
 /* Loadout */
 #berater, #loadoutfeld, #presetfeld { display: flex; flex-direction: column; gap: 28px; }
 #build .seitenkopf .schalter { width: 400px; max-width: 100%; }
@@ -536,6 +570,13 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
   .karte { min-height: 0; padding-block: 12px; }
   .karte .ring { width: 56px; }
 }
+/* Breit steht die Quellenspalte immer rechts, schmal kommt sie auf Knopfdruck von rechts herein */
+@media (min-width: 1000px) { #fragefläche:has(#quellen:not([hidden])) { grid-template-columns: minmax(0, 1fr) 260px; } #quellen { position: sticky; top: 80px; align-self: start; max-height: calc(100vh - 160px); overflow-y: auto; } #quellenauf, #quellenzu { display: none; } }
+@media (max-width: 999px) {
+  #quellen:not([popover]) { display: none; }
+  #quellen[popover] { position: fixed; inset: 0 0 0 auto; width: min(300px, 88vw); height: 100%; margin: 0; border: 0; padding: 16px; overflow-y: auto; background: var(--seite); color: inherit; box-shadow: -1px 0 0 var(--linie), -16px 0 40px rgb(0 0 0 / .4); animation: vonrechts .3s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes vonrechts { from { translate: 100% 0; } }
+}
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
 </style>
 <link rel="stylesheet" href="designs.css">
@@ -560,6 +601,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
   <symbol id="seite-schaden" viewBox="0 0 24 24"><path d="M5 20v-8M11 20V4M17 20v-6M3 20h18"/></symbol>
   <symbol id="seite-einstellungen" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></symbol>
   <symbol id="seite-hilfe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M9.600 9.700a2.400 2.400 0 1 1 3.600 2.100c-.8.5-1.200.9-1.200 1.800M12 16.600v.010"/></symbol>
+  <symbol id="seite-fragen" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4.500 4v-4H4zM8 9h8M8 12h5"/></symbol>
   <symbol id="warnung" viewBox="0 0 24 24"><path d="M12 4.200L2.800 19.800h18.400zM12 10v4.500M12 17v.010"/></symbol>
   <symbol id="Waffe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></symbol>
   <symbol id="Skill" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></symbol>
@@ -573,6 +615,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
   <button data-seite="build"><svg class="icon"><use href="#seite-build"/></svg><span data-t="build"></span></button>
   <button data-seite="arsenal"><svg class="icon"><use href="#seite-arsenal"/></svg><span data-t="seite_arsenal"></span></button>
   <button data-seite="top"><svg class="icon"><use href="#seite-top"/></svg><span data-t="seite_top"></span></button>
+  <button data-seite="fragen"><svg class="icon"><use href="#seite-fragen"/></svg><span data-t="seite_fragen"></span></button>
   <button data-seite="läufe"><svg class="icon"><use href="#seite-läufe"/></svg><span data-t="seite_läufe"></span></button>
   <button data-seite="schaden"><svg class="icon"><use href="#seite-schaden"/></svg><span data-t="seite_schaden"></span></button>
   <button data-seite="hilfe"><svg class="icon"><use href="#seite-hilfe"/></svg><span data-t="seite_hilfe"></span></button>
@@ -684,6 +727,22 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
     <div class="block" data-bereich="videos"><p data-t="videos_hilfe"></p><div id="videoliste"></div></div>
     <div class="block" data-bereich="fakten"><div id="faktenliste"></div></div>
     <div class="block" data-bereich="änderungen"><div id="patchliste"></div></div>
+  </section>
+
+  <section class="seite" id="fragen" hidden>
+    <div class="seitenkopf"><div><h1 data-t="seite_fragen"></h1><p class="leise" data-t="frage_hilfe"></p></div><button id="frageweg" data-t="leeren" hidden></button></div>
+    <div class="tafel" id="chatmodell" hidden><div class="einst"><div><b data-t="modell_titel"></b><p role="status"></p></div><button data-t="modell_laden"></button><progress max="100"></progress></div></div>
+    <div id="fragefläche">
+      <div>
+        <div id="fragebeispiele"></div>
+        <div id="gespräch" role="log"></div>
+        <form id="frageform"><input type="text" id="frage" maxlength="200" autocomplete="off"><button class="primär" data-t="fragen_los"></button><button type="button" id="quellenauf" aria-controls="quellen" aria-expanded="false" data-t="quellen" hidden></button></form>
+      </div>
+      <aside id="quellen" aria-labelledby="quellentitel" hidden>
+        <div><h2 id="quellentitel" data-t="quellen"></h2><button id="quellenzu" data-t="schließen"></button></div>
+        <div id="quellenliste"></div>
+      </aside>
+    </div>
   </section>
 
   <section class="seite" id="läufe" hidden>
@@ -896,6 +955,7 @@ function seite(name) {
   for (const k of alle("nav button")) k.dataset.seite === ($("#" + name).dataset.eltern || name) ? k.setAttribute("aria-current", "page") : k.removeAttribute("aria-current");
   korbZeigen(vorher);
   meldungZeigen(vorher);
+  if (name === "fragen") zurNeuesten(true);
 }
 
 function meldungZeigen(s) {
@@ -1166,8 +1226,11 @@ function vergleichZeigen(s) {
 /** Kommt einmal beim Start aus builds.json. */
 let top_ = null;
 const arsenal = new Map(), modulInfo = new Map(), heldInfo = new Map();
-function topLaden(daten, waffen, module, helden) {
+function topLaden(daten, waffen, module, helden, punkte, texte) {
+  chatTexte = texte;
   top_ = daten;
+  kartenpunkte = punkte;
+  namenliste = null;
   for (const alt of [arsenal, modulInfo, heldInfo]) alt.clear();  // kommt nach einem Patch ein zweites Mal
   delete $("#raster").dataset.sprache;
   for (const h of helden) heldInfo.set(h.name, h);
@@ -1239,9 +1302,17 @@ function klappe(kopf, inhalt, offen) {
 
 function quelle(s, adresse, tag) {
   const seite = new URL(adresse).hostname.replace(/^www\./, "").replace("steamstore-a.akamaihd.net", "Steam");  // Nexons Ankündigungen liegen dort
-  const k = knopf(`${s.t.quelle_kurz}: ${seite}, ${datum(s, tag)}`, () => senden("quelle", adresse));
+  const k = knopf(`${s.t.quelle_kurz}: ${seite}${tag ? `, ${ungefähr(s, tag)}` : ""}`, () => senden("quelle", adresse));
   k.title = s.t.quelle;
+  k.classList.add("quelle");
+  k.dataset.adresse = adresse;
   return k;
+}
+
+/** Das Spielwissen kennt oft nur Monat oder Jahr. */
+function ungefähr(s, tag) {
+  const [jahr, monat, genau] = tag.split("-");
+  return genau ? datum(s, tag) : monat ? new Date(jahr, monat - 1).toLocaleDateString(s.sprache, { month: "long", year: "numeric" }) : jahr;
 }
 
 function topZeigen(s) {
@@ -1862,6 +1933,593 @@ function sucheÖffnen() {
   }, "");
 }
 
+/* Fragen: Der Chat sucht nur in den Daten, die schon im Fenster liegen. Nichts verlässt den PC.
+   Findet er nichts, vergleicht verstehen.py die Frage mit bekannten. Die Antwort kommt trotzdem von hier. */
+const HÖCHSTENS = 30;  // so viele Fragen bleiben stehen
+let kartenpunkte = null, namenliste = null, letzte = null, fragenummer = 0;
+let chatSprache = null, chatTexte = {};
+const BEDENKZEIT = 450, GEDULD = 8000, ruhig = matchMedia("(prefers-reduced-motion: reduce)");  // ms
+const wartend = new Map();  // Fragen, die gerade gedeutet werden, siehe fragen()
+
+const satz = (text) => " " + glatt(text).replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\btra(il|li)s?\b/g, "trials").trim() + " ";  // häufigster Vertipper
+
+/** Jeder Name, den eine Frage nennen kann: Schreibweise → was so heißt. Längere Namen gehen vor. */
+function namenSammeln() {
+  const liste = new Map(), dazu = (text, art, name) => {
+    const k = satz(text).trim(), da = liste.get(k) || [];
+    if (k.length > 2 && !da.some((e) => e.art === art && e.name === name)) liste.set(k, [...da, { art, name }]);
+  };
+  for (const h of heldInfo.keys()) { dazu(h, "held", h); if (!heldInfo.has(grundfigur(h))) dazu(grundfigur(h), "held", h); }
+  for (const w of arsenal.values()) for (const n of [w.name, w.de]) { dazu(n, "waffe", w.name); dazu(n.replace(/^(The|Der|Die|Das) /, ""), "waffe", w.name); }
+  for (const modus of ["Trials", "Onslaught"]) for (const n of Object.keys(kartenpunkte[modus])) { dazu(n, "karte", n); dazu(n.replace(/^(Skill Enhancement|Limit Break): /, ""), "karte", n); }
+  for (const [name, m] of modulInfo) for (const n of [name, ...m.map((x) => x.de)]) { dazu(n, "modul", name); dazu(n.replace(/\s*\(.*/, ""), "modul", name); }
+  return [...liste].sort((a, b) => b[0].length - a[0].length);
+}
+
+/** Wie viele Buchstaben muss man ändern, damit aus a b wird? */
+function abstand(a, b) {
+  let reihe = [...b].map((_, i) => i + 1);
+  for (let i = 0; i < a.length; i++) {
+    let links = i + 1, schräg = i;
+    reihe = reihe.map((oben, j) => { const neu = Math.min(oben + 1, links + 1, schräg + (a[i] !== b[j])); schräg = oben; return links = neu; });
+  }
+  return reihe.at(-1);
+}
+
+/** {gefunden, rest}: die genannten Namen und was von der Frage übrig bleibt. Erst genau, dann mit kleinen Tippfehlern. */
+function erkennen(frage) {
+  namenliste ??= namenSammeln();
+  const gefunden = [];
+  let rest = frage;
+  for (const [text, was] of namenliste) for (const form of [text, text + "s"]) if (rest.includes(` ${form} `)) { gefunden.push(...was); rest = rest.replace(` ${form} `, " | "); }
+  if (!gefunden.length) {
+    const worte = rest.trim().split(" ");
+    let beste = null;
+    for (const [text, was] of namenliste) {
+      const n = text.split(" ").length, erlaubt = text.length > 8 ? 2 : text.length > 4 ? 1 : 0;
+      if (erlaubt) for (let i = 0; i + n <= worte.length; i++) {
+        const stück = worte.slice(i, i + n).join(" ");
+        if (Math.abs(stück.length - text.length) > erlaubt || ALLTAG.test(stück)) continue;
+        const a = abstand(stück, text);
+        if (a <= erlaubt && (!beste || a < beste.a)) beste = { a, was, stück };
+      }
+    }
+    if (beste) { gefunden.push(...beste.was); rest = rest.replace(` ${beste.stück} `, " | "); }
+  }
+  return { gefunden, rest };
+}
+
+// Muster für beide Sprachen. satz() hat Umlaute und Satzzeichen schon entfernt.
+const ALLTAG = /^(waffen?|karten?|cards?|module?|builds?|descendants?|welche[rsn]?|beste[rsn]?|gute[rsn]?|starke?|weapons?|trials|onslaught|bosse?|farmen|which|where|about|should|skills?)$/;
+const FRAGE = {
+  karte: /\b(karten?|cards?)\b/, build: /\b\w*(builds?|loadouts?|module?n?|mods?|ausrustung|gear)\b/,
+  skills: /\b(skills?|fertigkeit\w*|fahigkeit\w*|passiv\w*|abilit\w*|perks?|was (kann|macht)|what (can|does))\b/, werte: /\b(werte?|stats?|leben|lp|hp|mp|schilde?|shields?|def|ver|verteidigung|magazin\w*|feuerrate|fire rate|nachlade\w*|reload|reichweite|range|atk|ang)\b/,
+  videos: /\bvideos?\b/, gut: /\b(gute?r?|good|starke?r?|strong|schlechte?r?|bad|rang|rank|tier|meta|lohnt|worth|besser\w*|better)\b/,
+  beste: /\b(best\w*|besser\w*|better|stark\w*|strong\w*|top|meta|tier|rang\w*|rank\w*|gut\w*|good|empf\w+|recommend\w*|should|soll\w*)\b/,
+  patch: /\b(patch\w*|\w*nerf\w*|\w*buff\w*|geandert|anderung\w*|chang\w*|was ist neu|what s new)\b/, wo: /\b(wo|woher|where|dropp?\w*|bekomm\w*|krieg\w*)\b/,
+  figur: /\b(descendants?|figur\w*|charakter\w*|characters?|helden?|nachfahren?|wer|who)\b/, waffe: /\b(\w*waffen?|weapons?|guns?)\b/,
+  mein: /\b(meine?[nmr]? (descendant|figur|charakter|held|build)|my (descendant|character|build)|fur mich|for me)\b/,
+  weiter: /^ (und|and|was ist mit|what about|how about) /,
+};
+const ZWECKE = { Bosse: /\b(boss\w*|koloss\w*|coloss(?!eum)\w*)\b/, Farmen: /\b(farm\w*|mobb\w*|mobs?|aoe|flachenschaden)\b/, Trials: /\btrials?\b/, Onslaught: /\bonslaught\b/ };
+const ELEMENT = { Feuer: /\b(feuer|fire)\b/, Kälte: /\b(kalte|chill|eis|ice)\b/, Gift: /\b(gift|toxic|poison)\b/, Elektro: /\b(elektro|elektrizitat|electric)\b/ };
+const WAFFENART = { Sturmgewehr: /sturmgewehr|assault rifle/, Maschinenpistole: /maschinenpistole|submachine gun|\bsmg\b/, Maschinengewehr: /maschinengewehr| machine gun|\blmg\b/, Pistole: /\bpistole|handgun/,
+  Revolver: /revolver|hand cannon/, Spähergewehr: /spahergewehr|scout rifle/, Scharfschützengewehr: /scharfschutzengewehr|sniper/, Schrotflinte: /schrotflinte|shotgun/, "Werfer/Kanone": /\bwerfer|kanone\b|launcher/,
+  Strahlengewehr: /strahlengewehr|beam rifle/, "Taktisches Gewehr": /taktisches gewehr|tactical rifle/, Nahkampf: /nahkampf|melee|schwert|sword/ };
+const HILFSFRAGE = { bann: /^(?!.*(makro|macro|handel|trad|account shar)).*(\b(ge)?bann\w*|\bban\b|sperr\w*|\b(verlier\w*|lose)\b.* (account|konto)\b|erlaubt|allowed|cheat)/, falsch: /(falsche karte|wrong card)/, farben: /\b(farben?|colou?rs?|rahmen)\b/, punkte: /\b(wie|woher|how|where)\b.*\b(punkte|points)\b/,
+  tasten: /\b(tasten?|hotkeys?|keys|f7|f8|f9|f10)\b/, kein_tipp: /\b(keine? tipps?|no tips?)\b/, schaden: /\b(schaden|damage|dmg)\b.*\b(mess\w*|aufnehm\w*|record\w*|measure\w*)|\b(messe?|measure|record)\b.*\b(schaden|damage|dmg)/,
+  lauf: /lauf war|good run|bad run/, start: /leg\w* ich los|get started|(funktioniert|bedien\w*) die app|use (the|this) app/ };
+/** Was im Text zuerst genannt wird: Bei "Und für Bosse?" steht die alte Frage noch dahinter. */
+const welche = (muster, text) => Object.keys(muster).filter((k) => muster[k].test(text)).sort((a, b) => text.search(muster[a]) - text.search(muster[b]))[0];
+const einmalig = (liste) => [...new Set(liste)];
+const alt = (b) => !!(b.veraltet || b.überholt);
+
+/* Einfache Fragen: Plaudern, Begriffe, Anzahlen, Uhrzeit, Rechnen. Die Texte stehen als frage_... und begriff_... in einfach.py. */
+const PLAUDERN = {
+  ok: /^ (ja|jo|yes|yep|genau|stimmt|right|ok|okay|oki|achso|ach so|aha|alles klar|verstehe|verstanden|got it|i see|alright|cool|nice|super|perfekt|perfect) $/,
+  sprache: /^(?!.*\b(spiel\w*|game|tfd|app|synchron\w*|untertitel|subtitles?|stimmen?|voice|audio|wechsel\w*|umstell\w*|einstell\w*|change|switch|set)\b)(?=.*\b(deutsch|german|englisch|english|sprachen?|languages?)\b).*\b(du|dich|dir|you|antwort\w*|schreib\w*|sprich\w*|sprech\w*|red(e|en|est)|speak|write|answer|reply|talk)\b|^ (auf |in )?(deutsch|german|englisch|english)( bitte| please)? $/,
+  hallo: /^ (hallo|hi|hey|hello|yo|moin|servus|na|guten (tag|morgen|abend)|good (morning|evening))( \w+)? $/, danke: /^ (ok |okay |super |cool |gut )?(danke\w*|vielen dank|thanks?|thank you|thx)( \w+){0,3} $/,
+  tschüss: /^ (tschuss|ciao|bye|goodbye|bis (dann|bald|spater)|gute nacht|good night|see you)( \w+)? $/, gehts: /wie geht s|wie geht es dir|how are you|wie lauft s bei dir/,
+  wer: /wer bist du|was bist du|wie heisst du|wie heißt du|bist du (eine? )?(ki|ai|bot|mensch)|who are you|what are you |are you (an? )?(ai|bot|human)|what s your name|wer hat dich/,
+  kann: /was kannst du|was weißt du|was weisst du|was kann ich (dich )?fragen|womit kannst du|what can you do|what do you know|what can i ask|^ (hilfe|help) $/,
+};
+const BEGRIFF = {
+  trials: /\btrials?\b/, onslaught: /\bonslaught\b/, arche: /\barche parameter/, descendant: /\b(descendants?|nachfahren?)\b/, ultimate: /\bultimate\b/, transzendent: /\b(transzendent\w*|transcendent\w*)\b/,
+  reaktor: /\b(reaktor\w*|reactors?)\b/, komponenten: /\b(komponenten?|components?)\b/, auslöser: /\b(ausloser\w*|trigger\w*)\b/, modul: /\b(module?[ns]?|mods?)\b/, build: /\bbuilds?\b/, loadout: /\bloadouts?\b/,
+  koloss: /\b(koloss\w*|coloss(?!eum)\w*|bosse?s?)\b/, munition: /\b(munition\w*|ammo|rounds)\b/, elemente: /\b(elemente?s?|attribute?n?s?)\b/, typen: /\b(arche typ\w*|fertigkeitstyp\w*|skill typ\w*|fusion|singular|dimension|tech)\b/,
+  krit: /\b(krit\w*|crits?|critical)\b/, mehrfachtreffer: /\b(mehrfachtreffer|multi hits?)\b/, schwachpunkt: /\b(schwachpunkte?|weak ?(points?|spots?))\b/, abklingzeit: /\b(abklingzeit|cooldowns?|cd)\b/, mp: /\bmp\b/, def: /\b(ver|def)\b/,
+  dps: /\bdps\b/, aoe: /\baoe\b/, meta: /\bmeta\b/, nerf: /\bnerf\w*\b/, buff: /\bbuff\w*\b/, farmen: /\b(farmen|farming|grind\w*)\b/, mobbing: /\bmobb?(ing|en|s)?\b/, pvp: /\bpvp\b/,
+};
+const ERKLÄREN = /\b(was (ist|sind|macht|machen|bringt|bringen|bedeute[nt]?|heißt|heisst)|bedeutet|erklar\w*|explain|what (is|are|s|does)|whats|meaning|wie (funktionier\w*|geht|gehen)|how (does|do)|unterschied|difference)\b/;
+const ANZAHL = /\b(wie ?viele?|how many|anzahl)\b/, ALLE = /\b(gibt es|gibts|are there|alle|all|liste|list)\b/;
+const RECHNUNG = /^\s*(?:was ist|wie ?viel (?:ist|sind)|what is|what's|how much is)?\s*(-?\d+(?:[.,]\d+)?)\s*(\+|plus|-|−|minus|\*|x|×|mal|times|\/|:|÷|geteilt durch|divided by|(?:%|prozent|percent) (?:von|of))\s*(-?\d+(?:[.,]\d+)?)\s*[=?.!]*\s*$/i;
+
+function rechnen(s, eingabe) {
+  const [, a, zeichen, b] = RECHNUNG.exec(eingabe) || [];
+  if (!a) return;
+  const [x, y] = [a, b].map((z) => Number(z.replace(",", "."))), z = zeichen.toLowerCase();
+  const wert = /^(\+|plus)$/.test(z) ? x + y : /^(-|−|minus)$/.test(z) ? x - y : /^(\*|x|×|mal|times)$/.test(z) ? x * y : /von|of/.test(z) ? x * y / 100 : x / y;
+  gedächtnis.zahl = Number.isFinite(wert) ? wert : null;  // für "und mal 3"
+  return Number.isFinite(wert) ? `${eingabe.trim().replace(/[\s=?.!]+$/, "")} = ${wert.toLocaleString(s.sprache, { maximumFractionDigits: 4 })}` : s.t.frage_durch_null;
+}
+
+const namensknöpfe = (namen, text, klick) => { const chips = neu("div", "chips"); chips.append(...namen.map((n) => knopf(text(n), () => klick(n)))); return chips; };
+
+/** Antwort auf eine einfache Frage oder nichts. */
+function einfachAntworten(s, eingabe, frage, rest, gefunden) {
+  const rechnung = rechnen(s, eingabe);
+  if (rechnung) return [neu("p", "", rechnung)];
+  if (gefunden.length) return;
+  const plaudern = Object.keys(PLAUDERN).find((k) => PLAUDERN[k].test(frage));
+  if (plaudern) return Object.assign([neu("p", "", s.t["frage_" + plaudern]), ...(["hallo", "wer", "kann"].includes(plaudern) ? [beispiele(s)] : [])], { fertig: true });
+  if (/wie spat|wieviel uhr|wie viel uhr|what time is it|uhrzeit/.test(frage)) return [neu("p", "", new Date().toLocaleTimeString(s.sprache, { hour: "2-digit", minute: "2-digit" }))];
+  if (/welche[rn]? tag (ist|haben)|(welches|der wievielte) datum|den wievielten|what day is it|what s the date|today s date/.test(frage)) return [neu("p", "", new Date().toLocaleDateString(s.sprache, { dateStyle: "full" }))];
+  if (/welche version|what version|which version|version der app|app version/.test(frage)) return [neu("p", "", mitWerten(s.t.frage_version, { version: s.version }))];
+  if (/(welche[rn]?|aktuelle[rnms]*|which|what|current) patch/.test(frage) && !/generft|gebufft|neu|new/.test(frage)) return [neu("p", "", mitWerten(s.t.frage_patchstand, { patch: top_.patch, datum: datum(s, top_.stand) }))];
+  const art = welche(WAFFENART, rest), waffen = [...arsenal.values()].filter((w) => !art || w.art === art).map((w) => w.name), figuren = einmalig([...heldInfo.keys()].map(grundfigur)).sort();
+  if (ANZAHL.test(rest)) {
+    const was = art || /\b(waffen?|weapons?|guns?)\b/.test(rest) ? [art ? waffenart(s, art) : s.t.art_waffe, waffen.length] : /\b(module?n?|mods?)\b/.test(rest) ? [s.t.module, modulInfo.size] : /\bbuilds?\b/.test(rest) ? [s.t.builds, top_.builds.length + top_.waffen_builds.length]
+      : /\bvideos?\b/.test(rest) ? [s.t.videos, top_.videos.length] : /\b(descendants?|figuren|charakter\w*|characters?|helden|nachfahren)\b/.test(rest) ? ["Descendants", figuren.length] : null;
+    if (was) return [neu("p", "", mitWerten(s.t.frage_anzahl, { was: was[0], zahl: was[1] }))];
+  }
+  if (ALLE.test(rest) && !FRAGE.beste.test(rest) && !/build/.test(rest) && !FRAGE.patch.test(rest)) {
+    if (art) return [neu("p", "", mitWerten(s.t.frage_anzahl, { was: waffenart(s, art), zahl: waffen.length })), namensknöpfe(waffen, (n) => topName(s, n), waffeÖffnen)];
+    if (/\b(waffen?|weapons?|guns?)\b/.test(rest)) return [neu("p", "", mitWerten(s.t.frage_anzahl, { was: s.t.art_waffe, zahl: waffen.length })), namensknöpfe(einmalig([...arsenal.values()].map((w) => w.art)).sort(), (a) => waffenart(s, a), (a) => fragen(waffenart(s, a)))];
+    if (BEGRIFF.modul.test(rest)) return [neu("p", "", mitWerten(s.t.frage_anzahl, { was: s.t.module, zahl: modulInfo.size })), neu("p", "fließ", s.t.begriff_modul)];
+    if (BEGRIFF.elemente.test(rest)) return [neu("p", "fließ", s.t.begriff_elemente)];
+    if (/\b(descendants?|figuren|charakter\w*|characters?|helden|nachfahren)\b/.test(rest) && !welche(ELEMENT, rest)) return [neu("p", "", mitWerten(s.t.frage_anzahl, { was: "Descendants", zahl: figuren.length })), namensknöpfe(figuren, (n) => n, figurÖffnen)];
+  }
+  const begriffe = Object.keys(BEGRIFF).filter((k) => BEGRIFF[k].test(rest)), allein = begriffe.length === 1 && !rest.replace(BEGRIFF[begriffe[0]], "").trim();
+  if (begriffe.length && (allein || ERKLÄREN.test(rest) && !FRAGE.karte.test(rest) && !/\b(best\w*|stark\w*|gut\w*|neu\w*|new|good|strong\w*|gegen|against|wurde\w*|got|generft\w*|gebufft\w*|nerfed|buffed|geandert|changed)\b/.test(rest)))
+    return begriffe.slice(0, 3).map((k) => neu("p", "fließ", s.t["begriff_" + k]));
+}
+
+/** Die Antwort als Liste von Bausteinen fürs Fenster. */
+function antworten(s, eingabe) {
+  let frage = satz(eingabe).replace(/ ich glaube? | i think /, " ").replace(/^ (hallo|hi|hey|hello|moin|servus) (?=\S+ \S+ \S)/, " ");  // sonst gilt der Gruß als gesuchtes Thema
+  let { gefunden, rest } = erkennen(frage);
+  const eigen = rest;
+  if (letzte && FRAGE.weiter.test(frage)) {  // "Und für Bosse?" meint noch dieselbe Figur, "Und Gley?" noch dieselbe Frage
+    rest += letzte.rest;
+    if (!gefunden.length) gefunden = letzte.gefunden;
+  }
+  letzte = { gefunden, rest };
+  const ist = (was) => FRAGE[was].test(rest), von = (art) => einmalig(gefunden.filter((e) => e.art === art).map((e) => e.name)).slice(0, 3);
+  const hilfe = !gefunden.length && welche(HILFSFRAGE, rest), einfach = !hilfe && einfachAntworten(s, eingabe, frage, rest, letzte.gefunden);
+  // fertig: Das Spielwissen soll hier nicht mitreden. genau: Es steht nur darunter, die Antwort kommt aus den Daten der App.
+  letzte.fertig = !!hilfe || !!rechnen(s, eingabe) || einfach && einfach.fertig || FRAGE.weiter.test(frage);
+  letzte.genau = gefunden.length > 0 && !rest.replace(/[| ]/g, "") || (!ERKLÄREN.test(rest) || ist("beste") && ist("build")) && !ist("wo") && ["karte", "build", "patch", "werte", "skills", "videos", "beste"].some(ist);
+  if (einfach) return einfach;
+  if (hilfe) return [neu("p", "fließ", s.t[`hilfe_${hilfe}_text`]), knopf(s.t.seite_hilfe, () => hilfeÖffnen(hilfe))];
+  const helden = von("held"), waffen = von("waffe"), karten = von("karte"), module = von("modul");
+  if (!gefunden.length && s.wahl.held && ist("mein")) helden.push(s.wahl.held);
+  const f = { ist, rest, zweck: welche(ZWECKE, rest), art: welche(WAFFENART, rest), stil: /\bwaffen ?build|weapon build|gun build/.test(rest) ? "Waffe" : /\bskill ?build/.test(rest) ? "Skill" : null, waffen, thema: themaVon(eigen) };
+  if (karten.length && (ist("karte") || !(helden.length || waffen.length || module.length))) return karten.flatMap((k) => karteErklären(s, k));
+  const karteDazu = karten.flatMap((k) => karteErklären(s, k));
+  if (helden.length) return helden.flatMap((h) => heldErklären(s, h, f, helden.length > 1));
+  if (waffen.length) return [...waffen.flatMap((w) => waffeErklären(s, w, f, waffen.length > 1)), ...(waffen.length > 1 ? [knopf(s.t.vergleichen, () => { sicht.vergleich = waffen; const zeigen = öffnen("waffenvergleich"); waffenVergleichZeigen(vorher); zeigen(); }, "primär")] : []), ...karteDazu];
+  if (module.length) return [...module.flatMap((m) => modulErklären(s, m, f)), ...karteDazu];
+  if (ist("karte")) return besteKarten(s, f);
+  if (ist("patch")) return patchErklären(s, rest);
+  const element = welche(ELEMENT, rest);
+  if (ist("figur") && (element || ist("beste"))) return besteHelden(s, element, f.zweck);
+  if ((ist("waffe") || f.art) && !ist("build") && !ist("wo") && (ist("beste") || f.art)) return besteWaffen(s, f);
+  if (ist("build")) return buildsZeigen(s, top_.builds, f, "");
+  return nachschlagen(s, rest);
+}
+
+/** Bis zu drei Builds. Passt keiner genau, stehen die übrigen da, und das steht auch dabei. */
+function buildsZeigen(s, builds, f, wer) {
+  const genau = builds.filter((b) => (!f.zweck || b.zweck.includes(f.zweck)) && (!f.stil || b.stil === f.stil) && (!f.waffen.length || f.waffen.some((w) => b.waffen.includes(w))) && (!f.art || b.waffen.some((w) => artVon(w) === f.art))
+    && (!f.thema.length || f.thema.some((t) => satz([b.titel, b.reaktor, ...(b.hinweis || []), ...b.module.flatMap((m) => [m, topName(s, m)])].join(" ")).includes(t))));
+  const liste = (genau.length ? genau : builds).toSorted((a, b) => alt(a) - alt(b));  // sonst bleibt die Reihenfolge: neueste zuerst
+  if (!liste.length) return [neu("p", "", s.t.kein_figurbuild)];
+  const kasten = neu("div", "liste");
+  kasten.append(...liste.slice(0, 3).map((b) => buildZeile(s, b, false, false)));
+  return [neu("p", "", mitWerten(s.t[genau.length ? "frage_builds" : "frage_builds_andere"], { zahl: liste.length })), kasten,
+    ...(liste.length > 3 ? [knopf(s.t.alle_builds, () => { const zeigen = öffnen("top"); figurSuchen(wer); if (genau.length) sicht.zweck = f.zweck || ""; topZeigen(vorher); zeigen(); })] : [])];
+}
+
+function rangSatz(s, held) {
+  const rang = top_.ränge.find(([figur]) => figur === grundfigur(held));
+  return neu("p", "", rang ? mitWerten(s.t[rang[2] === "–" ? "frage_rang_eins" : "frage_rang"], { name: grundfigur(held), stufe: rang[1], zweite: rang[2] }) : mitWerten(s.t.frage_ohne_rang, { name: grundfigur(held) }));
+}
+
+const videoLinks = (s, videos) => videos.length ? videos.slice(0, 5).map((v) => knopf(`${v.titel} (${v.kanal}, ${datum(s, v.datum)})`, () => senden("quelle", v.quelle), "link")) : [neu("p", "", s.t.frage_keine_videos)];
+
+function werteListe(paare) {
+  const feld = neu("dl", "werte");
+  feld.append(...paare.map(([name, wert]) => { const e = neu("div"); e.append(neu("dt", "", name), neu("dd", "", wert)); return e; }));
+  return feld;
+}
+
+function heldErklären(s, held, f, mehrere) {
+  const h = heldInfo.get(held), name = benennen(s, "held", held), teile = [neu("h2", "", name)], mehr = knopf(mitWerten(s.t.frage_mehr, { name }), () => figurÖffnen(held));
+  if (f.ist("wo")) teile.push(neu("p", "", s.t.frage_woher));
+  if (h && !f.ist("build") && /\b(elemente?|attribute?|elements?|typ|type)\b/.test(f.rest) || h && !f.ist("build") && welche(ELEMENT, f.rest)) {
+    const alle = (feld) => einmalig(h.skills.map((k) => zweisprachig(s, k[feld]))).filter(Boolean).join(", ");
+    return [...teile, neu("p", "", mitWerten(s.t.frage_elemente, { elemente: alle("element"), typen: alle("typ") })), mehr];
+  }
+  if (h && f.ist("werte") && !f.ist("build")) teile.push(werteListe(Object.entries(h.werte).map(([n, zahl]) => [s.t["wert_" + n], Math.round(zahl).toLocaleString(s.sprache)])), neu("p", "leise", mitWerten(s.t.werte_stufe, { stufe: h.stufe })));
+  else if (h && f.ist("skills") && !f.ist("build") && !f.stil) {
+    const nummer = /\b(?:skill|fertigkeit|fahigkeit|ability) ([1-4])\b|\b([1-4]) (?:skill|fertigkeit|fahigkeit|ability)\b/.exec(f.rest), eine = nummer ? (nummer[1] || nummer[2]) - 1 : /\bpassiv/.test(f.rest) ? 4 : -1;
+    teile.push(...h.skills.filter((_, i) => eine < 0 || i === eine).map((k) => {
+      const e = neu("div", "eintrag");
+      e.append(neu("b", "", zweisprachig(s, k.name)), neu("p", "leise", [h.skills.indexOf(k) < 4 ? "Skill " + (h.skills.indexOf(k) + 1) : s.t.passiv, zweisprachig(s, k.element), zweisprachig(s, k.typ)].filter(Boolean).join(", ")), neu("p", "fließ", zweisprachig(s, k.text)));
+      return e;
+    }));
+  } else if (f.ist("videos")) teile.push(...videoLinks(s, top_.videos.filter((v) => v.figuren.some((x) => grundfigur(x) === grundfigur(held)))));
+  else {
+    if (!f.ist("build") || f.ist("gut") || mehrere) teile.push(rangSatz(s, held));
+    if (!mehrere) teile.push(...buildsZeigen(s, buildsFür(held), f, grundfigur(held)));
+  }
+  return [...teile, mehr];
+}
+
+const WOHER = /drop|shop|erforsch|research|handel|trad|belohn|reward|rotation|beute|loot/i;
+
+function waffeErklären(s, name, f, mehrere) {
+  const w = arsenal.get(name), teile = [neu("h2", "", topName(s, name)), neu("p", "leise", [s.t["stufe_" + w.stufe], waffenart(s, w.art), munition(s, w)].filter(Boolean).join(", "))];
+  const mehr = knopf(mitWerten(s.t.frage_mehr, { name: topName(s, name) }), () => waffeÖffnen(name)), fakten = top_.fakten.filter((x) => x.waffen.includes(name));
+  if (top_.ausgemustert.includes(name)) teile.push(neu("p", "nachteil", s.t.ausgemustert));
+  if (f.ist("wo")) {
+    const woher = fakten.filter((x) => x.text.some((t) => WOHER.test(t)));
+    teile.push(...(woher.length ? woher.slice(0, 3).map((x) => fakt(s, x)) : [neu("p", "", s.t.frage_woher)]));
+  } else if (f.ist("patch")) {
+    const patches = top_.änderungen.filter((a) => a.waffe === name);
+    teile.push(...(patches.length ? patches.slice(0, 4).map((a) => änderung(s, a, false)) : [neu("p", "", s.t.frage_kein_patch)]));
+  } else if (f.ist("werte") && !f.ist("build")) teile.push(werteListe(WERTE.filter((n) => w.werte[n] !== undefined).map((n) => [wertname(s, w, n), wert(s, w, n)])), neu("p", "leise", s.t.frage_werte));
+  else if (f.ist("videos")) teile.push(...videoLinks(s, top_.videos.filter((v) => v.waffen.includes(name))));
+  else {
+    const wertungen = top_.waffen.find((x) => x.name === name)?.wertungen || [], chips = neu("div", "chips");
+    chips.append(...wertungen.map((x) => neu("span", "marke", einstufung(s, x))));
+    if (!f.ist("build") && !f.ist("skills")) teile.push(wertungen.length ? chips : neu("p", "", s.t.frage_ohne_wertung), ...fakten.toSorted((a, b) => a.veraltet - b.veraltet).slice(0, mehrere ? 1 : 3).map((x) => fakt(s, x)));
+    if (w.fähigkeit && !f.ist("build")) teile.push(neu("b", "", zweisprachig(s, w.fähigkeit)[0]), neu("p", "fließ", zweisprachig(s, w.fähigkeit)[1]));
+    if (!mehrere && !f.ist("skills")) {
+      const alle = buildsZu(name), genau = alle.filter((b) => !f.zweck || b.zweck.includes(f.zweck)), liste = neu("div", "liste");
+      liste.append(...(genau.length ? genau : alle).toSorted((a, b) => alt(a) - alt(b)).slice(0, 3).map((b) => waffenbuild(s, b, false)));
+      teile.push(...(alle.length ? [neu("p", "", mitWerten(s.t[genau.length ? "frage_builds" : "frage_builds_andere"], { zahl: (genau.length ? genau : alle).length })), liste] : [neu("p", "", s.t.kein_waffenbuild)]));
+    }
+  }
+  return [...teile, mehr];
+}
+
+function modulErklären(s, name, f) {
+  const m = modulInfo.get(name), nur = einmalig(m.flatMap((x) => x.helden)), zahl = [...top_.builds, ...top_.waffen_builds].filter((b) => b.module.includes(name) || b.waffenmodule?.includes(name)).length;
+  const inFiguren = top_.builds.some((b) => b.module.includes(name) || b.waffen.includes(name));
+  const klasse = (k) => [k.startsWith("Nahkampf-") && s.t.Nahkampf, zweisprachig(s, [...arsenal.values()].find((w) => w.munition[0] === k.replace("Nahkampf-", ""))?.munition || [k, k])].filter(Boolean).join(", ");  // Modulklassen heißen wie die Munition
+  const wirkung = [...Map.groupBy(m, (x) => zweisprachig(s, x.text))].map(([text, da]) => [text, einmalig(da.flatMap((x) => x.arten.length ? x.arten.map((a) => waffenart(s, a)) : x.klasse === "Nachfahre" ? [] : [klasse(x.klasse)]))]);
+  return [neu("h2", "", topName(s, name)), ...(f.ist("wo") ? [neu("p", "", s.t.frage_woher)] : []),
+    ...wirkung.map(([text, wofür]) => neu("p", "fließ", text + (wirkung.length > 1 && wofür.length ? ` (${wofür.join(", ")})` : ""))),
+    ...(nur.length ? [neu("p", "leise", mitWerten(s.t.frage_nur_für, { namen: nur.map((h) => benennen(s, "held", h)).join(", ") }))] : []),
+    neu("p", "", mitWerten(s.t.frage_modul_builds, { zahl })), ...(inFiguren ? [knopf(s.t.alle_builds, () => { const zeigen = öffnen("top"); figurSuchen(name); zeigen(); })] : [])];
+}
+
+const nurMit = (s, name) => kartenpunkte.nur[name] ? mitWerten(s.t.frage_nur_mit, { waffen: kartenpunkte.nur[name].waffen.map((w) => waffenart(s, w)).join(", ") }) : "";
+
+function karteErklären(s, name) {
+  const teile = [neu("h2", "", name)];
+  for (const modus of ["Trials", "Onslaught"]) {
+    const p = kartenpunkte[modus][name];
+    if (p) teile.push(neu("p", "", mitWerten(s.t.frage_karte, { modus, waffe: p[0].toLocaleString(s.sprache), skill: p[1].toLocaleString(s.sprache) })));
+  }
+  return [...teile, ...(nurMit(s, name) ? [neu("p", "", nurMit(s, name))] : []), neu("p", "leise", s.t.frage_karten_hinweis)];
+}
+
+function besteKarten(s, f) {
+  const modus = f.zweck === "Trials" || f.zweck === "Onslaught" ? f.zweck : s.wahl.modus;
+  const build = /\bskills?\b|fertigkeit|fahigkeit/.test(f.rest) ? "Skill" : FRAGE.waffe.test(f.rest) || f.stil === "Waffe" ? "Waffe" : s.wahl.build, spalte = build === "Skill" ? 1 : 0;
+  const liste = neu("ol", "fragekarten");
+  liste.append(...Object.entries(kartenpunkte[modus]).sort((a, b) => b[1][spalte] - a[1][spalte]).slice(0, 8).map(([name, p]) => {
+    const li = neu("li");
+    li.append(neu("strong", "", p[spalte].toLocaleString(s.sprache)), neu("span", "", name), ...(nurMit(s, name) && !spalte ? [neu("span", "leise", nurMit(s, name))] : []));
+    return li;
+  }));
+  return [neu("p", "", mitWerten(s.t.frage_karten, { modus, build: s.t[build] })), liste, neu("p", "leise", s.t.frage_karten_hinweis)];
+}
+
+function patchErklären(s, rest) {
+  const richtung = /nerf/.test(rest) ? "nerf" : /buff/.test(rest) ? "buff" : null;
+  return [neu("p", "", s.t.frage_patch), ...top_.änderungen.filter((a) => !richtung || a.richtung === richtung).slice(0, 5).map((a) => änderung(s, a, true)),
+    knopf(s.t.änderungen, () => { const zeigen = öffnen("top"); sicht.bereich = "änderungen"; topZeigen(vorher); zeigen(); })];
+}
+
+/** Ränge und Einstufungen gelten nicht je Spielmodus, Builds schon: Was kommt in den Builds dafür am häufigsten vor? */
+function meistgenutzt(s, zweck, holen) {
+  const zahl = new Map();
+  for (const b of top_.builds) if (!alt(b) && b.zweck.includes(zweck)) for (const n of holen(b)) zahl.set(n, (zahl.get(n) || 0) + 1);
+  const namen = [...zahl].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, wie]) => `${topName(s, n)} (${wie})`).join(", ");
+  return namen ? [neu("p", "", mitWerten(s.t.frage_meist, { zweck: s.t["zweck_" + zweck], namen }))] : [];
+}
+
+function besteHelden(s, element, zweck) {
+  const chips = neu("div", "chips"), rang = (h) => top_.ränge.find(([figur]) => figur === grundfigur(h))?.[1] || "–";
+  const namen = element ? einmalig([...heldInfo.values()].filter((h) => h.skills.some((k) => k.element[0] === element)).map((h) => grundfigur(h.name))).sort((a, b) => "SABCD–".indexOf(rang(a)) - "SABCD–".indexOf(rang(b)))
+    : top_.ränge.filter((r) => r[1] === "S").map((r) => r[0]);
+  chips.append(...namen.map((figur) => {
+    const held = heldInfo.has("Ultimate-" + figur) ? "Ultimate-" + figur : figur, k = knopf("", () => figurÖffnen(held));
+    k.append(bild(figur, s.felder.bilder[held]?.[0]), figur, neu("span", "leise", rang(figur)));
+    return k;
+  }));
+  return [...(zweck && !element ? meistgenutzt(s, zweck, (b) => [grundfigur(b.held)]) : []), neu("p", "", s.t[element ? "frage_element" : "frage_beste_helden"]), chips, neu("p", "leise", s.t.rangliste_hilfe)];
+}
+
+function besteWaffen(s, f) {
+  const liste = neu("div", "liste"), da = top_.waffen.filter((w) => !f.art || artVon(w.name) === f.art), teile = f.zweck ? meistgenutzt(s, f.zweck, (b) => b.waffen.filter((w) => !f.art || artVon(w) === f.art)) : [];
+  liste.append(...da.slice(0, 5).map((w) => {
+    const text = neu("div"), chips = neu("div", "chips"), k = knopf("", () => arsenal.has(w.name) && waffeÖffnen(w.name), "zeilenknopf");
+    chips.append(...w.wertungen.map((x) => neu("span", "marke", einstufung(s, x))));
+    if (top_.ausgemustert.includes(w.name)) chips.prepend(neu("span", "marke alt", s.t.richtung_weg));
+    text.append(neu("b", "", topName(s, w.name)), chips);
+    k.append(waffenbild(w.name), text);
+    return k;
+  }));
+  return [...teile, ...(da.length ? [neu("p", "", s.t.frage_beste_waffen), liste, neu("p", "leise", s.t.waffen_hilfe)] : [neu("p", "", s.t.frage_ohne_wertung)])];
+}
+
+const FÜLLWORT = /^(der|die|das|den|dem|des|ein\w*|ist|sind|war|was|wie|wer|wen|wann|wo|warum|welch\w*|kann|gibt|soll\w*|ich|mir|mich|man|und|oder|mit|von|vom|fur|auf|bei|beim|zum|zur|aus|nach|viel\w*|sich|nicht|the|are|was|what|how|who|why|when|where|which|can|does|should|you|and|for|with|from|about|there|get|bekomm\w*|gut\w*|best\w*|good|mein\w*|noch|mehr|much|many|spiel\w*|game|gegen|against|hat|habe\w*|has|have|had|bitte|please|zeig\w*|show|such\w*|find\w*|brauch\w*|need|want|neu\w*|new\w*|latest|aktuell\w*|gerade|jetzt|now|right|dein\w*|your|schnell|fast|quick\w*|any|some|gib|give|nehm\w*|pick|use|nutz\w*)$/;
+
+/** Die Wörter, auf die es ankommt, ohne Endung, damit "Kolosse" auch "Koloss" findet. */
+const stämme = (worte) => einmalig(worte.filter((w) => w.length > 2 && !FÜLLWORT.test(w))).map((w) => " " + (w.length > 5 ? w.slice(0, -2) : w));
+
+/** Was in einer Build-Frage noch steht, etwa "Ice Maiden": Dazu muss der Build passen, sonst wäre "passend" gelogen. */
+function themaVon(text) {
+  let ohne = text;
+  for (const muster of [...Object.values(WAFFENART), ...Object.values(ZWECKE), FRAGE.build, FRAGE.beste, FRAGE.gut, FRAGE.skills, FRAGE.waffe, FRAGE.figur, FRAGE.wo, FRAGE.karte]) ohne = ohne.replace(new RegExp(muster.source, "g"), " ");
+  return stämme(ohne.split(/[ |]+/));
+}
+
+/** Kein Name erkannt: In "Wissenswertes" nachsehen. Mindestens die Hälfte der wichtigen Wörter muss vorkommen, seltene zählen mehr. */
+function nachschlagen(s, rest) {
+  const worte = stämme(rest.split(" "));
+  const texte = top_.fakten.filter((x) => !x.veraltet).map((x) => [x, satz(x.text.join(" "))]), wiegt = worte.map((w) => Math.log(texte.length / (texte.filter(([, t]) => t.includes(w)).length || Infinity)));
+  const treffer = texte.map(([x, t]) => { const da = worte.map((w) => t.includes(w)); return [x, da.filter(Boolean).length * 2 >= worte.length && da.some(Boolean) ? da.reduce((n, d, i) => n + (d ? wiegt[i] : 0), 0) : 0]; })
+    .filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  letzte.offen = treffer.length ? "vielleicht" : "unbekannt";
+  return treffer.length ? [neu("p", "", s.t.frage_vielleicht), ...treffer.map(([x]) => fakt(s, x))] : [neu("p", "", s.t.frage_unbekannt), beispiele(s)];
+}
+
+/* Der Chat antwortet in der Sprache der Frage, auch wenn die App in der anderen steht. Es zählen nur Alltagswörter: Spielbegriffe wie "hard mode" benutzen auch Deutsche. */
+const DEUTSCH = /^(ich|du|er|es|wir|ihr|mir|mich|dir|dich|sich|uns|man|der|die|das|den|dem|des|ein|eine[nmrs]?|kein\w*|mein\w*|dein\w*|sein\w*|dies\w*|und|oder|aber|nicht|nur|noch|schon|auch|auf|aus|bei|beim|mit|ohne|nach|von|vom|vor|zu|zum|zur|im|am|um|bis|gegen|seit|durch|ab|als|wenn|weil|dass|ob|denn|doch|mal|bitte|danke|hallo|moin|servus|ja|nein|wie|was|wer|wen|wem|wo|woher|wohin|wann|warum|wieso|wieviel\w*|viele?|welche[rsnm]?|wof\w+|womit|ist|sind|bin|bist|war|waren|wird|werden|wurden?|hat|habe?|haben|hast|kann|kannst|k(ö|oe|o)nnen|muss|m(ü|ue)ssen|soll\w*|darf|will|gibt|gibts|geht|gehen|macht|machen|mache|bringt|bringen|bekomm\w*|krieg\w*|kommt|kommen|komme|nehmen|nehme|nutzen|brauch\w*|lohnt|lohnen|spielen|spiele|spielt|spiel|finde|finden|verkaufen|kaufen|kostet|kosten|kostenlos|schnell\w*|beste[rsnm]?|gut|gute[rsnm]?|schlecht\w*|stark|st(ä|ae|a)rk\w*|neue[rsnm]?|mehr|alle[nrs]?|jetzt|heute|immer|wieder|weg|raus|freischalten|freigeschaltet|frei|erkl(ä|ae|a)r\w*|bedeutet|bedeutung|unterschied\w*|funktionier\w*|besieg\w*|farmen|waffen?|karten?|figur\w*|schaden|leben|gegner|teile?|sprache|deutsch|schreib\w*|sag\w*|zeig\w*|welt|lager\w*|belohnung\w*|sprich\w*)$/;
+const ENGLISCH = /^(i|you|he|she|it|we|they|me|my|your|his|her|its|their|the|a|an|this|that|these|those|and|or|but|not|no|yes|please|thanks?|hello|of|to|for|from|with|without|on|at|by|into|about|after|before|against|than|if|because|how|what|whats|who|whose|where|when|why|which|is|are|am|was|were|be|been|do|does|did|don|doesn|didn|can|could|should|would|has|have|had|get|gets|got|getting|give|make|makes|use|used|using|need|needs|want|work|works|find|buy|sell|play|playing|cost|costs|worth|best|better|good|bad|strong|strongest|fast|fastest|quick|new|more|most|many|much|all|any|every|now|today|still|again|there|explain|mean|means|meaning|difference|beat|kill|weapons?|cards?|characters?|enemies|damage|english|speak|write|tell|show|free|nerfed|buffed|changed|removed)$/;
+function spracheVon(text) {
+  const wunsch = satz(text), deutsch = /\b(deutsch|german)\b/.test(wunsch), englisch = /\b(englisch|english)\b/.test(wunsch);
+  if (PLAUDERN.sprache.test(wunsch) && deutsch !== englisch) return deutsch ? "de" : "en";  // "Can you speak German?" will eine deutsche Antwort
+  let punkte = 0;
+  for (const wort of text.toLowerCase().replace(/the first descendant/g, " ").match(/\p{L}+/gu) || []) {
+    if (wort === "was" || wort === "die") punkte += .5;  // gibt es in beiden Sprachen
+    else if (/[äöüß]/.test(wort) || DEUTSCH.test(wort)) punkte++;
+    else if (ENGLISCH.test(wort)) punkte--;
+  }
+  return punkte > 0 ? "de" : punkte < 0 ? "en" : null;
+}
+
+/** Der Stand der App mit den Texten in der Sprache des Gesprächs. */
+function chatStand(text) {
+  chatSprache = spracheVon(text) || chatSprache || vorher.sprache;  // "bunny build" ist beides: Dann bleibt es, wie es war
+  const { t, ...namen } = chatTexte[chatSprache];
+  return { ...vorher, sprache: chatSprache, t, felder: { ...vorher.felder, ...namen } };
+}
+
+function beispiele(s) {
+  const chips = neu("div", "chips");
+  chips.append(...s.t.frage_beispiele.split("\n").map((b) => knopf(b, () => fragen(b))));
+  return chips;
+}
+
+/* Gedächtnis des Gesprächs, bis der Chat geleert wird. thema: worum es geht ("Ines"), davor: die letzte beantwortete Frage, wissen: kam die Antwort aus dem Spielwissen?,
+   angebot: die Einträge auf den Knöpfen, gezeigt: Titel der Einträge, die schon dastanden */
+const LEER = () => ({ thema: null, davor: null, wissen: false, angebot: [], gezeigt: [], unsicher: false });
+let gedächtnis = LEER();
+const FRAGEWORT = "wie|was|wo|woher|wohin|wofür|womit|wann|wer|wen|warum|wieso|welche[rnms]?|kann|gibt|ist|sind|hat|lohnt|muss|soll|how|what|where|when|who|why|which|can|is|are|does|do|should";
+const KORREKTUR = /^(?:(?:nein|nee|ne|no|sorry|ach|doch|halt)[\s,.!]+)*(?:ich\s+)?(?:mein(?:t)?e?|i\s+mean[t]?)\s+(?:eigentlich\s+|doch\s+)?/iu, WEITER = /^(?:und|and|was ist mit|wie sieht es (?:bei|mit)|what about|how about)\s+/iu;
+// "der" und "das" stehen nur für das Thema, wenn kein Hauptwort folgt: "Wo bekomme ich den?", nicht "den Reaktor"
+const FÜRWORT = new RegExp("(?<!\\p{L})(?:er|sie|ihn|ihm|he|she|him|them|they|it|(?<!gibt |gibts |geht |lohnt )es|(?:der|die|das|den|dem|dies|dies(?:er|e|es|en|em)|that|this|those|these|ihr|(?<=(?:beat|unlock|get|play|farm|build|use|is|for|with|about|buy) )her)(?=\\s+(?:so|was|viel|zurück|zurücksetzen|mir|ich|man|nicht|nochmal|mal|schon|jetzt|genauer|zusammen|aus|an|ein|hoch|leveln|upgraden|verbessern|craftbar|handeln|tauschen|gut|schlecht|stark|her|besiegen|farmen|bekommen|frei|freischalten|spielen|nutzen|benutzen|machen|kaufen|verkaufen|craften|bauen|wert|auch|noch|denn|eigentlich|überhaupt|besser|teuer|schnell|genau|oft|am|im|bei|gegen|good|bad|worth|work|do|drop)(?!\\p{L})|[\\s?.!]*$))(?!\\p{L})", "iu");
+const DAZU = /(?<!\p{L})(dafür|damit|dazu|davon|dagegen|darüber|dabei|for it|about it)(?!\p{L})/iu;
+const KNAPP = /^(warum|wieso|wo|woher|wie|wann|wer|welche|was|why|where|how|when|which|who)( (genau|denn|lange|oft|viele?|teuer|teile|das|kostet|geht|so|parts|long|much|many|often|exactly|cost))* $/, MEHR = /^ (noch |erzahl |sag |tell |give )?(mir |me )?(noch )?(mehr|more|weiter|was noch|noch was|what else|anything else)( (davon|dazu|daruber|infos?|details?|about it))* $|^ (bitte )?(erklar\w*|explain) (mir )?(das|es|it|that|this|more|mehr)( bitte| please| genauer| besser| nochmal| more| better)* $|^ genauer( bitte)? $/;
+
+/** Was mit dem Text im Zusammenhang gemeint ist: {frage} ausgeschrieben, {zeige} einen angebotenen Eintrag, {mehr} zum Thema oder {nein}. */
+function imZusammenhang(text) {
+  const { thema, davor, wissen, angebot } = gedächtnis, kurz = satz(text), dasselbe = { frage: text };
+  if (angebot.length) {
+    const wahl = gedächtnis.unsicher && /^ (ja|jo|jap|genau|yes|yep|yeah)( bitte| please| genau)? $/.test(kurz) ? Math.max(0, angebot.findIndex((w) => !gedächtnis.gezeigt.includes(w.frage))) : [/^ (nr |nummer |number )?1 $|\b(erste[ns]?|first)\b/, /^ (nr |nummer |number )?2 $|\b(zweite[ns]?|second)\b/, /^ (nr |nummer |number )?3 $|\b(dritte[ns]?|third|letzte[ns]?|last)\b/].findIndex((m) => kurz.split(" ").length < 7 && m.test(kurz));
+    if (angebot[wahl]) return { zeige: angebot[wahl] };
+  }
+  if (Number.isFinite(gedächtnis.zahl) && /^ (und |and )?(mal|times|plus|minus|geteilt durch|durch) \d+( \d+)? $/.test(kurz)) return { frage: `${gedächtnis.zahl} ${text.replace(WEITER, "")}`, still: true };
+  if (!davor) return dasselbe;
+  if (/^ (nein|nee|ne|no|nope|falsch|wrong|das meinte ich nicht|not that)( danke| thanks)? $/.test(kurz)) return { nein: true };
+  if (thema && MEHR.test(kurz)) return { frage: thema, mehr: true };
+  const korrigiert = KORREKTUR.test(text), rest = text.replace(KORREKTUR, "").replace(korrigiert ? "" : WEITER, "").trim(), weiter = !korrigiert && WEITER.test(text);
+  if (!rest || weiter && /^(mal|plus|minus|geteilt|times|[\d+*/-])/i.test(rest)) return dasselbe;
+  if (korrigiert && /^ (dich|dihc|dcih|you|dir) $/.test(satz(rest))) return { frage: /deutsch|german|englisch|english/i.test(davor) ? "Kannst du Deutsch und Englisch schreiben?" : "Wer bist du?", still: true };
+  const { gefunden } = erkennen(satz(rest)), alsFrage = new RegExp(`^(?:${FRAGEWORT})(?!\\p{L})`, "iu").test(rest);
+  // "Und Keelan?", "Ich meinte Ajax": dieselbe Frage mit einem anderen Namen. Bei Daten der App kann antworten() das schon selbst.
+  if (korrigiert && !wissen && thema && gefunden.length && rest.split(/\s+/).length < 5) return { frage: "Und " + rest, still: true };
+  if ((korrigiert || weiter && wissen) && !alsFrage && rest.split(/\s+/).length < 5) {
+    const neu = rest.replace(/[?!.]+$/, "");
+    if (thema && davor.toLowerCase().includes(thema.toLowerCase()) && !/^(für|for|in|bei|gegen|mit|with|against|auf|on)\s/i.test(neu)) { const i = davor.toLowerCase().indexOf(thema.toLowerCase()); return { frage: davor.slice(0, i) + neu + davor.slice(i + thema.length) }; }
+    return { frage: korrigiert ? neu : `${davor.replace(/[?!.]+$/, "")} ${neu}` };
+  }
+  const eigenes = gefunden.length || /\b(uhr|spat|time|datum|date|tag|day|version|patch\w*|app|crossplay|cross play|free|kostenlos|gratis|steam|ps ?[45]|playstation|xbox|multiplayer|offline)\b/.test(satz(rest)) || HILFSFRAGE.tasten.test(satz(rest)) || Object.values(PLAUDERN).some((m) => m.test(satz(rest))) || Object.values(BEGRIFF).some((m) => m.test(satz(rest))), offen = rest.replace(/[?!.]+$/, "");
+  if (thema && letzte?.gefunden.length && !gefunden.length && !alsFrage && rest.split(/\s+/).length < 3 && ["skills", "werte", "build"].some((k) => FRAGE[k].test(satz(rest)))) return { frage: `${offen} ${thema}` };  // nur "Skills"
+  if (!eigenes && (thema || wissen) && stämme(satz(rest).trim().split(" ")).length < 4) {
+    const bezug = thema || davor.replace(/[?!.]+$/, "");
+    if (KNAPP.test(satz(rest).slice(1))) return { frage: thema ? `${offen.replace(/\s+(das|that|it)$/i, "")} ${bezug}?` : `${bezug}, ${offen}?` };
+    if (thema && FÜRWORT.test(offen)) return { frage: offen.replace(FÜRWORT, () => thema) + "?" };
+    if (DAZU.test(offen) || FÜRWORT.test(offen)) return { frage: `${bezug}: ${offen}?` };
+    if (thema && !["waffe", "figur", "build", "karte"].some((k) => FRAGE[k].test(satz(rest)))) return { frage: rest, still: true, sonst: `${thema}: ${offen}?` };  // "Was sind die Belohnungen?" kann das Thema meinen
+  }
+  return alsFrage && (weiter || korrigiert) || korrigiert ? { frage: rest, still: true } : dasselbe;
+}
+
+function fragen(text) {
+  if (!text.trim() || !top_ || !kartenpunkte) return;
+  const s = chatStand(text), sinn = imZusammenhang(text.trim());
+  if (sinn.zeige) return eintragZeigen(s, text.trim(), sinn.zeige);
+  if (sinn.nein) { gedächtnis.angebot = []; return void auftreten(frageblock(text.trim()), [neu("p", "", s.t.frage_nein)]); }
+  const vorige = letzte, frage = sinn.frage, vorab = frage === text.trim() || sinn.still ? [] : [neu("p", "leise", mitWerten(sinn.mehr ? s.t.frage_mehr_zu : s.t.frage_verstanden, { frage: frage[0].toUpperCase() + frage.slice(1) }))];
+  const teile = antworten(s, frage), { offen, fertig, genau, gefunden } = letzte;
+  fragenummer++;
+  if (fertig) {
+    if (!FRAGE.weiter.test(satz(frage))) letzte = vorige;  // nach "Danke" geht es noch um dasselbe
+    else merken(s, frage, null);
+    return void auftreten(frageblock(text.trim()), [...vorab, ...teile]);
+  }
+  const nummer = fragenummer, denkt = neu("p", "denkt"), antwort = frageblock(text.trim());
+  denkt.setAttribute("aria-label", s.t.frage_moment);
+  denkt.append(neu("i"), neu("i"), neu("i"));
+  antwort.append(denkt);
+  wartend.set(nummer, { antwort, teile, offen, genau, vorab, vorige, frage, mehr: sinn.mehr, sonst: sinn.sonst, gefunden: gefunden.length > 0, seit: performance.now(), s });
+  const held = gefunden.find((g) => g.art === "held"), preis = held && /\b(kostet|kosten|teuer|preis|costs?|price)\b/.test(satz(frage));  // steht beim Freischalten
+  senden("deuten", nummer, preis ? `${s.sprache === "en" ? "How do I unlock" : "Wie bekomme ich"} ${grundfigur(held.name)}?` : frage, s.sprache === "en", sinn.mehr ? gedächtnis.gezeigt : [], vorab.length > 0);
+  setTimeout(() => gedeutet(nummer, null, false, []), GEDULD);  // falls Python hängt, wenigstens das Eigene zeigen
+}
+
+/** Merkt sich, worum es jetzt geht. eintrag: der gezeigte aus dem Spielwissen oder null, wenn die Daten der App geantwortet haben */
+function merken(s, frage, eintrag, angebot = [], thema = null) {
+  const [erster] = letzte?.gefunden || [], name = erster && (erster.art === "held" ? grundfigur(erster.name) : topName(s, erster.name));
+  gedächtnis = { thema: name || thema || eintrag?.thema || null, davor: eintrag ? eintrag.frage : frage, wissen: !!eintrag, angebot, gezeigt: eintrag ? [...gedächtnis.gezeigt, eintrag.frage] : gedächtnis.gezeigt };
+}
+
+/** Ein angebotener Eintrag wurde gewählt, mit dem Knopf oder mit "die zweite". Die Antwort ist schon da. */
+function eintragZeigen(s, frage, w) {
+  letzte = { gefunden: erkennen(satz(w.frage)).gefunden, rest: satz(w.frage) };
+  merken(s, w.frage, w, gedächtnis.angebot);
+  auftreten(frageblock(frage), [...(frage === w.frage ? [] : [neu("p", "leise", w.frage)]), ...wissenZeigen(s, w)]);
+}
+
+/** Hängt Frage und Antwort an den Verlauf und gibt das Feld mit der Antwort zurück. */
+function frageblock(frage) {
+  const block = neu("div", "frageblock"), antwort = neu("div", "antwort"), verlauf = $("#gespräch");
+  block.append(neu("p", "gefragt", frage), antwort);
+  verlauf.append(block);
+  while (verlauf.children.length > HÖCHSTENS) { verlauf.firstChild.belege?.remove(); verlauf.firstChild.remove(); }
+  $("#fragebeispiele").hidden = true;
+  $("#frageweg").hidden = false;
+  zurNeuesten();
+  return antwort;
+}
+
+/** Scrollt zur neuesten Frage. Passt ihre Antwort ganz ins Fenster, steht sie am Ende, sonst beginnt sie oben. */
+function zurNeuesten(sofort) {
+  $("#gespräch").lastChild?.scrollIntoView({ block: "start", behavior: sofort || ruhig.matches ? "instant" : "smooth" });
+}
+
+/** Zeigt die Antwort nach und nach: Text Wort für Wort, alles andere als Ganzes. Lange Antworten laufen schneller, nach gut einer Sekunde steht alles da. */
+function auftreten(antwort, teile) {
+  antwort.replaceChildren(...teile);
+  if (antwort.closest(".frageblock") === $("#gespräch").lastChild) zurNeuesten();  // erst jetzt ist die Seite lang genug
+  if (ruhig.matches) return;
+  const absätze = teile.filter((t) => t.tagName === "P" && !t.children.length), worte = absätze.reduce((n, p) => n + p.textContent.split(" ").length, 0);
+  const schritt = Math.min(30, 900 / Math.max(1, worte));
+  let wann = 0;
+  for (const teil of teile) {
+    if (absätze.includes(teil)) {
+      const text = teil.textContent;
+      teil.replaceChildren(...text.split(/(?<= )/).map((w) => { const e = neu("span", "wort", w); e.style.setProperty("--wann", `${wann += schritt}ms`); return e; }));
+      setTimeout(() => { if (teil.querySelector(".wort")) teil.textContent = text; }, wann + 400);  // danach wieder ein gewöhnlicher Absatz, der sich markieren lässt
+    } else {
+      teil.classList.add("erscheint");
+      teil.style.setProperty("--wann", `${wann}ms`);
+      wann += 90;
+    }
+  }
+}
+
+/** Quellen stehen rechts, nicht im Gespräch, auch die eines Builds, den man erst später aufklappt. */
+function quellenSammeln() {
+  for (const k of document.querySelectorAll("#gespräch .quelle")) {
+    const block = k.closest(".frageblock");
+    if (!block.belege) {
+      block.belege = neu("section");
+      block.belege.append(neu("h3", "", block.querySelector(".gefragt").textContent));
+      $("#quellenliste").prepend(block.belege);
+    }
+    k.remove();
+    if (![...block.belege.querySelectorAll(".quelle")].some((q) => q.textContent === k.textContent)) block.belege.append(k);
+  }
+  $("#quellen").hidden = $("#quellenauf").hidden = !$("#quellenliste").children.length;
+}
+new MutationObserver(quellenSammeln).observe($("#gespräch"), { childList: true, subtree: true });
+
+// Schmal: Als Popover liegt die Spalte über allem und schließt sich auch mit Escape oder einem Klick daneben
+$("#quellenauf").onclick = () => { $("#quellen").popover = "auto"; $("#quellen").showPopover(); };
+$("#quellenzu").onclick = () => $("#quellen").hidePopover();
+$("#quellen").ontoggle = (e) => {
+  $("#quellenauf").setAttribute("aria-expanded", e.newState === "open");
+  if (e.newState === "closed") $("#quellen").popover = null;
+};
+
+/** Python hat die Frage gedeutet. gemeint: eine Frage, die der Chat sicher versteht, oder null */
+function gedeutet(nummer, gemeint, sicher, wissen, thema = null) {
+  const w = wartend.get(nummer);
+  if (!w?.antwort.isConnected) return void wartend.delete(nummer);  // schon beantwortet oder der Chat wurde geleert
+  const { antwort, teile, offen, genau, vorab, gefunden, s, frage } = w, noch = ruhig.matches ? 0 : BEDENKZEIT - (performance.now() - w.seit), neueste = nummer === fragenummer;
+  if (noch > 0) return void setTimeout(() => gedeutet(nummer, gemeint, sicher, wissen, thema), noch);  // sonst flackern die drei Punkte nur
+  if (w.sonst && !sicher && offen && !gemeint && neueste) {  // allein ergibt die Frage nichts Sicheres: noch einmal mit dem Thema davor
+    const frage = w.sonst;
+    Object.assign(w, { sonst: null, erst: [wissen, thema] });
+    return senden("deuten", nummer, frage, s.sprache === "en", [], true);
+  }
+  if (w.erst && sicher) vorab.push("");  // zeigt dann, welche Frage beantwortet wird
+  else if (w.erst) [gemeint, wissen, thema] = [null, ...w.erst];  // auch so nicht: Dann ging es wohl um etwas anderes
+  wartend.delete(nummer);
+  const merke = (eintrag, angebot) => { if (neueste) merken(s, frage, eintrag, angebot, thema); };  // eine ältere Antwort, die später kommt, ändert das Thema nicht mehr
+  if (w.mehr && wissen.length) {
+    merke(wissen[0], wissen.slice(1));
+    return auftreten(antwort, [...vorab, neu("b", "", wissen[0].frage), ...wissenZeigen(s, wissen[0]), ...ähnliche(s, wissen.slice(1), s.t.frage_auch)]);
+  }
+  if (sicher && (!genau || offen)) {  // offen: Die Daten der App wussten doch nichts
+    merke(wissen[0], wissen.slice(1));
+    // Bei einer Nachfrage steht dabei, welche Frage beantwortet wird: Passt sie nicht, sieht man es sofort
+    return auftreten(antwort, [...(vorab.length ? [neu("p", "leise", mitWerten(s.t.frage_verstanden, { frage: wissen[0].frage }))] : []), ...wissenZeigen(s, wissen[0]), ...(gefunden ? teile : []), ...ähnliche(s, wissen.slice(1), s.t.frage_auch)]);
+  }
+  if (!offen) {
+    const dazu = sicher || gefunden ? wissen : [];
+    merke(null, dazu);
+    return auftreten(antwort, [...vorab, ...teile, ...ähnliche(s, dazu, s.t.frage_auch)]);
+  }
+  if (!gemeint || vorab.length) {
+    if (neueste && thema) merken(s, frage, null, wissen, thema);
+    else if (neueste) { letzte = w.vorige; gedächtnis.angebot = wissen; }
+    gedächtnis.unsicher = neueste && wissen.length > 0;  // nichts gefunden: Es geht weiter um das alte Thema
+    return auftreten(antwort, [...vorab, ...(wissen.length ? ähnliche(s, wissen, s.t.frage_meintest_du) : teile)]);
+  }
+  const danach = letzte;
+  auftreten(antwort, [neu("p", "leise", mitWerten(s.t.frage_verstanden, { frage: gemeint })), ...antworten(s, gemeint)]);
+  if (neueste) merken(s, gemeint, null);
+  else letzte = danach;  // "Und für Bosse?" bezieht sich auf die letzte Frage, nicht auf die zuletzt gedeutete
+}
+
+/** Ein Eintrag aus spielwissen.json mit Beleg. */
+function wissenZeigen(s, w) {
+  const belege = w.quelle.map((adresse) => quelle(s, adresse, w.stand));
+  if (!w.sicher) belege.push(neu("p", "leise quelle", s.t.frage_unsicher));
+  return [neu("p", "fließ", w.antwort), ...belege];
+}
+
+/** Knöpfe für verwandte Fragen. Ihre Antwort ist schon da und muss nicht noch einmal gesucht werden. */
+function ähnliche(s, wissen, text) {
+  if (!wissen.length) return [];
+  const chips = neu("div", "chips");
+  chips.append(...wissen.map((w) => knopf(w.frage, () => eintragZeigen(s, w.frage, w))));
+  return [neu("p", "leise", text), chips];
+}
+
+/** Leert den Chat, auch nach einem Sprachwechsel: Die alten Antworten blieben sonst in der anderen Sprache stehen. */
+function fragenLeeren(s) {
+  letzte = chatSprache = null;
+  gedächtnis = LEER();
+  $("#gespräch").replaceChildren();
+  $("#quellenliste").replaceChildren();
+  quellenSammeln();
+  $("#fragebeispiele").replaceChildren(beispiele(s));
+  $("#fragebeispiele").hidden = false;
+  $("#frageweg").hidden = true;
+  $("#frage").placeholder = s.t.frage_feld;
+  $("#frage").setAttribute("aria-label", s.t.frage_feld);
+}
+
 function waffeWählen(i) {
   const s = vorher;
   auswahlÖffnen(s.t.waffe_wählen, s.t.arsenal_suche, [...arsenal.values()].map((w) => ({
@@ -2168,6 +2826,14 @@ function zeigen(s) {
   if (anders("t", "update")) updateZeigen(s);
   if (anders("t", "verbindung")) verbindungZeigen(s);
   $("#risiko").hidden = s.wahl.risiko;
+  $("#chatmodell").hidden = !s.modell.fehlt;
+  if (s.modell.fehlt) {
+    const lädt = s.modell.prozent !== null;
+    setzen($("#chatmodell p"), lädt ? mitWerten(s.t.modell_stand, s.modell) : s.t.modell_text);
+    $("#chatmodell button").hidden = lädt;
+    $("#chatmodell progress").hidden = !lädt;
+    $("#chatmodell progress").value = s.modell.prozent || 0;
+  }
   $("#stimme-lädt").hidden = !s.stimme_lädt;
   if (s.stimme_lädt) {
     setzen($("#stimme-lädt p"), mitWerten(s.t.stimme_lädt, s.stimme_lädt));
@@ -2281,6 +2947,7 @@ function zeigen(s) {
   vorher = s;
   if (loadoutAnders) loadoutZeigen(s);
   if (figurAnders && sichtbar() === "figurdetail") figurZeigen(s);
+  if (spracheAnders) fragenLeeren(s);
   if (spracheAnders && top_) {
     if (sichtbar() === "arsenal") arsenalBauen(s);
     detailZeigen(s);
@@ -2330,6 +2997,9 @@ $("#arsenalreset").onclick = () => {
   $("#arsenalsuche").focus();
 };
 $("#suchknopf").onclick = sucheÖffnen;
+$("#frageform").onsubmit = (e) => { e.preventDefault(); fragen($("#frage").value); $("#frage").value = ""; };
+$("#chatmodell button").onclick = () => senden("modell_laden");
+$("#frageweg").onclick = () => { fragenLeeren(vorher); $("#frage").focus(); };
 $("[data-name=held]").onclick = (e) => { if (e.detail && e.target.matches("input")) { sicht.figurwahl = false; if (e.target.value === vorher.wahl.held) gewählteZeigen(vorher); } };  // mit den Pfeiltasten bleibt sie offen
 $("#auswahlsuche").oninput = auswahlSuchen;
 $("#auswahl").onkeydown = (e) => {

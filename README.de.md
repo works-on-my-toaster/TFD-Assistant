@@ -24,6 +24,7 @@ Das ist ein Projekt von Spielern und gehört nicht zu Nexon.
 - **Kartentipps im Spiel:** als Rahmen und Schild über den Karten oder per Stimme, auf Deutsch und Englisch.
 - **Lernt mit:** Deine guten und schlechten Läufe verändern, wie die App Karten bewertet.
 - **Arsenal und Top-Builds:** alle Waffen mit Nexons Werten und über 100 Builds von Spielern, jeweils mit Quelle.
+- **Fragen stellen:** Ein Chat beantwortet Fragen zu Builds, Waffen, Karten, Descendants und zum Spiel, auf Deutsch und Englisch, mit Quellen.
 - **Schaden messen:** liest den Gesamtschaden aus deiner Aufnahme und zeigt den Verlauf (braucht ffmpeg und eine AMD-Grafikkarte).
 - **Läufe teilen, wenn du willst:** hilft bei Statistiken und besseren Tipps. Ausgeschaltet, bis du es selbst einschaltest.
 - **Nutzer online:** zeigt, wie viele die App gerade offen haben.
@@ -160,6 +161,20 @@ Patch-Änderungen, Wissenswertes und Videos, jeweils mit Datum und Quelle. Älte
 markiert. Nichts davon ist selbst getestet. Die Sammlung steht in `builds.json` (Stand 25.12.2026, Patch 1.4.12) und
 aktualisiert sich nicht von selbst.
 
+### Fragen
+
+Auf der Seite „Fragen“ stellst du eine Frage in eigenen Worten, auf Deutsch oder Englisch. Der Chat antwortet in der Sprache, in der du
+schreibst. Er kennt die Daten der App und dazu fast 500 allgemeine Antworten rund ums Spiel, etwa zu Einstieg, Modulen, Kolossen,
+Trials, Handel und Technikproblemen. Die Quellen stehen rechts daneben. Er merkt sich auch, worum es gerade geht: Nach „Wie bekomme ich Ines?“ versteht er
+„Wie stark ist sie?“ oder „Und Keelan?“.
+
+- Er sucht fertige Antworten heraus und schreibt nichts selbst. Weiß er etwas nicht, sagt er das oder schlägt ähnliche Fragen vor.
+- Auf Knopfdruck lädt die App dafür einmalig 123 MB von huggingface.co: ein kleines Sprachmodell, das nur Fragen deutet. Es braucht beim Benutzen
+  etwa 200 MB Arbeitsspeicher. Ohne es findet der Chat allgemeine Antworten nur über ähnliche Wörter und schlägt sie als Knöpfe vor.
+- Deine Fragen bleiben auf deinem PC. Die App schickt sie nirgendwohin und speichert sie nicht.
+- Die allgemeinen Antworten stehen in `spielwissen.json` (Stand 27.12.2026). Sie stammen aus Patchnotizen, Guides und Fan-Seiten und
+  können veraltet sein. Hat eine nur eine Quelle, steht das dabei.
+
 ### Schaden messen
 
 Drück im Spiel F7, spiel deinen Lauf, lass den Ergebnisbildschirm ein paar Sekunden offen und drück noch einmal F7. Die
@@ -209,6 +224,8 @@ jedes Mal überschrieben.
 - Bauen: `pip install pyinstaller`, [NSIS 3](https://nsis.sourceforge.io) installieren, dann `python bauen.py`. Der Installer
   liegt danach in `fertig/`. Wer eigene Updates verteilen will, trägt seinen öffentlichen Schlüssel in `update.py` ein und nennt die Adresse
   in der Umgebungsvariable `UPDATE_ADRESSE`. „Läufe teilen“ und „Nutzer online“ brauchen dazu das Zertifikat eines passenden Servers in `UPDATE_ZERTIFIKAT`.
+- Fragen im Chat: Nach jeder Änderung an den Fragen in `spielwissen.json` berechnet `python wissen_bauen.py` die Datei `spielwissen.npy` neu.
+  Dafür muss das Sprachmodell geladen sein.
 - Testen: `python -m unittest`
 
 ## Risiko
@@ -223,7 +240,8 @@ steht unter „Einstellungen“. Die App versteckt sich nicht, und ein Schutz vo
 
 ## Lizenz
 
-[GPL-3.0](LICENSE). Mitgeliefert werden unter anderem Piper und eSpeak NG (GPL-3.0), Kokoro-ONNX, pywebview und ONNX Runtime. Ihre
+[GPL-3.0](LICENSE). Mitgeliefert werden unter anderem Piper und eSpeak NG (GPL-3.0), Kokoro-ONNX, pywebview, ONNX Runtime und SentencePiece. Das Sprachmodell
+für den Chat ist [multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small) (MIT). Es wird nicht mitgeliefert, die App lädt es auf Knopfdruck von dort. Die
 Lizenztexte liegen in der installierten App unter `_internal\lizenzen`, die der Schriften unter `_internal\schriften`. Spieldaten und Bilder gehören Nexon, die App lädt sie direkt von dort.
 
 Data based on NEXON Open API.

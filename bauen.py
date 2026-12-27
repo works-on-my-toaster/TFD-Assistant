@@ -19,7 +19,7 @@ from PIL import Image
 ORDNER = Path(__file__).parent
 NAME = "TFD Assistant"
 VERSION = re.search(r'^VERSION = "([\d.]+)"', (ORDNER / "einfach.py").read_text(encoding="utf-8"), re.MULTILINE)[1]
-DATEIEN = ("fenster.html", "designs.css", "ocr.ps1", "karten.json", "karten_module.json", "builds.json", "symbol.ico", "LICENSE")
+DATEIEN = ("fenster.html", "designs.css", "ocr.ps1", "karten.json", "karten_module.json", "builds.json", "spielwissen.json", "spielwissen.npy", "symbol.ico", "LICENSE")
 RUHIG = subprocess.IDLE_PRIORITY_CLASS  # Bauen lastet den PC minutenlang aus
 
 
