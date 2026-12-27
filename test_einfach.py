@@ -496,6 +496,27 @@ class Lauf(unittest.TestCase):
                 self.assertEqual(len(einfach.beste_karte.call_args[0][5]), übrig)
 
 
+def einfach_karten(namen):
+    return [{"name": n, "platz": i + 1, "mitte": 620 + 340 * i, "punkte": 5 - i, "merkmale": [], "stärken": [], "schwächt": [], "gut": ""}
+            for i, n in enumerate(namen)]
+
+
+class Kartennamen(unittest.TestCase):
+    def test_lange_namen_ganz(self):
+        for gelesen, ganz in (("Better Insight (General", "Better Insight (General Rounds)"), ("Annihilation Bullet (Multi-", "Annihilation Bullet (Multi-Hit)"),
+                              ("Annihilation Bullet (Multi- Hit)", "Annihilation Bullet (Multi-Hit)"), ("Annihilation Bullet (Firearm", "Annihilation Bullet (Firearm and Explosive ATK)"),
+                              ("Mu Iti-Piercing Trigger (Special Rounds)", "Multi-Piercing Trigger (Special Rounds)"), ("Better Insight (Gener Rounds)", "Better Insight (General Rounds)"),
+                              ("Annihilation Bullet (Critical", "Annihilation Bullet (Critical Hit)"), ("Enhancement Fusion Skill (Critical)", "Enhancement Fusion Skill (Critical)"),
+                              ("Skill 4 Enhancement (No", "Skill 4 Enhancement (No Critical Hit)"), ("Skill Concentration (Non- Attribute)", "Skill Concentration (Non-Attribute)"),
+                              ("Enhancement Dimension Skill (Critical)", "Enhancement Dimension Skill (Critical)"), ("Hypernova", "Hypernova"),
+                              ("Anvisierte Verwundbarkeit (Spezialmunition)", "Anvisierte Verwundbarkeit (Spezialmunition)")):
+            self.assertEqual(einfach.ganzer_name(gelesen), ganz)
+
+    def test_ein_wort_mehr_ist_eine_andere_karte(self):
+        self.assertEqual(einfach.bewerten(["Piercing Support Ammo", "Penetration 800[+]"], "waffe", LISTE)[1], "Piercing Support Ammo")
+        self.assertEqual(einfach.bewerten(["Multi-Piercing Support Ammo"], "waffe", LISTE)[1], "Multi-Piercing Support Ammo")
+
+
 class GenommeneKarte(unittest.TestCase):
     """Welche Karte im Lauf landet. Ein Bild ist hier (Zahl der Überschrift, Zahl am Rand, Karten)."""
     A, B = ("Hypernova", "Powder Keg", "Mental Focus"), ("Last Stand", "Overcharge", "Iron Willpower")
@@ -542,6 +563,78 @@ class GenommeneKarte(unittest.TestCase):
         self.sehen(1, None, self.B, self.AUSSEN, 3)
         self.sehen(None, 0)
         self.assertEqual(self.lauf(), ["Mental Focus", "Last Stand"])
+
+    def test_klick_zählt_auch_zwischen_zwei_blicken(self):
+        """Die Maus war nie auf einer Karte zu sehen, und kurz davor wurde noch gewürfelt."""
+        self.sehen(1, None, self.A, self.AUSSEN, 3)
+        self.maus = self.RECHTS
+        self.app.klicks.merken()
+        self.bild = (1, None, self.B)
+        self.maus = self.AUSSEN
+        with mock.patch.object(einfach, "beste_karte", lambda *_: einfach_karten(self.B)):
+            self.app.karte_zählen()
+        self.assertEqual(self.lauf(), ["Iron Willpower"])
+        self.assertFalse(self.app.klicks.letzte)
+
+    def test_klick_auf_reroll_ist_keine_wahl(self):
+        self.sehen(1, None, self.A, self.AUSSEN, 3)
+        self.maus = self.AUSSEN
+        self.app.klicks.merken()
+        self.assertFalse(self.app.klicks.letzte)
+        self.maus = self.MITTE  # dann mit Esc zurück: Der Klick gilt nicht für die nächste Auswahl
+        self.app.klicks.merken()
+        self.sehen(None, 1)
+        self.assertEqual((self.lauf(), len(self.app.klicks.letzte)), ([], 0))
+
+    def test_angeklickte_karte_leuchtet_und_ist_unlesbar(self):
+        self.sehen(1, None, self.A, self.AUSSEN, 3)
+        self.maus = self.RECHTS
+        self.app.klicks.merken()
+        with mock.patch.object(einfach, "beste_karte", lambda *_: einfach_karten(self.A)[:2]):
+            self.app.karte_zählen()
+        self.assertEqual(self.lauf(), ["Mental Focus"])
+
+    def test_bei_pause_und_nur_f8_zählen_klicks_nicht(self):
+        self.sehen(1, None, self.A, self.AUSSEN, 3)
+        self.assertTrue(self.app.klicks.offen())
+        self.app.pause = True
+        self.assertFalse(self.app.klicks.offen())
+        self.app.pause = False
+        with mock.patch.object(self.app, "nur_f8", return_value=True):
+            self.assertFalse(self.app.klicks.offen())
+
+    def test_schuss_gleich_nach_der_wahl(self):
+        """Im Kampf steht die Maus in der Mitte, also genau auf der mittleren Karte."""
+        self.sehen(1, None, self.A, self.AUSSEN, 3)
+        kopf = [None, None, 1]  # gelesen wird der neueste Klick zuerst
+        for self.maus in (self.RECHTS, self.MITTE, self.MITTE):
+            self.app.klicks.merken()
+        with mock.patch.object(einfach, "kopf_lesen", lambda *_: kopf.pop(0)):
+            self.app.karte_zählen()
+        self.assertEqual(self.lauf(), ["Mental Focus"])
+
+    def test_alte_läufe_bleiben_in_der_datei_wie_sie_sind(self):
+        """Das Teilen und das Umwerten finden einen Lauf nur, wenn er noch genau so dasteht."""
+        läufe = [{"gut": True, "karten": ["Better Insight (General"]}, {"gut": True, "karten": ["Better Insight (General Rounds)"]},
+                 {"gut": False, "karten": ["Foo"]}, {"gut": False, "karten": ["Foo"]}]
+        gelernt = einfach.erfahrung(läufe)
+        self.assertNotIn("Better Insight (General", gelernt)
+        self.assertGreater(gelernt["Better Insight (General Rounds)"], 0)
+        self.assertEqual(läufe[0]["karten"], ["Better Insight (General"])
+
+    def test_klicks_nur_bei_offener_auswahl(self):
+        """Im Kampf ist jeder Schuss ein Klick. Dann darf der Thread weder die Taste abfragen noch ein Bild machen."""
+        offen, taste = False, mock.Mock(side_effect=[0, -32768, -32768, 0, -32768] + [0] * 1000)
+        klicks = einfach.Klicks(lambda: offen)
+        with mock.patch.object(einfach.win32api, "GetAsyncKeyState", taste), mock.patch.object(klicks, "merken") as merken:
+            klicks.start()
+            time.sleep(0.25)
+            self.assertFalse(taste.called)
+            offen = True
+            time.sleep(0.6)
+            klicks.ende.set()
+            klicks.join(2)
+        self.assertEqual(merken.call_count, 2)
 
     def test_maus_springt_nach_dem_klick(self):
         self.sehen(1, None, self.A, self.RECHTS, 2)

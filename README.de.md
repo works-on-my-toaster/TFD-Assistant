@@ -220,7 +220,7 @@ Die übrigen Würfe liest die App an den grünen Punkten ab.
   zählt weder als Vorteil noch als Nachteil.
 - Senkt eine Karte einen Wert, zählt das nicht als Pluspunkt. Bauen schon gewählte Karten auf diesem Wert auf, verliert
   sie deutlich Punkte.
-- Als genommen zählt die Karte, auf der die Maus zuletzt stand, sonst die empfohlene. Karten mit gleichen Merkmalen
+- Als genommen zählt die Karte, die du anklickst, sonst die, auf der die Maus zuletzt stand, sonst die empfohlene. Auf Klicks achtet die App nur, solange eine Kartenauswahl offen ist. Karten mit gleichen Merkmalen
   (etwa Schwachpunkt) bekommen danach Pluspunkte.
 - Nach einem guten oder schlechten Lauf zählen seine Karten bei demselben Descendant und derselben Spielweise mehr oder weniger,
   sobald es dort gute und schlechte Läufe zum Vergleich gibt.

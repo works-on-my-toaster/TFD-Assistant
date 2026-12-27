@@ -5,6 +5,7 @@ F7 = Aufnahme starten und beenden.
 """
 import base64
 import ctypes
+import collections
 import difflib
 import functools
 import gc
@@ -61,7 +62,7 @@ MODELL_NETZ = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614
 MODELLDATEIEN = [("woerter.model", f"{MODELL_NETZ}/sentencepiece.bpe.model", 5069051, "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
                  ("modell.onnx", f"{MODELL_NETZ}/model_qint8_avx512_vnni.onnx", 118346824, "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88")]
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.6"
+VERSION = "2.7"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -517,12 +518,10 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
-        "Neue Seite „Timer“: Such dir Effekte aus, und sie stehen im Spiel groß mit den Sekunden bis zum Ende. Du schiebst sie hin, wo du willst\n"
-        "Die App merkt jetzt selbst, wann ein Lauf zu Ende ist, und fragt oben rechts im Spiel, ob er gut war. F9 heißt Ja, F10 heißt Nein\n"
-        "Auf der Seite „Läufe“ kannst du jeden Lauf auch später noch mit Daumen hoch oder runter bewerten",
-        "New \"Timers\" page: pick effects and they are shown large in the game, with the seconds until they end. Drag them wherever you want\n"
-        "The app now notices by itself when a run is over and asks in the top right of the game whether it was good. F9 means yes, F10 means no\n"
-        "On the \"Runs\" page you can still rate every run later with thumbs up or down"),
+        "Die App merkt sich jetzt die Karte, die du anklickst, auch wenn du sehr schnell wählst. Auf Klicks achtet sie nur, solange eine Kartenauswahl offen ist\n"
+        "Lange Kartennamen liest sie jetzt ganz und verwechselt ähnliche Karten nicht mehr",
+        "The app now remembers the card you click, even if you pick very quickly. It only watches for clicks while a card selection is open\n"
+        "It now reads long card names in full and no longer mixes up similar cards"),
     "bericht": ("Problembericht", "Problem report"),
     "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
                       "Something not working? The report contains the version, settings and recent errors, but not your name."),
@@ -1045,6 +1044,24 @@ def ist_name(bild, zeile):
     return bunt > 0.6 * len(schrift) > 0
 
 
+KLAMMERN = ("General Rounds", "Impact Rounds", "Special Rounds", "High-Power Rounds", "Critical Hit", "No Critical Hit", "Multi-Hit",
+            "Firearm and Explosive ATK", "Power", "Critical", "Non-Attribute", "Fire", "Chill", "Electric", "Toxic")
+
+
+def ganzer_name(name):
+    """Ergänzt eine abgeschnittene oder verlesene Klammer: "Better Insight (General" oder "Annihilation Bullet (Multi- Hit)"."""
+    name = re.sub(r"(?i)\bmu\s?[il]\s?ti\s*-\s*", "Multi-", name).replace("Tri gger", "Trigger")
+    teile = re.fullmatch(r"([^()]+?)\s*\(([^()]{2,})\)?", name)
+    if not teile:
+        return name
+    vorn, innen = teile[1], teile[2].strip()
+    if name == "Annihilation Bullet (Critical":  # nur bei den Fähigkeiten gibt es auch "(Critical)"
+        innen = "Critical Hit"
+    passend = [innen] if innen in KLAMMERN else [k for k in KLAMMERN if re.match(re.escape(innen) + r"(?:\b|(?<=-))", k) and not k.startswith(innen + "-")]
+    passend = passend if len(passend) == 1 else difflib.get_close_matches(innen, KLAMMERN, 1, 0.8)
+    return f"{vorn} ({passend[0]})" if passend else name
+
+
 def blöcke(zeilen, höhe):
     """Fasst Textzeilen, die untereinander stehen, zu Blöcken zusammen (eine Karte = ein Block)."""
     fertig, lücke = [], höhe * 0.035  # Wörter einer Zeile liest Windows manchmal getrennt
@@ -1106,7 +1123,8 @@ def ähnlich(text, namen):
         return name.lower().replace("rn", "m").replace("i", "l")
     klein = {falten(n): n for n in namen}
     treffer = difflib.get_close_matches(falten(text), klein, 1, 0.85)
-    return klein[treffer[0]] if treffer else None
+    # "Piercing Support Ammo" ist nicht "Multi-Piercing Support Ammo": Ein ganzes Wort mehr ist kein Lesefehler
+    return klein[treffer[0]] if treffer and abs(len(treffer[0]) - len(text)) <= 3 else None
 
 
 def nachteile(text):
@@ -1240,7 +1258,7 @@ def erfahrung(läufe):
     aus, lag es nicht an einer Karte."""
     schnitt, mit, punkte = sum(alt["gut"] for alt in läufe) / max(1, len(läufe)), {}, {}
     for alt in läufe:
-        for name in set(alt["karten"]):
+        for name in {ganzer_name(k) for k in alt["karten"]}:  # bis Version 2.6 fehlte langen Namen oft die zweite Zeile
             mit.setdefault(name, []).append(alt["gut"])
     for name, urteile in mit.items():
         grenze = min(2, len(urteile))  # ein einzelner Lauf zählt höchstens einen Punkt
@@ -1371,11 +1389,14 @@ def beste_karte(bild, ocr, stil, liste, eigene=frozenset(), lauf=(), läufe=(), 
     # Nur der Textstreifen: Mit den Kartenrahmen im Bild liest Windows gar nichts.
     streifen = ausschnitt(bild, 460, 560, 1460, 790)
     karten = []
-    zeilen = [z | {"name": ist_name(streifen, z), "text": PROZENT.sub("%", z["text"]).replace("Mu Iti", "Multi")}
+    # Ganz oben steht immer der Name. Seine blasse Farbe allein reicht nicht: Dann fehlte oft die zweite Zeile.
+    zeilen = [z | {"name": (z["oben"] + z["unten"]) / 2 < 55 * bild.height / 1080 or ist_name(streifen, z),
+                   "text": PROZENT.sub("%", z["text"]).replace("Mu Iti", "Multi")}
               for z in ocr.lesen(streifen)]
     for b in blöcke(zeilen, bild.height):
         if not re.search(r"[^\W\d_]{3}", " ".join(b["texte"])):
             continue
+        b["texte"][0] = ganzer_name(b["texte"][0])
         punkte, name = bewerten(b["texte"], stil, liste, eigene)
         text = " ".join(b["texte"])
         minus, schwächt = abzug(text, stil, lauf, name in liste["namen"] or name in liste["module"], eigene, wunsch)
@@ -1458,6 +1479,43 @@ def hotkeys_starten(gedrückt, melden):
                 gedrückt.put(nachricht.wParam)
 
     threading.Thread(target=lauschen, daemon=True).start()
+
+
+class Klicks(threading.Thread):
+    """Merkt sich die letzten Klicks auf Karten, mit dem Bild von genau da. Die Lesung sieht nur zweimal in der Sekunde hin,
+    und gewählt ist oft schon eine Zehntelsekunde, nachdem die Maus auf der Karte ankam."""
+
+    def __init__(self, offen):
+        super().__init__(daemon=True)
+        self.offen, self.letzte, self.ende = offen, collections.deque(maxlen=8), threading.Event()  # offen(): ob gerade eine Auswahl zu sehen ist
+
+    def run(self):
+        vorher = True
+        while not self.ende.wait(0.01 if self.offen() else 0.1):
+            try:
+                if not self.offen():  # sonst wäre jeder Schuss im Spiel ein Klick
+                    vorher = True
+                    continue
+                taste = win32con.VK_RBUTTON if win32api.GetSystemMetrics(win32con.SM_SWAPBUTTON) else win32con.VK_LBUTTON
+                gedrückt = win32api.GetAsyncKeyState(taste) < 0
+                if gedrückt and not vorher:
+                    self.merken()
+                vorher = gedrückt
+            except (OSError, win32api.error):  # Sperrbildschirm oder UAC-Abfrage
+                vorher = True
+
+    def merken(self):
+        bereich, maus = spielfenster(), win32api.GetCursorPos()
+        if bereich and auf_karten(maus, bereich):
+            self.letzte.append((maus, bereich, ImageGrab.grab(bereich, all_screens=True)))
+
+
+def auf_karten(maus, bereich):
+    """Ob die Maus auf der Höhe der Karten steht, nicht etwa auf dem Reroll-Knopf."""
+    links, oben, rechts, unten = bereich
+    balken = max(0, ((unten - oben) - (rechts - links) * 9 / 16) / 2)
+    f = (unten - oben - 2 * balken) / 1080
+    return 285 * f < maus[1] - oben - balken < 795 * f
 
 
 def videoplatz():
@@ -1550,6 +1608,7 @@ class App:
         self.hell = 0  # Helligkeit der Überschrift im letzten Bild
         self.offen = 0  # Zahl in der Überschrift der letzten Auswahl
         self.lage = 0  # welche der lagen() zuletzt gepasst hat
+        self.klicks = Klicks(lambda: self.auf and time.monotonic() - self.gesehen < 2 and not self.nur_f8())
         self.pause, self.letzter, self.nächstes = False, None, 0
         self.runde, self.runden, self.bis_hier = 0, [], 0  # höchste sicher gelesene Runde, die letzten Lesungen, Karten im Lauf bei der letzten sicheren
         self.endesuche = self.frage_bis = 0  # wann sie wieder nach dem Laufende sieht, bis wann F9 und F10 den Lauf bewerten
@@ -1729,6 +1788,7 @@ class App:
             self.anzeige = effekte.Anzeige(lambda name, werte: self.befehle.put((name, werte)))
             self.anzeige.einstellen(self.wahl["effekte"])
             self.anzeige.start()
+            self.klicks.start()
             self.auswahl_anwenden()
             try:
                 self.sichern(sofort=False)
@@ -1777,6 +1837,7 @@ class App:
         finally:
             if self.anzeige:
                 self.anzeige.ende.set()
+            self.klicks.ende.set()
             if self.ocr:
                 self.ocr.schließen()
             self.overlay = None
@@ -1998,11 +2059,29 @@ class App:
                 == (self.wahl["held"], self.wahl["build"], self.wahl["modus"] == "Onslaught")]
 
     def karte_zählen(self):
-        """Eine Karte wurde genommen: die unter der Maus, sonst nimmt die App die empfohlene an."""
+        """Eine Karte wurde genommen: die angeklickte, sonst die unter der Maus, sonst nimmt die App die empfohlene an."""
+        self.angebot = self.angeklickt() or self.angebot
         self.gezählt, self.genommen, self.wahl["zuletzt"] = True, self.angebot, time.time()
         if self.aufnahme:
             self.aufnahme.karten.append([round(time.time() - self.aufnahme.beginn), self.genommen[0]["name"]])
         self.genommene_eintragen()
+
+    def angeklickt(self):
+        """Die Karten im Moment des letzten Klicks, die angeklickte zuerst. None, wenn keiner auf einer Karte war."""
+        klicks = [self.klicks.letzte.pop() for _ in range(len(self.klicks.letzte))]  # der neueste zuerst
+        onslaught = self.wahl.get("modus") == "Onslaught"
+        for maus, bereich, bild in klicks:
+            möglich = lagen(bild, bereich)
+            bild, bereich = möglich[min(self.lage, len(möglich) - 1)]
+            if kopf_lesen(bild, self.ocr, onslaught) is None:
+                continue  # schon wieder im Spiel: Das war ein Schuss
+            karten = beste_karte(bild, self.ocr, BUILDS[self.wahl["build"]], self.liste_onslaught if onslaught else self.liste,
+                                 self.eigene, self.wahl["lauf"], self.passende(), self.wunsch())
+            for auswahl in (karten, self.angebot):  # unter der Maus leuchtet die Karte auf und ist dann nicht immer lesbar
+                sortiert = self.unter_maus_zuerst(auswahl, maus, bereich, bild)
+                if sortiert and self.unter_maus(sortiert[0], maus, bereich, bild):
+                    return sortiert
+        return None
 
     def genommene_eintragen(self):
         self.beendet = None
@@ -2641,8 +2720,11 @@ class App:
     def unter_maus_zuerst(self, karten, maus, bereich, bild):
         if not maus:
             return karten
+        return sorted(karten, key=lambda k: not self.unter_maus(k, maus, bereich, bild))
+
+    def unter_maus(self, karte, maus, bereich, bild):
         x, y, f = maus[0] - bereich[0], maus[1] - bereich[1], bild.height / 1080
-        return sorted(karten, key=lambda k: not (abs(k["mitte"] - x) < 155 * f and 285 * f < y < 795 * f))
+        return abs(karte["mitte"] - x) < 155 * f and 285 * f < y < 795 * f
 
     def effekte_ändern(self, nummer, **neu):
         for e in self.wahl["effekte"]:
@@ -2679,6 +2761,7 @@ class App:
             self.karte_zählen()
         else:
             self.gezählt, self.angebot = True, []  # mit Esc zurück, ohne zu wählen; F10 berichtigt weiter die vorige
+            self.klicks.letzte.clear()
             self.anzeigen()
 
 

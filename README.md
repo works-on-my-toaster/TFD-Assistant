@@ -218,7 +218,7 @@ The app reads the remaining rerolls from the green dots.
   neither as a benefit nor as a drawback.
 - If a card lowers a value, that earns no points. If cards you already picked build on that value, the card loses many
   points.
-- The card the mouse was last on counts as taken, otherwise the recommended one. Cards with the same traits (such as
+- The card you click counts as taken, otherwise the one the mouse was last on, otherwise the recommended one. The app only watches for clicks while a card selection is open. Cards with the same traits (such as
   weak point) then get extra points.
 - After a good or bad run, its cards count more or less for the same Descendant and playstyle, once there
   are both good and bad runs to compare. Delete single runs on the "Runs" page, all of them under "Settings".
