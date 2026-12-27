@@ -335,6 +335,16 @@ class Karten(unittest.TestCase):
         self.assertIsNone(einfach.offene_auswahlen([{"text": "Time Limit 04:37"}]))
         self.assertEqual(self.beste("waffe"), [])
 
+    def test_ende_am_ergebnisbildschirm(self):
+        """Echte Ausschnitte. Wer ihn schnell öffnet, sieht das Banner davor nur kurz: Titel und Leiste müssen beide allein reichen."""
+        with Image.open(einfach.ORDNER / "test_ende.png") as datei:
+            bild = datei.convert("RGB")
+        for stelle in ((0, 0, 1920, 540), (0, 540, 1920, 1080)):
+            halb = Image.new("RGB", bild.size)
+            halb.paste(bild.crop(stelle), stelle[:2])
+            self.assertTrue(einfach.lauf_vorbei(halb, self.ocr), stelle)
+        self.assertFalse(einfach.lauf_vorbei(Image.new("RGB", bild.size), self.ocr))
+
     def test_würfe_bei_hellem_bild(self):
         bild = Image.open(Path(__file__).with_name("test_auswahl.png")).convert("RGB")
         for hell in (0.6, 1, 1.2, 1.4):
@@ -473,11 +483,12 @@ class Zeitverhalten(unittest.TestCase):
 
 class Lauf(unittest.TestCase):
     def test_vergessener_lauf_zählt_nicht_weiter(self):
-        for minuten, übrig in ((50, 1), (70, 0)):
+        for minuten, übrig in ((15, 1), (25, 0)):
             app = mock.Mock(wahl={"lauf": [{"name": "X"}], "zuletzt": time.time() - minuten * 60, "held": None,
-                                  "build": "Skill", "ausgabe": "Stimme"}, läufe=[], gezählt=True, offen=1, gelesen=[],
+                                  "build": "Skill", "ausgabe": "Stimme", "fertig": []}, läufe=[], gezählt=True, offen=1, gelesen=[],
                             lesbar=time.monotonic(), gesehen=0, hell=0, lage=0, angebot=[], liste=LISTE, eigene=set())
             app.neuer_lauf = lambda: einfach.App.neuer_lauf(app)
+            app.lauf_fertig = lambda: einfach.App.lauf_fertig(app)
             with mock.patch.multiple(einfach, spielfenster=lambda: (0, 0, 1920, 1080),
                                      ImageGrab=mock.Mock(grab=mock.Mock(return_value=auswahl())),
                                      kopf_lesen=mock.Mock(return_value=1), beste_karte=mock.Mock(return_value=[])):
@@ -590,6 +601,9 @@ class Overlay:
 
     def weg(self):
         self.marken, self.ende = None, 0
+
+    def frage_weg(self):
+        pass
 
 
 def rat(marke):
@@ -867,6 +881,58 @@ class AblaufZahlen(unittest.TestCase):
 
     def lauf(self):
         return [k["name"] for k in self.app.wahl["lauf"]]
+
+    def lauf_mit(self, *namen):
+        for name in namen:
+            self.bild(1, name, "Beta")
+            self.bild(None, rand=0)
+
+    def spiel_zeigt(self, ende=False, runden=()):
+        with mock.patch.object(einfach, "lauf_vorbei", lambda *_: ende):
+            for runde in runden or [None]:
+                with mock.patch.object(einfach, "runde_lesen", lambda *_: runde):
+                    self.bild(None, sekunden=2.1, mal=1)
+
+    def test_ende_des_laufs_fragt_und_trennt(self):
+        with mock.patch.object(einfach, "lauf_vorbei", lambda *_: False), mock.patch.object(einfach, "runde_lesen", lambda *_: None):
+            self.lauf_mit("Alpha", "Gamma")
+        self.spiel_zeigt(ende=True)
+        self.spiel_zeigt(ende=True)  # das Schlussbild steht 20 Sekunden: Es zählt nur einmal
+        self.assertEqual((self.lauf(), [e["lauf"]["karten"] for e in self.app.wahl["fertig"]]), ([], [["Alpha", "Gamma"]]))
+        self.app.overlay.fragen.assert_called_once()
+        self.assertEqual([a[1:3] for a in self.app.overlay.fragen.call_args.args[1]], [("Ja", "F9"), ("Nein", "F10")])
+        with mock.patch.object(einfach, "lauf_vorbei", lambda *_: False), mock.patch.object(einfach, "runde_lesen", lambda *_: None):
+            self.lauf_mit("Delta")  # ohne Antwort weitergespielt
+        self.assertEqual((self.lauf(), len(self.app.wahl["fertig"]), self.app.läufe), (["Delta"], 1, []))
+        eintrag = self.app.wahl["fertig"][0]
+        self.app.fertig_werten(eintrag, True)
+        self.app.fertig_werten(eintrag, True)  # doppelt geklickt
+        self.assertEqual(([(l["karten"], l["gut"]) for l in self.app.läufe], self.lauf(), self.app.wahl["fertig"]),
+                         ([(["Alpha", "Gamma"], True)], ["Delta"], []))
+        self.app.lauf_zurückholen()
+        self.assertEqual((self.app.läufe, self.app.wahl["fertig"], self.lauf()), ([], [eintrag], ["Delta"]))
+        self.app.fertig_werten(eintrag, None)  # nicht werten
+        self.assertEqual((self.app.läufe, self.app.wahl["fertig"]), ([], []))
+
+    def test_kleinere_runde_heißt_neuer_lauf(self):
+        self.app.wahl["lauf"] = [{"name": n, "merkmale": [], "stärken": []} for n in ("Alpha", "Gamma")]
+        self.spiel_zeigt(runden=(1, 1, 1, 4, 1, 1, 1, 2, 2, 2, 3, 3, 3))  # die 4 war verlesen
+        self.assertEqual((len(self.lauf()), self.app.wahl["fertig"]), (2, []))
+        self.app.wahl["lauf"].append({"name": "Delta", "merkmale": [], "stärken": []})  # schon im neuen Lauf gewählt
+        self.spiel_zeigt(runden=(1, 1, 1))
+        self.assertEqual((self.lauf(), self.app.wahl["fertig"][0]["lauf"]["karten"]), (["Delta"], ["Alpha", "Gamma"]))
+
+    def test_tasten_antworten_nur_solange_die_frage_steht(self):
+        self.app.wahl["lauf"] = [{"name": "Alpha", "merkmale": [], "stärken": []}]
+        self.spiel_zeigt(ende=True)
+        self.app.pause = True  # ohne Blick aufs Spiel
+        self.app.tasten.put(einfach.F10)
+        self.app.takt()
+        self.assertEqual(([l["gut"] for l in self.app.läufe], self.app.wahl["build"], self.app.wahl["fertig"]), ([False], "Waffe", []))
+        self.app.overlay.beantwortet.assert_called_once_with(True)  # der Daumen nach unten leuchtet auf
+        self.app.tasten.put(einfach.F9)
+        self.app.takt()
+        self.assertEqual((len(self.app.läufe), self.app.wahl["build"]), (1, "Skill"))
 
     def test_unlesbare_zahl_vergisst_offene_auswahlen_nicht(self):
         self.bild(2, "Alpha", "Beta")

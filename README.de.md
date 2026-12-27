@@ -64,8 +64,10 @@ und schreibt sie nicht auf.
 2. `TFD Assistant` im Startmenü öffnen.
 3. Auf der Seite „Build“ Descendant, Hauptwaffe und Spielweise wählen, dann ins Spiel wechseln. Unter „Was dir wichtig
    ist“ kannst du markieren, was dir wichtig oder egal ist (etwa Skill 3, Krit, Magazin). Das merkt sich die App je Descendant und Spielweise.
-4. Nach dem Lauf „Lauf war gut“ oder „Lauf war schlecht“ drücken. Das startet einen neuen Lauf. Vergessen?
-   Liegt die letzte gewählte Karte über eine Stunde zurück, beginnt die nächste Auswahl von selbst einen neuen.
+4. Zeigt das Spiel am Ende „Mission Complete“, merkt die App, dass der Lauf vorbei ist, und fragt, wie er war. Im Spiel gleitet
+   dafür oben rechts ein Kärtchen herein: Daumen hoch mit F9, Daumen runter mit F10. Später geht es auch in der App. Der nächste Lauf zählt in jedem Fall getrennt.
+   Hat die App das Ende nicht gesehen, trennt sie in Trials, sobald die Runde wieder kleiner wird, sonst nach 20 Minuten ohne Karte.
+   Du kannst einen Lauf auch selbst mit „Lauf war gut“ oder „Lauf war schlecht“ beenden.
    Verklickt? „Rückgängig“ holt den Lauf zurück, bis du die nächste Karte wählst. Eine falsch gemerkte Karte entfernst du mit
    zwei Klicks unter „Dieser Lauf“.
 
@@ -88,8 +90,8 @@ Spiel oder die App vorn ist.
 |---|---|
 | **F7** | Aufnahme starten und beenden |
 | **F8** | Jetzt bewerten |
-| **F9** | Spielweise wechseln (Waffe/Skill) |
-| **F10** | Andere Karte genommen: drücken, bis die richtige angezeigt wird |
+| **F9** | Spielweise wechseln (Waffe/Skill), nach einem Lauf: er war gut |
+| **F10** | Andere Karte genommen: drücken, bis die richtige angezeigt wird. Nach einem Lauf: er war schlecht |
 
 Tipps kommen als Overlay oder per Stimme. Eine Stimme lädt die App, sobald du sie zum ersten Mal auswählst (Thorsten und LJSpeech
 je 114 MB, die übrigen englischen zusammen 354 MB), danach geht sie ohne Internet. Sprache (Deutsch/Englisch), Stimme (Englisch
@@ -104,7 +106,8 @@ verkleinert auf etwa 12 MB), danach sind sie sofort da. Fehlt eines, steht dort 
 
 Die Seite „Läufe“ zeigt deine letzten 100 Läufe und wie viele davon gut waren, insgesamt und je Descendant. Ein Klick auf einen
 Descendant zeigt nur seine Läufe. „Was die App gelernt hat“ nennt die Karten, die wegen deiner Läufe mehr oder weniger Punkte
-bekommen. Klick einen Lauf an, um seine Karten zu sehen, das Urteil zu ändern oder ihn zu löschen.
+bekommen. Mit den Daumen neben jedem Lauf änderst du dein Urteil auch später noch. Läufe ohne Urteil stehen ganz oben.
+Klick einen Lauf an, um seine Karten zu sehen oder ihn zu löschen.
 
 ### Läufe teilen
 
@@ -174,6 +177,17 @@ Trials, Handel und Technikproblemen. Die Quellen stehen rechts daneben. Er merkt
 - Deine Fragen bleiben auf deinem PC. Die App schickt sie nirgendwohin und speichert sie nicht.
 - Die allgemeinen Antworten stehen in `spielwissen.json` (Stand 27.12.2026). Sie stammen aus Patchnotizen, Guides und Fan-Seiten und
   können veraltet sein. Hat eine nur eine Quelle, steht das dabei.
+
+### Effekt-Timer
+
+Links unter der Bildmitte zeigt das Spiel deine laufenden Effekte als kleine Symbole. Die Seite „Timer“ stellt
+sie dir groß ins Bild, mit einem Balken und den Sekunden bis zum Ende. Kurz vor Schluss wird die Kachel orange und blinkt.
+
+- Neue Effekte kommen beim Spielen von selbst in die Liste. Ihren Namen liest die App mit, wenn das Spiel ihn einblendet. Du kannst ihn ändern.
+- Ein Klick auf einen Effekt stellt ihn ins Bild, Ziehen verschiebt ihn. Größe und Beginn der Warnung stellst du für jeden einzeln ein.
+- Das X löscht einen Effekt aus der Liste. Er bleibt weg, bis du ihn mit „Gelöschte zurückholen“ wieder holst.
+- Die Sekunden misst die App an der Uhr auf dem Symbol. Dafür muss sie den Effekt ein paar Mal ablaufen sehen, vorher zeigt sie nur den Balken.
+- Dafür liest sie zehnmal in der Sekunde nur diesen einen Fleck des Bildschirms, solange das Spiel vorn ist. Mit „Pause“ oder „Nur mit F8“ ist das aus.
 
 ### Schaden messen
 

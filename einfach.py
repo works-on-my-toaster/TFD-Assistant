@@ -44,6 +44,7 @@ from PIL import Image, ImageChops, ImageGrab
 import aufnahme
 import teilen
 import update
+import effekte
 import wissen
 from overlay import Overlay, spielfenster
 
@@ -60,13 +61,13 @@ MODELL_NETZ = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614
 MODELLDATEIEN = [("woerter.model", f"{MODELL_NETZ}/sentencepiece.bpe.model", 5069051, "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
                  ("modell.onnx", f"{MODELL_NETZ}/model_qint8_avx512_vnni.onnx", 118346824, "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88")]
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.5"
+VERSION = "2.6"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
 BEHALTEN = 14  # so viele Sicherungen bleiben
 F7, F8, F9, F10 = range(4)
-NEUER_LAUF_NACH = 3600  # Sekunden ohne gewählte Karte, danach gehört die nächste Auswahl zu einem neuen Lauf
+NEUER_LAUF_NACH = 1200  # Sekunden ohne gewählte Karte, danach gehört die nächste Auswahl zu einem neuen Lauf
 STILE = ("waffe", "skill")
 MODI = ("Trials", "Onslaught")
 BUILDS = {"Waffe": "waffe", "Skill": "skill"}
@@ -516,14 +517,12 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
-        "Neue Seite „Fragen“: ein Chat, der Fragen zu Builds, Waffen, Karten, Figuren und zum ganzen Spiel beantwortet, auf Deutsch und Englisch\n"
-        "Er kennt fast 500 allgemeine Antworten und nennt rechts die Quellen dazu\n"
-        "Er merkt sich, worum es geht: Nach einer Frage zu Ines versteht er auch „Wie stark ist sie?“ oder „Und Keelan?“\n"
-        "Für das beste Verstehen lädt die App auf deinen Knopfdruck einmalig 123 MB. Danach läuft der Chat ganz auf deinem PC",
-        "New \"Ask\" page: a chat that answers questions about builds, weapons, cards, characters and the whole game, in German and English\n"
-        "It knows almost 500 general answers and lists their sources on the right\n"
-        "It remembers what you are talking about: after a question about Ines, it also understands \"Is she good?\" or \"What about Keelan?\"\n"
-        "To understand you best, the app downloads 123 MB once when you press the button. After that, the chat runs entirely on your PC"),
+        "Neue Seite „Timer“: Such dir Effekte aus, und sie stehen im Spiel groß mit den Sekunden bis zum Ende. Du schiebst sie hin, wo du willst\n"
+        "Die App merkt jetzt selbst, wann ein Lauf zu Ende ist, und fragt oben rechts im Spiel, ob er gut war. F9 heißt Ja, F10 heißt Nein\n"
+        "Auf der Seite „Läufe“ kannst du jeden Lauf auch später noch mit Daumen hoch oder runter bewerten",
+        "New \"Timers\" page: pick effects and they are shown large in the game, with the seconds until they end. Drag them wherever you want\n"
+        "The app now notices by itself when a run is over and asks in the top right of the game whether it was good. F9 means yes, F10 means no\n"
+        "On the \"Runs\" page you can still rate every run later with thumbs up or down"),
     "bericht": ("Problembericht", "Problem report"),
     "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
                       "Something not working? The report contains the version, settings and recent errors, but not your name."),
@@ -558,11 +557,10 @@ TEXTE = {  # Deutsch, Englisch
                   "Say afterwards whether it was good or bad. The app learns from it."),
     "läufe_leer": ("Noch keine Läufe. Drück nach einem Lauf auf der Seite „Live“ auf „Lauf war gut“ oder „Lauf war schlecht“.",
                     "No runs yet. After a run, press \"Good run\" or \"Bad run\" on the Live page."),
-    "läufe_hilfe": ("Aus guten und schlechten Läufen lernt die App, welche Karten sie empfiehlt.",
-                     "The app learns from good and bad runs which cards to recommend."),
+    "läufe_hilfe": ("Aus guten und schlechten Läufen lernt die App, welche Karten sie empfiehlt. Mit den Daumen änderst du dein Urteil jederzeit.",
+                     "The app learns from good and bad runs which cards to recommend. Use the thumbs to change your verdict at any time."),
     "karten": ("Karten", "Cards"),
-    "doch_gut": ("War doch gut", "Was good after all"),
-    "doch_schlecht": ("War doch schlecht", "Was bad after all"),
+    "noch_offen": ("Noch nicht bewertet", "Not rated yet"),
     "ausgabe": ("Tipps", "Tips"),
     "ausgabe_Overlay": ("Rahmen und Schilder direkt über dem Spiel.", "Frames and labels right on top of the game."),
     "ausgabe_Stimme": ("Eine Stimme liest dir den Tipp vor.", "A voice reads the tip to you."),
@@ -721,6 +719,48 @@ TEXTE = {  # Deutsch, Englisch
                   "Cards you pick show up here. After the run, say whether it was good or bad: the app learns from it."),
     "lauf_hilfe": ("Falsche Karte dabei? Klick sie an, um sie zu entfernen. Sag nach dem Lauf, ob er gut oder schlecht war: Daraus lernt die App.",
                    "Is a card wrong? Click it to remove it. After the run, say whether it was good or bad: the app learns from it."),
+    "lauf_frage": ("Der Lauf ist vorbei. War er gut oder schlecht?", "The run is over. Was it good or bad?"),
+    "lauf_frage_tasten": ("Wie war der Lauf? Drück F9 für gut oder F10 für schlecht. Du kannst auch später in der App antworten.",
+                          "How was the run? Press F9 for good or F10 for bad. You can also answer later in the app."),
+    "frage_titel": ("War der Lauf gut?", "Was the run good?"),
+    "ja": ("Ja", "Yes"),
+    "nein": ("Nein", "No"),
+    "lauf_war_gut": ("Gespeichert: Der Lauf war gut.", "Saved: the run was good."),
+    "lauf_war_schlecht": ("Gespeichert: Der Lauf war schlecht.", "Saved: the run was bad."),
+    "effekte": ("Effekt-Timer", "Effect timers"),
+    "effekte_hilfe": ("Zeigt dir im Spiel groß an, wann ein Effekt endet.", "Shows you large in the game when an effect ends."),
+    "seite_effekte": ("Timer", "Timers"),
+    "effekte_schritt_1": ("Spielen", "Play"),
+    "effekte_schritt_1_text": ("Lass die App offen und spiel kurz. Deine Effekte kommen von selbst hierher.",
+                               "Keep the app open and play a little. Your effects show up here by themselves."),
+    "effekte_schritt_2": ("Aussuchen", "Pick"),
+    "effekte_schritt_2_text": ("Klick die Effekte an, die du im Blick behalten willst.", "Click the effects you want to keep an eye on."),
+    "effekte_schritt_3": ("Hinschieben", "Place"),
+    "effekte_schritt_3_text": ("Zieh sie auf dem kleinen Bildschirm dorthin, wo sie im Spiel stehen sollen.",
+                               "Drag them on the small screen to where they should be in the game."),
+    "effekte_keiner": ("Klick unten einen Effekt an, dann erscheint er hier.", "Click an effect below and it appears here."),
+    "effekte_wahl": ("Klick auf einen Effekt, um ihn im Spiel zu zeigen oder wieder auszublenden.",
+                     "Click an effect to show it in the game or hide it again."),
+    "effekte_zurück": ("Gelöschte zurückholen ({zahl})", "Restore deleted ({zahl})"),
+    "effekt_löschen": ("{name} löschen", "Delete {name}"),
+    "effekte_f8": ("Die Timer brauchen die automatische Erkennung. In den Einstellungen steht sie auf „Nur mit F8“.",
+                   "The timers need automatic detection. In the settings it is set to \"Only with F8\"."),
+    "effekte_alle": ("Deine Effekte", "Your effects"),
+    "effekt": ("Effekt", "Effect"),
+    "effekt_ohne": ("Effekt {nummer}", "Effect {nummer}"),
+    "effekt_dauer": ("{zahl} s", "{zahl} s"),
+    "effekt_lernt": ("Dauer noch unbekannt", "Duration not known yet"),
+    "effekt_ziehen": ("Ziehen oder mit den Pfeiltasten verschieben", "Drag, or move with the arrow keys"),
+    "effekt_größe": ("Größe", "Size"),
+    "effekt_warnen": ("Warnen ab", "Warn from"),
+    "effekt_aus": ("Nicht mehr anzeigen", "Stop showing"),
+    "name": ("Name", "Name"),
+    "zone_karte": ("Karte", "Map"), "zone_symbole": ("Symbole", "Icons"), "zone_skills": ("Skills", "Skills"),
+    "zone_waffen": ("Waffen", "Weapons"), "zone_auftrag": ("Fortschritt", "Progress"),
+    "fertig_titel": ("Wie war der Lauf?", "How was the run?"),
+    "fertig_karten": ("{zahl} Karten", "{zahl} cards"),
+    "fertig_mehr": ("Danach noch offen: {zahl}", "Still open after this: {zahl}"),
+    "fertig_weg": ("Nicht werten", "Don't count"),
     "lauf_gut": ("Lauf war gut", "Good run"),
     "lauf_schlecht": ("Lauf war schlecht", "Bad run"),
     "gemerkt": ("Gemerkt: {name}. Falsche Karte? Drück F10.", "Noted: {name}. Wrong card? Press F10."),
@@ -777,10 +817,14 @@ TEXTE = {  # Deutsch, Englisch
         "remove it."),
     "hilfe_lauf": ("Was bringen „Lauf war gut“ und „Lauf war schlecht“?", "What do \"Good run\" and \"Bad run\" do?"),
     "hilfe_lauf_text": (
-        "Die App speichert den Lauf und beginnt einen neuen. Sobald es für denselben Descendant und dieselbe Spielweise gute und "
+        "Zeigt das Spiel „Mission Complete“, merkt die App, dass der Lauf vorbei ist, und fragt dich, wie er war. Drück dann F9 für gut "
+        "oder F10 für schlecht, oder antworte später auf der Seite „Live“. Die nächste Runde zählt schon als neuer Lauf.\n"
+        "Du kannst einen Lauf auch selbst beenden. Sobald es für denselben Descendant und dieselbe Spielweise gute und "
         "schlechte Läufe gibt, zählen deren Karten mehr oder weniger.\n"
         "Verklickt? Auf der Seite „Läufe“ kannst du das Urteil ändern oder den Lauf löschen.",
-        "The app saves the run and starts a new one. Once there are good and bad runs for the same Descendant and playstyle, "
+        "When the game shows \"Mission Complete\", the app notices that the run is over and asks how it was. Press F9 for good or F10 "
+        "for bad, or answer later on the Live page. What you play next already counts as a new run.\n"
+        "You can also end a run yourself. Once there are good and bad runs for the same Descendant and playstyle, "
         "their cards count more or less.\n"
         "Wrong click? On the Runs page you can change the verdict or delete the run."),
     "hilfe_punkte": ("Wie entstehen die Punkte?", "Where do the points come from?"),
@@ -804,12 +848,22 @@ TEXTE = {  # Deutsch, Englisch
         "Your PC needs an AMD graphics card and the program ffmpeg, version 8.1 or newer. To install it, open the Start menu, "
         "type \"Terminal\" and press Enter. Then type winget install Gyan.FFmpeg and press Enter again. Restart the app "
         "afterwards."),
+    "hilfe_timer": ("Wie funktionieren die Timer?", "How do the timers work?"),
+    "hilfe_timer_text": (
+        "Auf der Seite „Timer“ suchst du dir Effekte aus, die im Spiel groß mit den Sekunden bis zum Ende stehen sollen.\n"
+        "Nur ein Balken, keine Sekunden? Die App muss den Effekt erst ein paar Mal ablaufen sehen, um seine Dauer zu messen.\n"
+        "Leg die Kacheln nicht über die kleinen Symbole links unter der Bildmitte: Dort liest die App die Effekte ab.\n"
+        "Gelöschte Effekte bleiben weg, bis du sie zurückholst.",
+        "On the Timers page you pick effects that should be shown large in the game, with the seconds until they end.\n"
+        "Only a bar, no seconds? The app has to see the effect run out a few times first to measure how long it lasts.\n"
+        "Do not put the tiles over the small icons left below the middle of the screen: that is where the app reads the effects.\n"
+        "Deleted effects stay away until you restore them."),
     "hilfe_tasten": ("Welche Tasten gibt es?", "Which keys are there?"),
     "hilfe_tasten_text": (
-        "F7: Aufnahme starten und beenden\nF8: Karten jetzt bewerten\nF9: Spielweise wechseln\nF10: Andere Karte genommen\n"
+        "F7: Aufnahme starten und beenden\nF8: Karten jetzt bewerten\nF9: Spielweise wechseln\nF10: Andere Karte genommen\nNach einem Lauf, solange die Frage da steht: F9 = gut, F10 = schlecht\n"
         "Strg + K: Alles durchsuchen\n/ oder Strg + F: Auf der Seite suchen\nEsc oder Alt + Pfeil links: Zurück\n\n"
         "F7 bis F10 gelten nur, wenn das Spiel oder die App vorn ist.",
-        "F7: Start and stop recording\nF8: Rate the cards now\nF9: Switch playstyle\nF10: Took another card\n"
+        "F7: Start and stop recording\nF8: Rate the cards now\nF9: Switch playstyle\nF10: Took another card\nAfter a run, while the question is shown: F9 = good, F10 = bad\n"
         "Ctrl + K: Search everything\n/ or Ctrl + F: Search this page\nEsc or Alt + Left arrow: Back\n\n"
         "F7 to F10 only work while the game or the app is in front."),
     "risiko": ("Noch nicht von Nexon freigegeben", "Not approved by Nexon yet"),
@@ -841,6 +895,12 @@ STIMMEN_EN = {"Heart": "Heart (US, female)", "Bella": "Bella (US, female)", "Nic
 
 class OcrFehler(RuntimeError):
     """Die Texterkennung ging auch nach einem Neustart nicht."""
+
+
+# Nur das englische Spiel ist geprüft, die deutschen Wörter sind geraten
+ENDE = re.compile(r"\bmission\s*(?:complete|failed|abgeschlossen|fehlgeschlagen|gescheitert)|restart\s*mission|view\s*result|mission\s+neu\s*starten"
+                  r"|mission\s*(?:successful|erfolgreich)|zone\s*\d+\s*(?:complete|abgeschlossen)",
+                  re.IGNORECASE)
 
 
 class Texterkennung:
@@ -1263,6 +1323,34 @@ def rest_lesen(bild, ocr):
     return offen
 
 
+def am_rand(bild, oben, unten, breit, ab=20):
+    """Streifen am rechten Rand, einmal vom Bild und bei Breitbild auch von der 16:9-Mitte."""
+    f = bild.height / 1080
+    return [bild.crop([round(v) for v in (rechts - breit * f, oben * f, rechts - ab * f, unten * f)])
+            for rechts in sorted({bild.width, min(bild.width, round(bild.width / 2 + 960 * f))}, reverse=True)]
+
+
+def lauf_vorbei(bild, ocr):
+    """Ob das Spiel das Ende zeigt: das Banner, danach 20 Sekunden das Menü rechts unten oder den Ergebnisbildschirm.
+    Der hat zwei Stellen, Titel und Leiste: Banner und Menü sind nach 3 Sekunden weg, wenn man ihn gleich öffnet."""
+    streifen = [ausschnitt(bild, 640, 155, 1280, 240), *am_rand(bild, 815, 975, 360),
+                ausschnitt(bild, 460, 70, 1460, 140), *am_rand(bild, 1020, 1080, 900)]  # flacher liest Windows die Leiste nicht
+    return any(ENDE.search(z["text"]) for s in streifen for z in ocr.lesen(s))
+
+
+def runde_lesen(bild, ocr):
+    """Die Runde aus "Simulation Progress" rechts. None, wenn sie unlesbar ist."""
+    for streifen in am_rand(bild, 470, 550, 380):
+        zeilen = ocr.lesen(streifen.resize((streifen.width * 2, streifen.height * 2), Image.BICUBIC))
+        for z in zeilen:
+            if re.search(r"\b(?:round|runde)\b", z["text"], re.IGNORECASE):
+                mitte = (z["oben"] + z["unten"]) / 2
+                zahl = {a["text"].strip() for a in zeilen if a["oben"] < mitte < a["unten"]} & set("123456789")
+                if len(zahl) == 1:
+                    return int(zahl.pop())
+    return None
+
+
 def würfe_übrig(bild):
     """Zählt die grünen Punkte unter dem Reroll-Knopf."""
     pixel = ausschnitt(bild, 900, 938, 1020, 958).resize((120, 20), Image.BOX).convert("RGB").load()
@@ -1447,6 +1535,7 @@ class App:
         # Unbekannte Onslaught-Karten zählen nach ihrem Text: Gleichnamige Module wirken dort anders.
         self.liste_onslaught = self.liste | {"namen": self.liste["onslaught"], "module": {}}
         self.tasten, self.meldungen, self.befehle = queue.SimpleQueue(), queue.SimpleQueue(), queue.SimpleQueue()
+        self.anzeige = None  # die Effekt-Timer im Spiel, sobald arbeiten() läuft
         self.laden()
         self.sicherungen = sicherungen_lesen()
         self.patzer = []  # wann zuletzt etwas schiefging
@@ -1462,6 +1551,8 @@ class App:
         self.offen = 0  # Zahl in der Überschrift der letzten Auswahl
         self.lage = 0  # welche der lagen() zuletzt gepasst hat
         self.pause, self.letzter, self.nächstes = False, None, 0
+        self.runde, self.runden, self.bis_hier = 0, [], 0  # höchste sicher gelesene Runde, die letzten Lesungen, Karten im Lauf bei der letzten sicheren
+        self.endesuche = self.frage_bis = 0  # wann sie wieder nach dem Laufende sieht, bis wann F9 und F10 den Lauf bewerten
         self.läuft, self.spielsuche = False, 0  # ob es ein Fenster des Spiels gibt, wann die App wieder nachsieht
         self.tipp = self.bereit()
         self.karten, self.beste = [], None
@@ -1488,6 +1579,8 @@ class App:
         self.wahl = {"sprache": "Deutsch", "held": None, "waffe": None, "build": "Waffe", "ausgabe": "Overlay", "erkennung": "Auto", "thema": next(iter(THEMEN)), "größe": "100",
                      "modus": "Trials", "mut": "Normal", "wunsch": {},  # wunsch: je Descendant und Build {Name aus OPTIONEN: 1 wichtig, -1 egal}
                      "stimme_Deutsch": "Thorsten", "stimme_English": "Heart", "tempo": 1, "laut": 1, "lauf": [], "version": VERSION,
+                     "fertig": [],  # beendete Läufe ohne Urteil: {"lauf": Eintrag für läufe.jsonl, "karten": wie in "lauf"}
+                     "effekte": [],  # siehe effekte.Effekt.eintrag, platz: None oder {"x", "y" in Prozent des Bilds, "größe", "warnen" in Sekunden}
                      "teilen": "Aus",  # "Weg": Der Server soll die geteilten Läufe noch löschen
                      "risiko": False,  # ob der Hinweis zum Risiko bestätigt ist
                      "zuletzt": time.time()}  # wann die letzte Karte gewählt wurde
@@ -1503,6 +1596,9 @@ class App:
             self.wahl["thema"] = next(iter(THEMEN))  # auch, wer noch ein Farbthema von früher hat
         if self.wahl["größe"] not in GRÖSSEN:
             self.wahl["größe"] = "100"
+        self.wahl["effekte"] = [e for e in self.wahl["effekte"] if effekte.brauchbar(e)]
+        if self.anzeige:
+            self.anzeige.einstellen(self.wahl["effekte"])
         if (alt := LÄUFE.with_name("laeufe.jsonl")).exists() and not LÄUFE.exists():
             alt.replace(LÄUFE)
         self.läufe, kaputt = wissen.zeilen_lesen(LÄUFE, {"held", "build", "gut", "karten"})
@@ -1551,7 +1647,8 @@ class App:
     def läufe_löschen(self):
         self.sichern()
         wissen.schreiben(LÄUFE, b"")
-        self.läufe, self.beendet = [], None
+        self.läufe, self.beendet, self.wahl["fertig"] = [], None, []
+        self.wahl_speichern()
         self.anzeigen()
 
     def bericht(self):
@@ -1629,6 +1726,9 @@ class App:
         try:
             self.overlay = Overlay()
             self.ocr = Texterkennung()
+            self.anzeige = effekte.Anzeige(lambda name, werte: self.befehle.put((name, werte)))
+            self.anzeige.einstellen(self.wahl["effekte"])
+            self.anzeige.start()
             self.auswahl_anwenden()
             try:
                 self.sichern(sofort=False)
@@ -1675,6 +1775,8 @@ class App:
                 absturz_melden(fehler)
                 self.fenster.destroy()
         finally:
+            if self.anzeige:
+                self.anzeige.ende.set()
             if self.ocr:
                 self.ocr.schließen()
             self.overlay = None
@@ -1743,7 +1845,7 @@ class App:
                        for c in sorted(self.karten, key=lambda c: c["platz"])],
             "läufe": self.läufe[:-101:-1],  # die letzten 100, neueste zuerst
             "gelernt": sorted(((n, p) for n, p in erfahrung(self.passende()).items() if p), key=lambda np: (-np[1], np[0])),
-            "lauf": [k["name"] for k in self.wahl["lauf"]], "schäden": self.schäden[::-1],
+            "lauf": [k["name"] for k in self.wahl["lauf"]], "fertig": self.wahl["fertig"], "schäden": self.schäden[::-1],
             "sicherungen": self.sicherungen, "version": VERSION, "läufe_zahl": len(self.läufe),
             "stimme_lädt": self.stimme_lädt, "modell": {"fehlt": not (MODELL / "modell.onnx").exists(), "prozent": self.modell_lädt}, "update": self.update, "verbindung": self.verbindung,
             "farbton": wissen.farbton(self.wahl["held"]), "aufnahme": self.aufnahme and self.aufnahme.beginn, "wertet": bool(self.ausstehend)}
@@ -1773,6 +1875,7 @@ class App:
                 self.wahl[f"{feld}_{self.wahl['modus']}"] = self.wahl[feld]
                 self.wahl[feld] = self.wahl.pop(f"{feld}_{wert}", leer)
             self.gezählt, self.angebot, self.genommen, self.offen = True, [], [], 0
+            self.runde, self.runden, self.bis_hier = 0, [], 0
         self.wahl[self.stimmfeld() if name == "stimme" else name] = wert
         if name == "teilen" and self.verbindung:
             self.verbindung |= {"stand": {"An": "unterwegs", "Weg": "löscht"}.get(wert)}
@@ -1922,20 +2025,76 @@ class App:
         self.ausgeben(self.text("gemerkt", name=self.genommen[0]["name"]))
         self.nächstes = time.monotonic() + 2  # erst lesen lassen, dann kommt der Rat zur nächsten Auswahl
 
+    def lauf_eintrag(self, karten, gut):
+        held = karten[-1].get("held") or self.wahl["held"]  # gespielt hat ihn die Figur bei der letzten Karte, auch wenn jetzt schon die nächste gewählt ist
+        return {"held": held, "waffe": self.wahl["waffe"], "build": self.wahl["build"], "modus": self.wahl["modus"], "gut": gut,
+                "karten": [k["name"] for k in karten], "loadout": self.loadout(held), "zeit": time.strftime("%Y-%m-%d %H:%M")}
+
+    def lauf_speichern(self, lauf, karten, eintrag=None):
+        try:
+            wissen.zeile_anhängen(LÄUFE, lauf)
+        except OSError as fehler:  # der Lauf bleibt stehen, ein neuer Klick versucht es wieder
+            self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+            return False
+        self.läufe.append(lauf)
+        self.beendet = lauf, karten, eintrag
+        return True
+
     def lauf_beenden(self, gut):
-        if self.wahl["lauf"]:
-            # gespielt hat ihn die Figur bei der letzten Karte, auch wenn jetzt schon die nächste gewählt ist
-            held = self.wahl["lauf"][-1].get("held") or self.wahl["held"]
-            lauf = {"held": held, "waffe": self.wahl["waffe"], "build": self.wahl["build"], "modus": self.wahl["modus"], "gut": gut,
-                    "karten": [k["name"] for k in self.wahl["lauf"]], "loadout": self.loadout(held), "zeit": time.strftime("%Y-%m-%d %H:%M")}
-            try:
-                wissen.zeile_anhängen(LÄUFE, lauf)
-            except OSError as fehler:  # der Lauf bleibt stehen, ein neuer Klick versucht es wieder
-                self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
+        karten = self.wahl["lauf"]
+        if not karten or self.lauf_speichern(self.lauf_eintrag(karten, gut), karten):
+            self.neuer_lauf()
+
+    def lauf_fertig(self, bis=None):
+        """Der Lauf ist vorbei, das Urteil fehlt noch. bis: So viele Karten gehören dazu, die übrigen schon zum nächsten Lauf."""
+        karten, rest = self.wahl["lauf"][:bis], self.wahl["lauf"][len(self.wahl["lauf"][:bis]):]
+        self.runde, self.runden, self.bis_hier = 0, [], 0
+        if not karten:
+            return
+        self.wahl["fertig"] = [*self.wahl["fertig"], {"lauf": self.lauf_eintrag(karten, None), "karten": karten}][-20:]
+        self.beendet = None
+        if rest:
+            self.wahl["lauf"] = rest
+            self.auswahl_anwenden()
+        else:
+            self.neuer_lauf()
+        if not self.auf:  # sonst liegt gerade ein Kartenrat über dem Spiel
+            if self.wahl["ausgabe"] == "Overlay":
+                self.tipp, self.karten, self.beste = self.text("lauf_frage"), [], None
+                self.anzeigen()
+                self.overlay.fragen(self.text("frage_titel"), [("👍", self.text("ja"), "F9", "#3ee08f"), ("👎", self.text("nein"), "F10", "#ff5c5c")], 20)
+            else:
+                self.hinweis("lauf_frage_tasten" if self.wahl["ausgabe"] == "Stimme" else "lauf_frage")
+            if self.wahl["ausgabe"] != "Fenster":
+                self.frage_bis = time.monotonic() + 20
+
+    def frage_schließen(self):
+        self.frage_bis = 0
+        self.overlay.frage_weg()
+
+    def fertig_werten(self, eintrag, gut):
+        """Das Urteil zu einem Lauf, dessen Ende die App selbst bemerkt hat. None: Er zählt nicht."""
+        self.frage_bis = 0  # das Kärtchen im Spiel schließt, wer hierher ruft
+        if eintrag not in self.wahl["fertig"]:  # doppelt geklickt
+            return
+        if gut is not None and not self.lauf_speichern(eintrag["lauf"] | {"gut": gut}, eintrag["karten"], eintrag):
+            return
+        self.wahl["fertig"].remove(eintrag)
+        if not self.karten:
+            self.tipp = self.bereit()
+        self.auswahl_anwenden()
+
+    def ende_suchen(self, bild):
+        """Bemerkt, dass der Lauf vorbei ist: am Schlussbild oder, falls das niemand sah, an einer kleineren Runde."""
+        if lauf_vorbei(bild, self.ocr):
+            self.lauf_fertig()
+        elif self.wahl["modus"] == "Trials" and (runde := runde_lesen(bild, self.ocr)):
+            self.runden = [*self.runden, runde][-3:]
+            if self.runden != [runde] * 3:  # eine einzelne Zahl kann verlesen sein
                 return
-            self.läufe.append(lauf)
-            self.beendet = lauf, self.wahl["lauf"]
-        self.neuer_lauf()
+            if runde < self.runde:
+                self.lauf_fertig(self.bis_hier)
+            self.runde, self.bis_hier = runde, len(self.wahl["lauf"])
 
     def karte_weg(self, stelle, name):
         """Eine falsch gemerkte Karte aus dem Lauf nehmen."""
@@ -1972,13 +2131,13 @@ class App:
             self.hinweis("video_fehlt")
 
     def rückholbar(self):
-        return bool(self.beendet and not self.wahl["lauf"] and self.beendet[0]["modus"] == self.wahl["modus"])
+        return bool(self.beendet and (self.beendet[2] or not self.wahl["lauf"] and self.beendet[0]["modus"] == self.wahl["modus"]))
 
     def lauf_zurückholen(self):
         """Der Klick auf "Lauf war gut" oder "schlecht" war ein Versehen."""
         if not self.rückholbar():
             return
-        lauf, karten = self.beendet
+        lauf, karten, eintrag = self.beendet
         try:
             zeile = json.dumps(lauf, ensure_ascii=False).encode("utf-8") + b"\n"
             wissen.schreiben(LÄUFE, LÄUFE.read_bytes().removesuffix(zeile))
@@ -1986,7 +2145,11 @@ class App:
             self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
             return
         self.läufe.pop()
-        self.wahl["lauf"], self.beendet = karten, None
+        if eintrag:
+            self.wahl["fertig"].append(eintrag)
+        else:
+            self.wahl["lauf"] = karten
+        self.beendet = None
         self.auswahl_anwenden()
 
     def overlay_probe(self):
@@ -2001,6 +2164,7 @@ class App:
 
     def neuer_lauf(self):
         self.wahl["lauf"], self.angebot, self.genommen, self.gezählt = [], [], [], True
+        self.runde, self.runden, self.bis_hier = 0, [], 0
         self.auswahl_anwenden()
 
     def aufnehmen(self):
@@ -2093,6 +2257,24 @@ class App:
             self.wünschen(*werte)
         elif name == "lauf":
             self.lauf_beenden(*werte)
+        elif name == "effekt_neu":  # von effekte.Anzeige, die nächsten beiden auch
+            self.wahl["effekte"].append(werte[0])
+            self.effekte_geändert()
+        elif name == "effekt_dauer":
+            self.effekte_ändern(werte[0], dauer=werte[1])
+        elif name == "effekt_platz":
+            self.effekte_ändern(werte[0], platz=werte[1] and effekte.platz_prüfen(werte[1]))
+        elif name == "effekt_name":
+            self.effekte_ändern(werte[0], name=str(werte[1]).strip()[:40])
+        elif name == "effekt_weg":
+            self.effekte_ändern(werte[0], weg=True, platz=None)  # sie bleibt bekannt, sonst käme sie beim nächsten Auftauchen wieder
+        elif name == "effekte_zurück":
+            for e in self.wahl["effekte"]:
+                e.pop("weg", None)
+            self.effekte_geändert()
+        elif name == "fertig_werten":
+            self.frage_schließen()
+            self.fertig_werten(*werte)
         elif name == "rückgängig":
             self.lauf_zurückholen()
         elif name == "karte_weg":
@@ -2240,6 +2422,12 @@ class App:
                 sofort = True
             elif taste == F7:
                 self.aufnehmen()
+            elif taste in (F9, F10) and time.monotonic() < self.frage_bis and self.wahl["fertig"]:
+                self.fertig_werten(self.wahl["fertig"][-1], taste == F9)
+                if self.wahl["ausgabe"] == "Overlay":
+                    self.overlay.beantwortet(taste == F10)
+                else:
+                    self.hinweis("lauf_war_gut" if taste == F9 else "lauf_war_schlecht")
             elif taste == F10:
                 self.andere_karte()
             else:
@@ -2267,6 +2455,8 @@ class App:
         if meldungen:
             self.tipp = " ".join(meldungen)
             self.anzeigen()
+        if self.anzeige:
+            self.anzeige.aktiv = not self.nur_f8()
         if time.monotonic() >= self.spielsuche:
             self.spiel_prüfen()
         if sofort or (not self.nur_f8() and time.monotonic() >= self.nächstes):
@@ -2277,6 +2467,7 @@ class App:
         bereich = spielfenster()
         if not bereich:
             self.zurück = time.monotonic()
+            self.frage_schließen()  # in der App steht sie weiter
             if self.overlay.rahmen.winfo_viewable():  # nicht über anderen Programmen stehen bleiben
                 self.overlay.weg()
             if sofort:
@@ -2322,17 +2513,22 @@ class App:
                 elif time.monotonic() - max(self.gesehen, self.zurück) > 1.5:  # ohne Wahl geht sie dort nicht zu; kurz weg ist sie nur beim Blenden
                     self.letzter = None
                     self.karte_zählen()
+            self.effekte_benennen(bild)
+            if self.wahl["lauf"] and (sofort or time.monotonic() >= self.endesuche):
+                self.endesuche = time.monotonic() + 2
+                self.ende_suchen(bild)
             if time.monotonic() - self.gesehen < 3:  # beim Würfeln ist die Überschrift kurz weg
                 self.nächstes = time.monotonic() + 0.2
             return
         if time.monotonic() - self.gesehen > 3:  # App gerade gestartet, Pause oder anderes Fenster: Frist neu beginnen
             self.lesbar = time.monotonic()
         self.gesehen = time.monotonic()
+        self.frage_schließen()  # die nächste Kartenauswahl geht vor
         self.nächstes = time.monotonic() + 0.4  # bei offener Auswahl öfter hinsehen, wegen Maus und Würfen
         if not self.gezählt and 0 < offen < self.offen:  # gleich die nächste Auswahl, ohne Pause
             self.karte_zählen()
         if self.wahl["lauf"] and time.time() - self.wahl["zuletzt"] > NEUER_LAUF_NACH:
-            self.neuer_lauf()  # "Lauf war gut/schlecht" wurde vergessen: Alte Karten sollen nicht mehr mitzählen
+            self.lauf_fertig()  # das Ende hat niemand gesehen: Alte Karten sollen nicht mehr mitzählen
         karten = beste_karte(bild, self.ocr, BUILDS[self.wahl["build"]], liste, self.eigene,
                              self.wahl["lauf"], self.passende(), self.wunsch())
         namen = [k["name"] for k in sorted(karten, key=lambda k: k["platz"])]
@@ -2447,6 +2643,31 @@ class App:
             return karten
         x, y, f = maus[0] - bereich[0], maus[1] - bereich[1], bild.height / 1080
         return sorted(karten, key=lambda k: not (abs(k["mitte"] - x) < 155 * f and 285 * f < y < 795 * f))
+
+    def effekte_ändern(self, nummer, **neu):
+        for e in self.wahl["effekte"]:
+            if e["nummer"] == nummer:
+                e |= neu
+        self.effekte_geändert()
+
+    def effekte_geändert(self):
+        if self.anzeige:
+            self.anzeige.einstellen(self.wahl["effekte"])
+        self.wahl_speichern()
+        self.anzeigen()
+
+    def effekte_benennen(self, bild):
+        """Liest den Namen, der beim Auftauchen eines neuen Effekts kurz im Spiel steht."""
+        jetzt = time.monotonic()
+        if not self.anzeige or not self.anzeige.sammlung.namenlos(jetzt):
+            return
+        streifen = ausschnitt(bild, *effekte.NAMEN)
+        maße = effekte.NAMEN[2] - effekte.NAMEN[0], effekte.NAMEN[3] - effekte.NAMEN[1]
+        zeilen = self.ocr.lesen(streifen.resize((maße[0] * 2, maße[1] * 2), Image.BICUBIC))
+        zeilen = [z | {k: z[k] / 2 for k in ("links", "rechts", "oben", "unten")} for z in zeilen]
+        for nummer, name in self.anzeige.sammlung.benennen(streifen.convert("RGB").resize(maße, Image.BICUBIC), zeilen, jetzt).items():
+            bekannt = difflib.get_close_matches(name, [m["name"] for m in wissen.modulliste()], 1, 0.75)  # etwa "POWer Resonance"
+            self.effekte_ändern(nummer, name=(bekannt or [name])[0])
 
     def auswahl_zu(self, bild):
         """Rechts am Rand steht, wie viele Auswahlen noch offen sind: weniger heißt, eine Karte wurde genommen."""

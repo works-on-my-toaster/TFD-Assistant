@@ -36,5 +36,33 @@ class OverlayBild(unittest.TestCase):
         self.assertEqual({lang.getpixel((x, 20)) for x in (0, 1, lang.width - 2, lang.width - 1)}, {leer})
 
 
+class Frage(unittest.TestCase):
+    ANTWORTEN = [("👍", "Ja", "F9", "#3ee08f"), ("👎", "Nein", "F10", "#ff5c5c")]
+
+    def test_gedrückte_antwort_leuchtet(self):
+        offen, ja, nein = (overlay.frage_bild("War der Lauf gut?", self.ANTWORTEN, 1, g) for g in (None, 0, 1))
+        links, rechts = (28, 108), (162, 108)
+        self.assertEqual([b.getpixel(links) == (62, 224, 143) for b in (offen, ja, nein)], [False, True, False])
+        self.assertEqual([b.getpixel(rechts) == (255, 92, 92) for b in (offen, ja, nein)], [False, False, True])
+
+    def test_gleitet_nur_über_dem_spiel(self):
+        """Mit einem erfundenen Fenster: Es ragt nie über den rechten Rand des Spiels, etwa auf einen zweiten Bildschirm."""
+        o = overlay.Overlay.__new__(overlay.Overlay)
+        o.tk, o.frage, o.ende, o.frage_ende = mock.MagicMock(), mock.MagicMock(), 0, 0
+        o.tk.winfo_fpixels.return_value, o.schilder = 96, mock.MagicMock()
+        with mock.patch.object(overlay, "spielfenster", return_value=(100, 50, 2020, 1130)), mock.patch.object(overlay, "ImageTk"):
+            o.fragen("War der Lauf gut?", self.ANTWORTEN, 20)
+            self.assertEqual(o.frage.geometry.call_args.args, ("300x138+1720+70",))
+            for (ort,), _ in o.frage.geometry.call_args_list:
+                breite, x = int(ort.split("x")[0]), int(ort.split("+")[1])
+                self.assertEqual(breite + x, 2020)
+            o.beantwortet(0)
+            o.frage_ende = 1  # längst vorbei
+            o.pflegen()
+        self.assertTrue(o.frage.geometry.call_args.args[0].startswith("1x"))
+        o.frage.withdraw.assert_called_once()
+        self.assertEqual(o.frage_ende, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

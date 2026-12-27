@@ -361,5 +361,25 @@ class Spielwissen(unittest.TestCase):
             self.assertTrue(all("ajax" in e["id"] or "ajax" in str(e["fragen"]).lower() for e in w.suchen(frage, v.vektor(frage))[1]))
 
 
+@unittest.skipUnless(BROWSER, "Chrome oder Edge fehlt")
+class Urteil(MitDateien):
+    def test_daumen_ändern_das_urteil(self):
+        """Auf der Seite „Läufe“ reicht ein Klick auf den Daumen, auch bei Läufen ohne Urteil. Der Lauf klappt dabei nicht auf."""
+        app = self.app()
+        lauf = {"held": "Ultimate-Gley", "waffe": "Sturmgewehr", "build": "Waffe", "modus": "Trials", "gut": True, "karten": ["Hypernova"],
+                "loadout": None, "zeit": "2026-12-27 12:00"}
+        offen = {"lauf": lauf | {"gut": None, "zeit": "2026-12-27 13:00"}, "karten": [{"name": "Hypernova", "merkmale": [], "stärken": []}]}
+        app.läufe, app.wahl["fertig"] = [lauf], [offen]
+        dom = browser(seite(app, """const rufe = []; window.pywebview.api.senden = (name, werte) => rufe.push([name, ...werte]); seite("läufe");
+            const daumen = (wo) => alle(wo + " summary .chips button"), stand = [...daumen("#läufe")].map((k) => k.getAttribute("aria-pressed"));
+            for (const k of [...daumen("#offene"), ...daumen("#laufliste")]) k.click();
+            const pre = neu("pre", "", JSON.stringify([stand, rufe, alle("#läufe details[open]").length, $("#fertig").hidden])); pre.id = "aus"; document.body.append(pre);"""),
+                      "--dump-dom")
+        stand, rufe, aufgeklappt, frage_weg = json.loads(html.unescape(re.search(r'<pre id="aus">(.*?)</pre>', dom, re.DOTALL)[1]))
+        self.assertEqual(stand, ["false", "false", "true", "false"])
+        self.assertEqual(rufe, [["fertig_werten", offen, True], ["fertig_werten", offen, False], ["eintrag", "lauf", lauf, False]])
+        self.assertEqual((aufgeklappt, frage_weg), (0, True))
+
+
 if __name__ == "__main__":
     unittest.main()

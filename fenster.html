@@ -45,6 +45,8 @@ section.seite { min-height: 100%; padding: 32px; display: flex; flex-direction: 
 section.seite > * { flex-shrink: 0; }
 /* Der Hinweis steht über jeder Seite, so breit wie ihr Inhalt */
 #risiko { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 16px 20px; margin: 32px max(32px, (100% - 1116px) / 2) 0; }
+#fertig { margin: 32px max(32px, (100% - 1116px) / 2) 0; }
+#fertig p { margin-top: 4px; color: var(--leise); }
 #risiko > .icon { align-self: start; width: 24px; height: 24px; color: var(--rot); }
 #risiko p { max-width: 80ch; margin-top: 4px; color: var(--leise); text-wrap: pretty; }
 #live { gap: 0; padding-top: 0; }
@@ -94,6 +96,7 @@ section.seite > * { flex-shrink: 0; }
 @container (max-width: 560px) {
   section.seite { padding: 20px 20px 24px; }
   #risiko { grid-template-columns: 24px minmax(0, 1fr); margin: 20px 20px 0; }
+  #fertig { margin: 20px 20px 0; }
   #risiko button { grid-column: 2; justify-self: start; }
   .bühne { grid-template-columns: minmax(0, 1fr) 104px; gap: 12px; min-height: 0; }
   .figur { height: 112px; }
@@ -181,8 +184,33 @@ input::placeholder { color: var(--leise); }
 #gewählte b { font: 600 20px/1.3 var(--anzeige); }
 .waffen { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); }
 .waffen label { text-align: left; padding: 8px 12px; }
-.urteil { display: flex; align-items: center; gap: 8px; color: var(--leise); }
-.urteil.gut { color: var(--schrift); }
+/* Effekt-Timer */
+#effektbühne { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+#bildschirm { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-l); container-type: inline-size; background: linear-gradient(#2a3a48, #18222b 55%, #20261f); color: #fff; }
+#bildschirm > i { position: absolute; display: grid; place-content: center; border: 1px dashed rgb(255 255 255 / .28); border-radius: 6px; font: 12px/1.2 var(--text); color: rgb(255 255 255 / .6); overflow: hidden; }
+#bildschirm > b { position: absolute; inset: 50% auto auto 50%; width: 18px; height: 18px; translate: -50% -50%; border: 2px solid rgb(255 255 255 / .6); border-radius: 50%; }
+#bildschirm button { position: absolute; translate: -50% -50%; display: block; width: calc(var(--g) / 19.2 * 1cqi); height: auto; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 14% !important; clip-path: none !important; background: #0b1013 !important; box-shadow: inset 0 0 0 max(1px, .15cqi) #3ee08f !important; cursor: grab; touch-action: none; }
+#bildschirm button[aria-pressed=true] { outline: 2px solid #fff; outline-offset: 2px; }
+#bildschirm button:active { cursor: grabbing; }
+#bildschirm button span { position: absolute; inset: 104% auto auto 50%; translate: -50%; font: 700 calc(var(--g) / 19.2 * .48cqi)/1 var(--anzeige); color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+.effektbild { width: 78%; height: 78%; display: block; margin: 11%; object-fit: contain; pointer-events: none; }
+#effektwerkzeug { display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; }
+#effektwerkzeug label { display: flex; flex-direction: column; gap: 6px; }
+#effektwerkzeug .regler { width: auto; }
+#bildschirm > p { position: absolute; inset: 30% 0 auto; text-align: center; padding: 0 16px; color: #fff; }
+#bildschirm > u { position: absolute; background: #ffc83d; display: none; }
+#bildschirm > u:nth-of-type(1) { inset: 0 auto 0; width: 1px; } #bildschirm > u:nth-of-type(2) { inset: auto 0; height: 1px; }
+#effektwerkzeug .kopfzeile { display: flex; align-items: center; gap: 10px; }
+#effektwerkzeug .kopfzeile > i, #effektliste button > i { width: 40px; height: 40px; flex: none; border-radius: 6px; background: #0b1013; }
+#effektliste ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+#effektliste li { display: flex; gap: 4px; min-width: 0; }
+#effektliste li > button:first-child { flex: 1; min-width: 0; }
+#effektliste li > button:last-child { width: 40px; height: auto; padding: 0; justify-content: center; flex: none; }
+#effektliste li span { min-width: 0; overflow-wrap: anywhere; }
+#effektliste li > button:first-child { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; text-align: left; height: auto; }
+#effektliste small { display: block; opacity: .75; }
+@container (max-width: 760px) { #effektbühne { grid-template-columns: minmax(0, 1fr); } }
+summary > .chips { flex: none; flex-wrap: nowrap; }
 .bilanz { display: flex; align-items: center; gap: 20px; font: 400 20px/1.3 var(--anzeige); }
 .bilanz .hilfe { font: 14px/1.5 var(--text); }
 .bilanz .ring { width: 88px; flex: none; }
@@ -586,6 +614,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 <svg hidden>
   <symbol id="pause-an" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
   <symbol id="weiter" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></symbol>
+  <symbol id="uhr" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></symbol>
   <symbol id="gut" viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8c1.700 0 3 1.300 3 3v3h4.700a2 2 0 0 1 2 2.300l-1.200 7a2 2 0 0 1-2 1.700H7"/></symbol>
   <symbol id="schlecht" viewBox="0 0 24 24"><path d="M17 13V4h3v9zM17 13l-4 8c-1.700 0-3-1.300-3-3v-3H5.300a2 2 0 0 1-2-2.300l1.200-7a2 2 0 0 1 2-1.700H17"/></symbol>
   <symbol id="pfeil" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
@@ -595,6 +624,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
   <symbol id="seite-arsenal" viewBox="0 0 24 24"><path d="M3 8h15l3 2v2h-8l-1.500 3H8l-1.500 5H3l1.500-7H3zM7 8V6"/></symbol>
   <symbol id="lupe" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></symbol>
   <symbol id="haken" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="kreuz" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="waage" viewBox="0 0 24 24"><path d="M9 5H4v14h5M15 5h5v14h-5M12 3v18"/></symbol>
   <symbol id="seite-läufe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></symbol>
@@ -617,6 +647,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
   <button data-seite="top"><svg class="icon"><use href="#seite-top"/></svg><span data-t="seite_top"></span></button>
   <button data-seite="fragen"><svg class="icon"><use href="#seite-fragen"/></svg><span data-t="seite_fragen"></span></button>
   <button data-seite="läufe"><svg class="icon"><use href="#seite-läufe"/></svg><span data-t="seite_läufe"></span></button>
+  <button data-seite="effekte"><svg class="icon"><use href="#uhr"/></svg><span data-t="seite_effekte"></span></button>
   <button data-seite="schaden"><svg class="icon"><use href="#seite-schaden"/></svg><span data-t="seite_schaden"></span></button>
   <button data-seite="hilfe"><svg class="icon"><use href="#seite-hilfe"/></svg><span data-t="seite_hilfe"></span></button>
   <button data-seite="einstellungen"><svg class="icon"><use href="#seite-einstellungen"/></svg><span data-t="seite_einstellungen"></span></button>
@@ -628,6 +659,11 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 <main>
   <div class="melder" role="status"><div class="meldung" id="meldung" hidden><p></p><button data-gelesen data-t="verstanden"></button></div></div>
   <aside class="stand" id="risiko" hidden><svg class="icon"><use href="#warnung"/></svg><div><h2 data-t="risiko"></h2><p data-t="risiko_text"></p></div><button class="primär" data-t="verstanden"></button></aside>
+  <aside class="stand" id="fertig" hidden><div role="status"><h2 data-t="fertig_titel"></h2><p></p></div><div class="gespielt">
+    <button data-gut="true"><svg class="icon"><use href="#gut"/></svg><span data-t="lauf_gut"></span></button>
+    <button data-gut="false"><svg class="icon"><use href="#schlecht"/></svg><span data-t="lauf_schlecht"></span></button>
+    <button data-gut="null" data-t="fertig_weg"></button>
+  </div></aside>
   <section class="seite" id="live">
     <div class="bühne">
       <div class="rat">
@@ -664,6 +700,21 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
       <span><kbd>F9</kbd><span data-t="taste_f9"></span></span>
       <span><kbd>F10</kbd><span data-t="taste_f10"></span></span>
     </div>
+  </section>
+
+  <section class="seite" id="effekte" hidden>
+    <div><h1 data-t="effekte"></h1><p class="leise" data-t="effekte_hilfe"></p></div>
+    <p class="leise" id="effekte-f8" data-t="effekte_f8" hidden></p>
+    <ol class="schritte" id="effekte-leer">
+      <li><b data-t="effekte_schritt_1"></b><span data-t="effekte_schritt_1_text"></span></li>
+      <li><b data-t="effekte_schritt_2"></b><span data-t="effekte_schritt_2_text"></span></li>
+      <li><b data-t="effekte_schritt_3"></b><span data-t="effekte_schritt_3_text"></span></li>
+    </ol>
+    <div id="effektbühne">
+      <div id="bildschirm"><i data-t="zone_karte" style="left:1%;top:2%;width:13%;height:23%"></i><i data-t="zone_symbole" style="left:20.800%;top:55%;width:9.400%;height:13.500%"></i><i data-t="zone_skills" style="left:30%;top:79%;width:36%;height:16%"></i><i data-t="zone_waffen" style="left:82%;top:80%;width:16%;height:15%"></i><i data-t="zone_auftrag" style="left:80%;top:34%;width:16%;height:30%"></i><b></b><u></u><u></u><p data-t="effekte_keiner"></p><div></div></div>
+      <div class="tafel" id="effektwerkzeug"></div>
+    </div>
+    <div class="block" id="effektliste"><div><h2 data-t="effekte_alle"></h2><p class="leise" data-t="effekte_wahl"></p></div><ul class="chips"></ul><button class="link" id="effekte-zurück"></button></div>
   </section>
 
   <section class="seite" id="build" hidden>
@@ -747,6 +798,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 
   <section class="seite" id="läufe" hidden>
     <div><h1 data-t="seite_läufe"></h1><p class="leise" data-t="läufe_hilfe"></p></div>
+    <div class="block" id="offene"><h2 data-t="noch_offen"></h2><div class="liste"></div></div>
     <div class="leerstand" id="läufe-leer" data-ring="seite-läufe"><p data-t="läufe_leer"></p><button data-seite="live" data-t="zu_live"></button></div>
     <div class="filter"><div class="schalter drei" id="laufmodus" role="radiogroup"></div></div>
     <div class="stand" id="bilanz"></div>
@@ -948,6 +1000,9 @@ function zurück() {
   fokus?.focus({ preventScroll: true });
 }
 
+/** Fragt über jeder Seite nach dem letzten Lauf. Unter „Läufe“ steht er schon in der Liste. */
+const frageZeigen = (s) => { $("#fertig").hidden = !s.fertig?.length || s.karten.length > 0 || sichtbar() === "läufe"; };
+
 function seite(name) {
   if ($("#" + name).hidden) $("main").scrollTop = 0;
   if (name === "arsenal") arsenalBauen(vorher);
@@ -955,6 +1010,7 @@ function seite(name) {
   for (const k of alle("nav button")) k.dataset.seite === ($("#" + name).dataset.eltern || name) ? k.setAttribute("aria-current", "page") : k.removeAttribute("aria-current");
   korbZeigen(vorher);
   meldungZeigen(vorher);
+  frageZeigen(vorher);
   if (name === "fragen") zurNeuesten(true);
 }
 
@@ -1022,8 +1078,11 @@ function tagName(s, tag) {
 
 function läufeZeigen(s) {
   const da = s.läufe.length > 0, modus = (l) => l.modus || "Trials", imModus = s.läufe.filter((l) => !sicht.laufmodus || modus(l) === sicht.laufmodus);
-  $("#läufe-leer").hidden = da;
-  for (const e of alle("#läufe > div:not(:first-child, #läufe-leer)")) e.hidden = !da;
+  const offen = new Set([...alle("#läufe details[open]")].map((d) => d.dataset.id));
+  $("#offene").hidden = !s.fertig.length;
+  ersetzen($("#offene .liste"), ...s.fertig.toReversed().map((e) => laufZeile(s, e.lauf, offen, e)));
+  $("#läufe-leer").hidden = da || s.fertig.length > 0;
+  for (const e of alle("#läufe > div:not(:first-child, #läufe-leer, #offene)")) e.hidden = !da;
   if (!da || !top_) return;  // die Kartennamen kommen erst mit topLaden, das ruft hier noch einmal an
   $("#alle-läufe").textContent = s.läufe_zahl > s.läufe.length ? mitWerten(s.t.letzte_läufe, { zahl: s.läufe.length }) : s.t.alle_läufe;
   $("#laufmodus").setAttribute("aria-label", s.t.modus);
@@ -1050,19 +1109,118 @@ function läufeZeigen(s) {
   const kopf = neu("div");
   kopf.append(neu("h2", "", s.t.gelernt), neu("p", "leise", mitWerten(s.t[s.gelernt.length ? "gelernt_hilfe" : "gelernt_leer"], { wer })));
   $("#gelernt").replaceChildren(kopf, gelernt);
-  const offen = new Set([...alle("#laufliste details[open]")].map((d) => d.dataset.id));
   ersetzen($("#laufliste"), ...[...Map.groupBy(liste, (l) => (l.zeit || "").slice(0, 10))].flatMap(([tag, läufe]) => [neu("h3", "", tagName(s, tag)), ...läufe.map((l) => laufZeile(s, l, offen))]));
 }
 
-function laufZeile(s, l, offen) {
-  const mitte = neu("div"), urteil = neu("span", "urteil" + (l.gut ? " gut" : ""));
+/** Der Editor für die Effekt-Timer: ein kleiner Bildschirm mit den Kacheln, daneben die Werte der gewählten. */
+function effekteZeigen(s) {
+  const alle_ = s.wahl.effekte.filter((e) => !e.weg), gelöscht = s.wahl.effekte.length - alle_.length, an = alle_.filter((e) => e.platz), name = (e) => e.name || mitWerten(s.t.effekt_ohne, { nummer: e.nummer });
+  const symbol = (e) => { const b = neu("img", "effektbild"); b.src = "data:image/png;base64," + e.muster; b.alt = ""; return b; };
+  const setzen = (e, werte) => senden("effekt_platz", e.nummer, werte && { ...e.platz, ...werte });
+  if (!an.some((e) => e.nummer === sicht.effekt)) sicht.effekt = an[0]?.nummer;
+  $("#effekte-leer").hidden = alle_.length > 0;
+  $("#effektliste > div").hidden = $("#effektbühne").hidden = !alle_.length;
+  $("#effektliste").hidden = !s.wahl.effekte.length;
+  $("#effekte-zurück").hidden = !gelöscht;
+  $("#effekte-zurück").textContent = mitWerten(s.t.effekte_zurück, { zahl: gelöscht });
+  $("#bildschirm > p").hidden = an.length > 0;
+  $("#effektwerkzeug").hidden = !an.length;
+  $("#effekte-f8").hidden = s.wahl.erkennung !== "F8";
+  ersetzen($("#bildschirm > div"), ...an.map((e) => {
+    const k = knopf("", null), ort = { x: e.platz.x, y: e.platz.y };
+    const hin = () => { k.style.left = ort.x + "%"; k.style.top = ort.y + "%"; };
+    const rücken = (x, y) => { ort.x = Math.min(99, Math.max(1, x)); ort.y = Math.min(99, Math.max(1, y)); hin(); };
+    k.style.setProperty("--g", e.platz.größe);
+    k.setAttribute("aria-label", `${name(e)}. ${s.t.effekt_ziehen}`);
+    k.setAttribute("aria-pressed", e.nummer === sicht.effekt);
+    k.title = name(e);
+    k.append(symbol(e), neu("span", "", e.dauer ? String(Math.round(e.dauer)) : ""));
+    hin();
+    k.onclick = () => { sicht.effekt = e.nummer; effekteZeigen(vorher); };
+    k.onpointerdown = (p) => {
+      const feld = $("#bildschirm").getBoundingClientRect(), dx = p.clientX - feld.width * ort.x / 100, dy = p.clientY - feld.height * ort.y / 100;
+      k.setPointerCapture(p.pointerId);
+      const linien = alle("#bildschirm > u"), andere = an.filter((a) => a !== e).map((a) => a.platz);
+      const einrasten = (wert, ziele, linie, seite_) => {  // auf einer Höhe mit den anderen oder genau in der Mitte
+        const ziel = ziele.find((z) => Math.abs(z - wert) < 1.2);
+        linie.style.display = ziel === undefined ? "none" : "block";
+        linie.style[seite_] = ziel + "%";
+        return ziel ?? wert;
+      };
+      k.onpointermove = (z) => {
+        sicht.zieht = true;
+        rücken(einrasten((z.clientX - dx) / feld.width * 100, [50, ...andere.map((a) => a.x)], linien[0], "left"),
+          einrasten((z.clientY - dy) / feld.height * 100, [50, ...andere.map((a) => a.y)], linien[1], "top"));
+      };
+      k.onpointerup = k.onpointercancel = () => {
+        k.onpointermove = k.onpointerup = k.onpointercancel = null;
+        for (const l of linien) l.style.display = "none";
+        if (sicht.zieht) { sicht.zieht = false; sicht.effekt = e.nummer; setzen(e, ort); }
+      };
+    };
+    k.onkeydown = (t) => {
+      const weg_ = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[t.key];
+      if (!weg_) return;
+      t.preventDefault();
+      sicht.effekt = e.nummer;
+      rücken(ort.x + weg_[0], ort.y + weg_[1]);
+      setzen(e, ort);
+    };
+    return k;
+  }));
+  const e = an.find((x) => x.nummer === sicht.effekt);
+  if (e) {
+    const zeile = (text, feld) => { const l = neu("label"); l.append(neu("b", "", text), feld); return l; };
+    const regler = (feld, von, bis, schritt, einheit) => {
+      const kasten = neu("span", "regler"), r = neu("input"), wert = neu("output");
+      Object.assign(r, { type: "range", min: von, max: bis, step: schritt, value: e.platz[feld] });
+      r.oninput = () => { r.style.setProperty("--p", (r.value - von) / (bis - von) * 100 + "%"); wert.textContent = r.value + einheit; };
+      r.oninput();
+      r.onchange = () => setzen(e, { [feld]: Number(r.value) });
+      kasten.append(r, wert);
+      return kasten;
+    };
+    const text = neu("input");
+    Object.assign(text, { type: "text", maxLength: 40, value: e.name, placeholder: name(e) });
+    text.onchange = () => senden("effekt_name", e.nummer, text.value);
+    const kopf = neu("div", "kopfzeile"), kasten_ = neu("i");
+    kasten_.append(symbol(e));
+    kopf.append(kasten_, neu("b", "", name(e)));
+    ersetzen($("#effektwerkzeug"), kopf, zeile(s.t.name, text), zeile(s.t.effekt_größe, regler("größe", 40, 160, 4, "")), zeile(s.t.effekt_warnen, regler("warnen", 0, 15, 1, " s")),
+      knopf(s.t.effekt_aus, () => setzen(e, null)));
+  }
+  ersetzen($("#effektliste .chips"), ...alle_.map((e) => {
+    const frei = [50, 45, 55, 40, 60, 35, 65, 30, 70].find((x) => !an.some((a) => Math.abs(a.platz.x - x) < 4 && Math.abs(a.platz.y - 38) < 8)) ?? 50;
+    const k = knopf("", () => { sicht.effekt = e.nummer; e.platz ? setzen(e, null) : senden("effekt_platz", e.nummer, { x: frei, y: 38 }); }), bild_ = neu("i"), text = neu("span", "", name(e));
+    bild_.append(symbol(e));
+    text.append(neu("small", "", e.dauer ? mitWerten(s.t.effekt_dauer, { zahl: Math.round(e.dauer) }) : s.t.effekt_lernt));
+    k.append(bild_, text);
+    k.setAttribute("aria-pressed", Boolean(e.platz));
+    const li = neu("li"), x = knopf("", () => senden("effekt_weg", e.nummer));
+    x.append(icon("kreuz"));
+    x.title = mitWerten(s.t.effekt_löschen, { name: name(e) });
+    x.setAttribute("aria-label", x.title);
+    li.append(k, x);
+    return li;
+  }));
+}
+
+/** Ein Lauf mit zwei Daumen für das Urteil. eintrag: gesetzt, solange er noch keines hat. */
+function laufZeile(s, l, offen, eintrag) {
+  const mitte = neu("div"), urteil = neu("div", "chips"), werten = (...gut) => eintrag ? senden("fertig_werten", eintrag, gut[0] ?? null) : senden("eintrag", "lauf", l, ...gut);
   mitte.append(neu("b", "", benennen(s, "held", l.held)), neu("p", "", [l.modus || "Trials", s.t[l.build], (l.zeit || "").slice(11, 16), `${s.t.karten}: ${l.karten.length}`].filter(Boolean).join(", ")));
-  urteil.append(icon(l.gut ? "gut" : "schlecht"), neu("span", "", s.t[l.gut ? "gut" : "schlecht"]));
+  urteil.setAttribute("role", "group");
+  urteil.setAttribute("aria-label", s.t.fertig_titel);
+  urteil.append(...[true, false].map((gut) => {
+    const name = gut ? "gut" : "schlecht", k = knopf("", () => l.gut !== gut && werten(gut));
+    k.append(icon(name), neu("span", "", s.t[name]));
+    k.setAttribute("aria-pressed", l.gut === gut);
+    return k;
+  }));
   const id = l.held + l.zeit, zeile = klappe([bild(l.held, s.felder.bilder[l.held]?.[0]), mitte, urteil], () => {
     const liste = neu("ul", "kartenliste"), knöpfe = neu("div", "chips");
     liste.append(...l.karten.map((k) => neu("li", "fest", k)));
-    knöpfe.append(knopf(s.t[l.gut ? "doch_schlecht" : "doch_gut"], () => senden("eintrag", "lauf", l, !l.gut)),
-      zweimal(neu("button", "", s.t.löschen), s.t.wirklich_löschen, () => senden("eintrag", "lauf", l)));
+    knöpfe.append(zweimal(neu("button", "", s.t.löschen), s.t.wirklich_löschen, () => werten()));
     return [liste, knöpfe];
   }, offen.has(id));
   zeile.dataset.id = id;
@@ -2781,7 +2939,7 @@ function reglerZeigen(feld) {
   feld.closest("label").querySelector("output").textContent = prozent(feld.value);
 }
 
-const HILFEN = ["start", "farben", "kein_tipp", "falsch", "lauf", "punkte", "schaden", "tasten", "bann"];
+const HILFEN = ["start", "farben", "kein_tipp", "falsch", "lauf", "punkte", "schaden", "timer", "tasten", "bann"];
 function hilfeZeigen(s) {
   const farben = ["#3ee08f", "#ffc83d", "#ffc83d", "#ff5c5c"];  // wie markierungen() in einfach.py
   $("#hilfeliste").replaceChildren(...HILFEN.map((name, i) => {
@@ -2843,13 +3001,18 @@ function zeigen(s) {
   if (anders("karten", "beste", "t")) kartenZeigen(s);
   if (!vorher.t) seite(s.wahl.held && s.wahl.waffe ? "live" : "build");
   else if (s.karten.length && anders("karten")) seite("live");  // neuer Rat aus dem Spiel
-  if (anders("läufe", "t", "gelernt") || ["held", "build", "modus"].some((f) => s.wahl[f] !== vorher.wahl[f])) läufeZeigen(s);
+  if ((anders("t") || JSON.stringify([s.wahl.effekte, s.wahl.erkennung]) !== JSON.stringify([vorher.wahl?.effekte, vorher.wahl?.erkennung])) && !sicht.zieht) effekteZeigen(s);
+  if (anders("läufe", "fertig", "t", "gelernt") || ["held", "build", "modus"].some((f) => s.wahl[f] !== vorher.wahl[f])) läufeZeigen(s);
   if (vorher.t && s.schäden.length > vorher.schäden.length) {
     sicht.lauf = 0; sicht.nur = s.schäden[0].modus;
     if (!s.offen) seite("schaden");  // eine offene Auswahl nicht verdecken
   }
   if (anders("schäden", "t")) schadenZeigen(s);
   aufnahmeZeigen(s);
+  frageZeigen(s);
+  const letzter = s.fertig.at(-1);  // der neueste zuerst, an ihn erinnert man sich am besten
+  if (letzter) setzen($("#fertig p"), [letzter.lauf.modus, letzter.lauf.held?.replace("Ultimate-", "Ultimate "), mitWerten(s.t.fertig_karten, { zahl: letzter.karten.length }),
+    letzter.lauf.zeit.slice(11)].filter(Boolean).join(" · ") + (s.fertig.length > 1 ? `. ${mitWerten(s.t.fertig_mehr, { zahl: s.fertig.length - 1 })}` : ""));
   $("#anzahl").textContent = s.lauf.length || "";
   for (const knopf of alle("#dieser-lauf [data-lauf]")) knopf.disabled = !s.lauf.length;
   $("#rückgängig").hidden = !s.rückgängig;
@@ -2935,7 +3098,7 @@ function zeigen(s) {
     }
     $("#optionen output").textContent = Object.values(s.wahl.wunsch).filter(Boolean).length || "";
     $("#wunsch-leeren").hidden = !Object.values(s.wahl.wunsch).some(Boolean);
-    for (const regler of alle("input[type=range]")) {
+    for (const regler of alle("input[type=range][name]")) {
       if (!regler.matches(":active, :focus")) regler.value = s.wahl[regler.name];
       reglerZeigen(regler);
     }
@@ -2958,7 +3121,7 @@ function zeigen(s) {
   document.body.classList.add("bereit");
 }
 
-document.addEventListener("input", (e) => { if (e.target.type === "range") reglerZeigen(e.target); });
+document.addEventListener("input", (e) => { if (e.target.type === "range" && e.target.name) reglerZeigen(e.target); });
 document.addEventListener("change", (e) => {
   if (!e.target.name) return;  // das Suchfeld
   senden("wählen", e.target.name, e.target.type === "range" ? Number(e.target.value) : e.target.value);
@@ -2987,6 +3150,8 @@ for (const k of alle("[data-auswählen]")) k.onclick = (e) => {
   if (vorher.wahl.held) feld.parentElement.scrollIntoView({ block: "center" });
   if (!e.detail) feld.querySelector("input:checked, input").focus({ preventScroll: true });  // nur per Tastatur: Der Rahmen sähe sonst wie eine Auswahl aus
 };
+for (const knopf of alle("#fertig [data-gut]")) knopf.onclick = () => senden("fertig_werten", vorher.fertig.at(-1), JSON.parse(knopf.dataset.gut));
+$("#effekte-zurück").onclick = () => senden("effekte_zurück");
 $("#rückgängig").onclick = () => senden("rückgängig");
 $("#probe").onclick = () => senden("probe");
 for (const id of ["#arsenalsuche", "#arsenalart", "#arsenalmunition", "#arsenalsortierung"]) $(id).oninput = arsenalFiltern;

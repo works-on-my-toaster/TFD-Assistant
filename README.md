@@ -64,8 +64,10 @@ write it down.
 3. The app starts in German. For English, open "Einstellungen" at the bottom left and click "English".
 4. On the "Build" page, choose your Descendant, main weapon and playstyle, then switch to the game. Under "What matters to you" you
    can mark what is important or doesn't matter (such as skill 3, crit, magazine). The app remembers this per Descendant and playstyle.
-5. After the run, press "Good run" or "Bad run". This starts a new run. Forgot? If your last picked card was
-   more than an hour ago, the next selection starts a new run by itself.
+5. When the game shows "Mission Complete" at the end, the app notices that the run is over and asks how it was. A small card
+   slides in at the top right of the game: thumbs up with F9, thumbs down with F10. You can also answer later in the app. Your next run is counted separately either way.
+   If the app missed the end, it splits runs in Trials as soon as the round number drops, otherwise after 20 minutes without a card.
+   You can also end a run yourself with "Good run" or "Bad run".
    Wrong click? "Undo" brings the run back until you pick the next card. Two clicks on a card under "This run" remove it if it
    was noted by mistake.
 
@@ -87,8 +89,8 @@ the app is in front.
 |---|---|
 | **F7** | Start and stop recording |
 | **F8** | Rate now |
-| **F9** | Switch playstyle (Weapon/Skill) |
-| **F10** | Took another card: press until the right one is shown |
+| **F9** | Switch playstyle (Weapon/Skill), after a run: it was good |
+| **F10** | Took another card: press until the right one is shown. After a run: it was bad |
 
 Tips come as an overlay or by voice. The app downloads a voice the first time you pick it (Thorsten and LJSpeech 114 MB each, the other
 English ones 354 MB in total). After that it works offline. Set the language (German/English), voice (nine English, one German), speed and
@@ -102,8 +104,8 @@ Pictures come from Nexon. After the first start, the app loads them onto your PC
 ### Runs
 
 The "Runs" page shows your last 100 runs and how many of them were good, in total and by Descendant. Click a Descendant to see
-only those runs. "What the app has learned" lists the cards that gain or lose points because of your runs. Click a run to see
-its cards, change the verdict or delete it.
+only those runs. "What the app has learned" lists the cards that gain or lose points because of your runs. Use the thumbs next
+to each run to change your verdict later. Runs you have not rated yet are at the top. Click a run to see its cards or delete it.
 
 ### Share runs
 
@@ -172,6 +174,17 @@ understands "Is she good?" or "What about Keelan?".
 - Your questions stay on your PC. The app neither sends them anywhere nor saves them.
 - The general answers are in `spielwissen.json` (as of December 27, 2026). They come from patch notes, guides and fan sites and may
   be outdated. If an answer has only one source, the chat says so.
+
+### Effect timers
+
+Left below the middle of the screen, the game shows your running effects as small icons. The "Timers" page puts
+them on screen in large, with a bar and the seconds until they end. Shortly before the end the tile turns orange and blinks.
+
+- New effects are added to the list by themselves while you play. The app reads their name when the game shows it. You can change it.
+- Click an effect to put it on screen, drag it to move it. Set the size and the start of the warning for each one.
+- The X deletes an effect from the list. It stays away until you bring it back with "Restore deleted".
+- The app measures the seconds from the clock on the icon. It has to see the effect run out a few times first, until then it only shows the bar.
+- To do this it reads only this one spot of the screen, ten times a second, while the game is in front. "Pause" or "Only with F8" turns it off.
 
 ### Measure your damage
 
