@@ -2,13 +2,18 @@
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from collections import Counter
 from pathlib import Path
 
-import win32gui
 from PIL import Image, ImageOps
+
+if sys.platform == "win32":
+    import win32gui
+else:
+    import linux
 
 LÄNGSTENS = 2 * 3600  # Sekunden, falls das Beenden vergessen wird
 SCHLUSS = 180  # so viele Sekunden vor dem Ende sucht die App den Ergebnisbildschirm
@@ -33,16 +38,20 @@ def spiel_suchen():
     return gefunden[0] if gefunden else None
 
 
+if sys.platform != "win32":
+    spiel_suchen = linux.spiel_suchen
+
+
 class Aufnahme:
     def __init__(self, fenster, pfad):
         pfad.parent.mkdir(exist_ok=True)
         self.pfad, self.beginn, self.karten = pfad, time.time(), []  # karten: [Sekunde, Name]
         self.fehler, self.grund = tempfile.TemporaryFile(), ""  # grund: warum nichts aufgenommen wurde
-        # shortcut: nur AMD-Grafikkarten (h264_amf), andere brauchen einen anderen Encoder
+        # shortcut: unter Windows nur AMD-Grafikkarten (h264_amf), andere brauchen einen anderen Encoder
+        quelle = linux.aufnahme_befehl(fenster) if sys.platform != "win32" else [
+            "-filter_complex", f"gfxcapture=hwnd={fenster}:capture_cursor=0:max_framerate=30:width=-2:height=-2,hwdownload,format=bgra", "-c:v", "h264_amf"]
         self.prozess = subprocess.Popen(
-            [shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y", "-filter_complex",
-             f"gfxcapture=hwnd={fenster}:capture_cursor=0:max_framerate=30:width=-2:height=-2,hwdownload,format=bgra",
-             "-c:v", "h264_amf", "-b:v", "6M", "-g", "30", "-t", str(LÄNGSTENS), str(pfad)],
+            [shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y", *quelle, "-b:v", "6M", "-g", "30", "-t", str(LÄNGSTENS), str(pfad)],
             stdin=subprocess.PIPE, stderr=self.fehler, creationflags=subprocess.CREATE_NO_WINDOW)
 
     def läuft(self):

@@ -1,0 +1,12 @@
+numpy==2.5.5
+onnxruntime==1.32.0
+pillow==13.0.0
+pywebview==6.2.1
+qtpy==2.4.3
+PySide6-Essentials==6.12.1
+PySide6-WebEngine==6.12.1.140
+python-xlib==0.33
+rapidocr==3.10.1
+piper-tts==1.9.2
+kokoro-onnx==0.6.1
+sentencepiece==0.2.3

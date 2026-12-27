@@ -8,16 +8,21 @@ import io
 import logging
 import re
 import statistics
+import sys
 import threading
 import time
 from ctypes import wintypes
 
 import numpy as np
-import win32con
-import win32gui
 from PIL import Image, ImageDraw, ImageFont
 
-from overlay import spielfenster
+from overlay import SCHRIFT, spielfenster
+
+if sys.platform == "win32":
+    import win32con
+    import win32gui
+else:
+    import linux
 
 SEITE, SPALTEN, ZEILEN = 32, 5, 4  # Pixel bei 1080p
 LINKS, OBEN, SCHRITT_X, SCHRITT_Y = 400, 594, 36, 38
@@ -288,13 +293,14 @@ class Fläche:
         gdi.DeleteDC(self.dc)
 
 
-gdi = ctypes.WinDLL("gdi32")
-for name in ("CreateCompatibleDC", "CreateDIBSection", "SelectObject"):
-    getattr(gdi, name).restype = ctypes.c_void_p
-gdi.CreateCompatibleDC.argtypes = gdi.DeleteDC.argtypes = gdi.DeleteObject.argtypes = [ctypes.c_void_p]
-gdi.CreateDIBSection.argtypes = [ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT, ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD]
-gdi.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-gdi.BitBlt.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 4, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, wintypes.DWORD]
+if sys.platform == "win32":
+    gdi = ctypes.WinDLL("gdi32")
+    for name in ("CreateCompatibleDC", "CreateDIBSection", "SelectObject"):
+        getattr(gdi, name).restype = ctypes.c_void_p
+    gdi.CreateCompatibleDC.argtypes = gdi.DeleteDC.argtypes = gdi.DeleteObject.argtypes = [ctypes.c_void_p]
+    gdi.CreateDIBSection.argtypes = [ctypes.c_void_p, ctypes.c_void_p, wintypes.UINT, ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD]
+    gdi.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    gdi.BitBlt.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 4, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, wintypes.DWORD]
 
 
 def fleck(fenster):
@@ -319,7 +325,7 @@ def kachel(muster, rest, sekunden, seite, eilig, blass=False):
         stift.rounded_rectangle((p(12), p(85), p(12) + max(p(6), round(p(76) * rest)), p(91)), p(3), farbe)
     if sekunden is not None:
         text = f"{sekunden:.1f}" if sekunden < 9.95 else f"{sekunden:.0f}"
-        stift.text((p(50), p(130)), text, "#ffd9c4" if eilig else "#ffffff", ImageFont.truetype("bahnschrift.ttf", p(48)), "mm",
+        stift.text((p(50), p(130)), text, "#ffd9c4" if eilig else "#ffffff", ImageFont.truetype(SCHRIFT, p(48)), "mm",
                    stroke_width=max(1, p(4)), stroke_fill="#000000")
     bild = bild.resize((bild.width // 2, bild.height // 2), Image.LANCZOS)
     if blass:
@@ -331,10 +337,13 @@ class Kachelfenster:
     """Ein Fenster ohne Rahmen über dem Spiel. Klicks gehen durch, und es nimmt nie den Fokus."""
 
     def __init__(self):
+        self.stand = None
+        if sys.platform != "win32":
+            self.linux = linux.Kachelfenster()
+            return
         self.kennung = win32gui.CreateWindowEx(
             win32con.WS_EX_LAYERED | win32con.WS_EX_TRANSPARENT | win32con.WS_EX_NOACTIVATE | win32con.WS_EX_TOPMOST | win32con.WS_EX_TOOLWINDOW,
             "Static", "", win32con.WS_POPUP, 0, 0, 1, 1, 0, 0, 0, None)
-        self.stand = None
 
     def zeigen(self, x, y, *inhalt):
         """x, y: Mitte des Symbols."""
@@ -342,6 +351,10 @@ class Kachelfenster:
         if stand == self.stand:
             return
         bild = kachel(*inhalt)
+        if sys.platform != "win32":
+            self.linux.zeigen(bild, round(x - bild.width / 2), round(y - bild.width / 2))
+            self.stand = stand
+            return
         punkte = np.array(bild).astype(np.uint16)
         fläche = Fläche(*bild.size)
         fläche.punkte[..., :3] = punkte[..., 2::-1] * punkte[..., 3:] // 255  # Windows will die Farben mit der Deckkraft malgenommen
@@ -357,8 +370,17 @@ class Kachelfenster:
 
     def verstecken(self):
         if self.stand:
-            win32gui.ShowWindow(self.kennung, win32con.SW_HIDE)
+            if sys.platform == "win32":
+                win32gui.ShowWindow(self.kennung, win32con.SW_HIDE)
+            else:
+                self.linux.verstecken()
             self.stand = None
+
+    def weg(self):
+        if sys.platform == "win32":
+            win32gui.DestroyWindow(self.kennung)
+        else:
+            self.linux.weg()
 
 
 class Anzeige(threading.Thread):
@@ -380,14 +402,15 @@ class Anzeige(threading.Thread):
         while not self.ende.wait(0.1 if self.plätze else 0.25):  # nur zum Lernen reicht seltener
             try:
                 self.takt(time.monotonic())
-                win32gui.PumpWaitingMessages()
+                if sys.platform == "win32":
+                    win32gui.PumpWaitingMessages()
             except Exception:  # ohne die Kacheln läuft die App weiter
                 logging.exception("Effekte")
                 patzer += 1
                 if patzer > 5:
                     break
         for f in self.fenster.values():
-            win32gui.DestroyWindow(f.kennung)
+            f.weg()
 
     def übernehmen(self):
         self.geändert = False
@@ -420,6 +443,8 @@ class Anzeige(threading.Thread):
         self.zeichnen(jetzt, *lage)
 
     def fotografieren(self, x, y, breite, höhe):
+        if sys.platform != "win32":
+            return self.einpassen(linux.punkte_holen(x, y, breite, höhe))
         fläche, bildschirm = Fläche(breite, höhe), win32gui.GetDC(0)
         try:
             if not gdi.BitBlt(fläche.dc, 0, 0, breite, höhe, bildschirm, x, y, win32con.SRCCOPY):
@@ -428,8 +453,13 @@ class Anzeige(threading.Thread):
         finally:
             win32gui.ReleaseDC(0, bildschirm)
             fläche.weg()
+        return self.einpassen(bild)
+
+    @staticmethod
+    def einpassen(bild):
+        """Auf die Größe wie bei 1920 x 1080."""
         maße = BEREICH[2] - BEREICH[0], BEREICH[3] - BEREICH[1]
-        return bild if (breite, höhe) == maße else np.array(Image.fromarray(bild).resize(maße, Image.BICUBIC))
+        return bild if bild.shape[1::-1] == maße else np.array(Image.fromarray(bild).resize(maße, Image.BICUBIC))
 
     def zeichnen(self, jetzt, links, oben, f):
         # Ein Aussetzer beim Lesen soll nicht flackern. Was noch sicher läuft, zählt auch hinter einem Blitz oder einer Schadenszahl weiter.

@@ -1,4 +1,4 @@
-"""TFD Assistant: liest die Karten in Trials per Windows-Texterkennung und zeigt die beste an.
+"""TFD Assistant: liest die Karten in Trials per Texterkennung und zeigt die beste an.
 
 Kostenlos und lokal. F8 = jetzt bewerten, F9 = Build wechseln, F10 = andere Karte genommen,
 F7 = Aufnahme starten und beenden.
@@ -26,7 +26,6 @@ import tkinter
 import traceback
 import wave
 import webbrowser
-import winsound
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
@@ -34,13 +33,21 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import webview
-import win32api
-import win32clipboard
-import win32con
-import win32event
-import win32gui
-import winerror
-from PIL import Image, ImageChops, ImageGrab
+from PIL import Image, ImageChops
+
+WINDOWS = sys.platform == "win32"
+if WINDOWS:
+    import win32api
+    import win32clipboard
+    import win32con
+    import win32event
+    import win32gui
+    import winerror
+    import winsound
+    from PIL import ImageGrab
+else:
+    import linux
+    from linux import ImageGrab, win32api, win32con, win32event, win32gui, winerror, winsound
 
 import aufnahme
 import teilen
@@ -887,6 +894,11 @@ TEXTE = {  # Deutsch, Englisch
         "The app does the least with \"App only\" and \"Only with F8\" under \"Settings\". That does not protect you from a ban "
         "either."),
 }
+if not WINDOWS:  # nur dort, wo es unter Linux anders ist
+    TEXTE["aufnahme_kaputt"] = ("Die Aufnahme hat nicht geklappt. {grund}", "Recording failed. {grund}")
+    TEXTE["hilfe_schaden_text"] = tuple(re.sub(r"(Dafür braucht der PC|Your PC needs an AMD).*", neu, alt, flags=re.DOTALL) for alt, neu in zip(TEXTE["hilfe_schaden_text"], (
+        "Dafür braucht der PC das Programm ffmpeg. Du bekommst es über die Paketverwaltung deines Linux. Danach die App neu starten.",
+        "Your PC needs the program ffmpeg. You get it from the package manager of your Linux. Restart the app afterwards.")))
 STIMMEN_EN = {"Heart": "Heart (US, female)", "Bella": "Bella (US, female)", "Nicole": "Nicole (US, female)",
               "LJSpeech": "LJSpeech (US, female)", "Emma": "Emma (UK, female)", "Michael": "Michael (US, male)",
               "Fenrir": "Fenrir (US, male)", "Puck": "Puck (US, male)", "George": "George (UK, male)"}
@@ -912,7 +924,8 @@ class Texterkennung:
 
     def starten(self):
         self.prozess = subprocess.Popen(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ORDNER / "ocr.ps1")],
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ORDNER / "ocr.ps1")] if WINDOWS
+            else [sys.executable, str(ORDNER / "ocr_linux.py")],
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, creationflags=subprocess.CREATE_NO_WINDOW | self.vorrang)
 
     def lesen(self, bild):
@@ -940,7 +953,7 @@ class Texterkennung:
         finally:
             wache.cancel()
         if not antwort.endswith(b"\n"):
-            raise RuntimeError("Die Windows-Texterkennung ist abgestürzt oder antwortet nicht.")
+            raise RuntimeError("Die Texterkennung ist abgestürzt oder antwortet nicht.")
         return json.loads(antwort)
 
     def schließen(self):
@@ -1452,6 +1465,8 @@ def tasten_erlaubt():
     """Nur im Spiel und in der App selbst: Andere Programme brauchen F7 bis F10 auch."""
     if spielfenster():
         return True
+    if not WINDOWS:
+        return linux.tasten_erlaubt()
     prozess = wintypes.DWORD()
     ctypes.windll.user32.GetWindowThreadProcessId(win32gui.GetForegroundWindow(), ctypes.byref(prozess))
     return prozess.value == os.getpid()
@@ -1459,6 +1474,9 @@ def tasten_erlaubt():
 
 def hotkeys_starten(gedrückt, melden):
     """Eigener Thread, denn das Fenster verwirft Tastennachrichten, die es nicht kennt."""
+    if not WINDOWS:
+        return linux.hotkeys_starten(gedrückt, melden, tasten_erlaubt)
+
     def lauschen():
         user32, an, gemeldet, nachricht = ctypes.windll.user32, False, [], wintypes.MSG()
         user32.SetTimer(None, 0, 250, None)  # weckt GetMessageW, um das Fenster vorn zu prüfen
@@ -1584,6 +1602,14 @@ def seite_laden(thema):
             .replace('<html lang="de">', f'<html lang="de" data-thema="{thema}">'))  # sonst blitzt beim Start das falsche Design auf
 
 
+def seite_ablegen(thema):
+    """Unter Linux bekommt das Fenster eine Datei: Neben ihr findet es den Bilderordner, und für Text wäre die Seite zu groß."""
+    wissen.BILDER.mkdir(exist_ok=True)
+    datei = DATEN / "seite.html"
+    datei.write_text(seite_laden(thema).replace("https://bilder.example/", "bilder/"), encoding="utf-8")
+    return datei.as_uri()
+
+
 class App:
     """Der Stand der App. fenster.html zeigt ihn an und schickt Klicks über die Brücke zurück."""
 
@@ -1625,7 +1651,7 @@ class App:
         self.verbindung = {"aktive": None, "stand": "löscht" if self.wahl["teilen"] == "Weg" else None,
                            "geteilt": teilen.anzahl()} if teilen.möglich() else None
         self.fenster = webview.create_window(
-            "TFD Assistant", html=seite_laden(self.wahl["thema"]),
+            "TFD Assistant", **({"html": seite_laden(self.wahl["thema"])} if WINDOWS else {"url": seite_ablegen(self.wahl["thema"])}),
             js_api=Brücke(self.befehle), width=1080, height=760, min_size=(400, 520), background_color=THEMEN[self.wahl["thema"]])
         self.fenster.events.before_show += self.bilder_anbinden
         self.fenster.events.shown += self.rahmen_färben
@@ -1721,9 +1747,14 @@ class App:
             json.dumps(wahl, ensure_ascii=False), "", *protokoll])
         if update.ADRESSE:
             text = text.replace(urlsplit(update.ADRESSE).hostname, "...")
-        return re.sub(r"(Users[\\/]+)[^\\/\n]+", r"\1...", text)
+        return re.sub(r"(Users[\\/]+|/home/)[^\\/\n]+", r"\1...", text)
 
     def bericht_kopieren(self):
+        if not WINDOWS:
+            self.overlay.tk.clipboard_clear()
+            self.overlay.tk.clipboard_append(self.bericht())
+            self.einblenden("bericht_kopiert")
+            return
         win32clipboard.OpenClipboard()
         try:
             win32clipboard.EmptyClipboard()
@@ -1739,6 +1770,8 @@ class App:
 
     def rahmen_färben(self):
         """Titelleiste in der Farbe des Fensters (Windows 11) und eigenes Symbol."""
+        if not WINDOWS:
+            return
         fenster = self.fenster.native.Handle.ToInt32()
         farbe = win32api.RGB(*bytes.fromhex(THEMEN[self.wahl["thema"]][1:]))
         for eigenschaft, wert in ((20, self.wahl["thema"] != "Messgerät"), (35, farbe)):  # dunkler Modus, Farbe
@@ -1750,10 +1783,13 @@ class App:
 
     def fenster_hinstellen(self):
         """Dahin, wo es beim letzten Mal war. Gibt es den Bildschirm nicht mehr, rückt Windows es selbst zurecht."""
-        if lage := self.wahl.get("fenster"):
+        if WINDOWS and (lage := self.wahl.get("fenster")):
             win32gui.SetWindowPlacement(self.fenster.native.Handle.ToInt32(), (*lage[:2], *map(tuple, lage[2:])))
 
     def schließen(self):
+        if not WINDOWS:
+            self.ende.set()
+            return
         try:
             _, zustand, *rest = win32gui.GetWindowPlacement(self.fenster.native.Handle.ToInt32())
             groß = zustand == win32con.SW_SHOWMAXIMIZED  # minimiert soll es nicht wieder aufgehen
@@ -1762,6 +1798,9 @@ class App:
             self.ende.set()
 
     def vergrößern(self):
+        if not WINDOWS:
+            self.fenster.run_js(f"document.documentElement.style.zoom = {int(self.wahl['größe']) / 100}")
+            return
         from System import Action  # gibt es erst, wenn pywebview .NET geladen hat
         form = self.fenster.native
         form.Invoke(Action(lambda: setattr(form.webview, "ZoomFactor", int(self.wahl["größe"]) / 100)))
@@ -1769,6 +1808,8 @@ class App:
     def bilder_anbinden(self):
         """https://bilder.example/ ist für die Seite der Bilderordner auf dem PC, einen solchen Server gibt es nicht.
         Das gilt nur für Seiten, die danach geladen werden. Darum hängt es sich direkt vor das Laden."""
+        if not WINDOWS:  # dort steht der Ordner schon in der Seite, siehe seite_ablegen
+            return
         from Microsoft.Web.WebView2.Core import CoreWebView2HostResourceAccessKind
         wissen.BILDER.mkdir(exist_ok=True)
         browser = self.fenster.native.browser
@@ -2789,7 +2830,8 @@ def erster_start():
         laden = helfer.submit(lambda: (wissen.spieldaten_aktualisieren(), wissen.waffen_aktualisieren()))
         fenster = tkinter.Tk()
         fenster.title("TFD Assistant")
-        fenster.iconbitmap(ORDNER / "symbol.ico")
+        if WINDOWS:
+            fenster.iconbitmap(ORDNER / "symbol.ico")
         fenster.configure(bg="#0b1013")
         tkinter.Label(fenster, text="Erster Start: Ich lade die Spieldaten von Nexon …\nFirst start: loading game data from Nexon …",
                       font=("Segoe UI", 12), bg="#0b1013", fg="#e9f1f3", padx=40, pady=32).pack()
@@ -2880,7 +2922,8 @@ def main():
             win32api.MessageBox(0, "Der TFD Assistant läuft schon.\nTFD Assistant is already running.", "TFD Assistant",
                                 win32con.MB_ICONINFORMATION)
         return
-    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # sonst stimmt der Ausschnitt bei Skalierung nicht
+    if WINDOWS:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)  # sonst stimmt der Ausschnitt bei Skalierung nicht
     logging.info("Start, Version %s", VERSION)
     if not wissen._brauchbar():  # sonst geht das Fenster mit den alten Daten sofort auf
         try:
@@ -2899,7 +2942,7 @@ def main():
     arbeiter = threading.Thread(target=app.arbeiten, daemon=True)
     arbeiter.start()
     try:
-        webview.start()  # bis das Fenster zu ist
+        webview.start() if WINDOWS else webview.start(gui="qt", icon=str(ORDNER / "symbol.ico"))  # bis das Fenster zu ist
     finally:
         app.ende.set()
         arbeiter.join(45 if app.ausstehend else 10)

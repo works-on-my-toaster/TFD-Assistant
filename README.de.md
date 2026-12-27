@@ -8,7 +8,7 @@ Sagt dir in The First Descendant, welche Karte am besten passt.
 
 [<img src="vorschau/download.svg" alt="Download">](https://github.com/works-on-my-toaster/TFD-Assistant/releases/latest)
 
-Windows 10, 11 | [English](README.md)
+Windows 10, 11, Linux (Test) | [English](README.md)
 
 </div>
 
@@ -25,7 +25,7 @@ Das ist ein Projekt von Spielern und gehört nicht zu Nexon.
 - **Lernt mit:** Deine guten und schlechten Läufe verändern, wie die App Karten bewertet.
 - **Arsenal und Top-Builds:** alle Waffen mit Nexons Werten und über 100 Builds von Spielern, jeweils mit Quelle.
 - **Fragen stellen:** Ein Chat beantwortet Fragen zu Builds, Waffen, Karten, Descendants und zum Spiel, auf Deutsch und Englisch, mit Quellen.
-- **Schaden messen:** liest den Gesamtschaden aus deiner Aufnahme und zeigt den Verlauf (braucht ffmpeg und eine AMD-Grafikkarte).
+- **Schaden messen:** liest den Gesamtschaden aus deiner Aufnahme und zeigt den Verlauf (braucht ffmpeg, unter Windows auch eine AMD-Grafikkarte).
 - **Läufe teilen, wenn du willst:** hilft bei Statistiken und besseren Tipps. Ausgeschaltet, bis du es selbst einschaltest.
 - **Nutzer online:** zeigt, wie viele die App gerade offen haben.
 - **Updates von selbst:** Neue Versionen kommen nebenher und installieren sich, wenn du die App schließt.
@@ -47,6 +47,24 @@ Die Bilder zeigen Beispieldaten. Figuren, Waffen und Symbole gehören Nexon.
 
 Du brauchst dafür kein Python und keine Administratorrechte. Zum Entfernen öffnest du in Windows „Einstellungen“, „Apps“ und dort
 TFD Assistant. Deine Läufe, Videos und Einstellungen bleiben, wenn du nicht ausdrücklich etwas anderes wählst.
+
+### Linux (Test)
+
+> Die Linux-Version ist neu und bisher nur mit einem nachgestellten Spielfenster getestet, nicht mit dem echten Spiel unter Proton.
+> Das [Risiko](#risiko) gilt hier genauso.
+
+1. Lade von der [Download-Seite](https://github.com/works-on-my-toaster/TFD-Assistant/releases/latest) die Datei, die auf `-linux.tar.gz` endet, und entpack sie.
+2. Öffne ein Terminal im Ordner `TFD-Assistant` und starte `./tfd-assistant.sh`. Danach steht die App auch im Startmenü.
+
+Der erste Start lädt rund 400 MB (Python und Pakete von GitHub und PyPI) und braucht etwa 1,5 GB Platz. Am System ändert er nichts und
+braucht kein `sudo`. Fehlt eine Bibliothek, nennt das Skript den Befehl dafür. Es läuft auf 64-Bit-PCs mit X11 oder Wayland mit XWayland.
+
+- **Anders als unter Windows:** Es gibt keine Updates von selbst, kein „Läufe teilen“ und kein „Nutzer online“. Für eine neue Version
+  lädst du das Paket neu, deine Daten bleiben.
+- **Steam Deck:** Im Spielmodus erscheint das Overlay wahrscheinlich nicht. Nimm den Desktop-Modus.
+- **Schwarze Kästen um die Effekt-Timer:** Unter reinem X11 muss der Compositor an sein.
+- **Deine Daten** liegen in `~/.local/share/tfd-assistant`. Zum Entfernen löschst du diesen Ordner, den entpackten Ordner und
+  `~/.local/share/applications/tfd-assistant.desktop`.
 
 ### Updates
 
@@ -197,7 +215,7 @@ Durchschnitt je Descendant, Waffe und Spielweise. Kann die App die Zahl nicht si
 selbst ein. Auch falsch gelesene Zahlen kannst du ändern. „Löschen“ entfernt nur den Eintrag, nicht das Video.
 
 - Lass die App offen, bis der Schaden angezeigt wird, sonst bleibt er oft „Nicht erkannt“.
-- Braucht ffmpeg ab Version 8.1 (`winget install Gyan.FFmpeg`) und eine AMD-Grafikkarte.
+- Braucht ffmpeg ab Version 8.1 (`winget install Gyan.FFmpeg`) und eine AMD-Grafikkarte. Unter Linux reicht ffmpeg aus der Paketverwaltung.
 - Aufgenommen wird nur das Spielfenster, ohne Ton, höchstens 2 Stunden. Der Chat im Spiel ist mit im Bild.
 - Die Videos liegen in `aufnahmen/` (höchstens etwa 45 MB pro Minute). Die App löscht sie nicht. Die Zahlen stehen in `schaden.jsonl`.
 

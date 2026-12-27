@@ -15,7 +15,11 @@ from pathlib import Path
 from PIL import Image
 
 # Was dem Spieler gehört, liegt in der fertigen App getrennt vom Programm: Updates und Deinstallieren kommen nie daran
-DATEN = Path(os.environ["LOCALAPPDATA"]) / "TFD Assistant" if getattr(sys, "frozen", False) else Path(__file__).parent
+if sys.platform != "win32":
+    DATEN = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "tfd-assistant"
+    DATEN.mkdir(parents=True, exist_ok=True)
+else:
+    DATEN = Path(os.environ["LOCALAPPDATA"]) / "TFD Assistant" if getattr(sys, "frozen", False) else Path(__file__).parent
 ORDNER = DATEN / "wissen"
 BILDER = DATEN / "bilder"
 NEXON = "https://open.api.nexon.com/static/tfd/meta/de/{}.json"

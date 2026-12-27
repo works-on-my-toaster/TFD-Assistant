@@ -1,10 +1,18 @@
 """Das Overlay über The First Descendant: Text oben links und Rahmen um die Karten. Es zeigt nur an und steuert nie das Spiel."""
 import ctypes
+import sys
 import time
+from pathlib import Path
 
-import win32con
-import win32gui
 from PIL import Image, ImageDraw, ImageFont, ImageTk
+
+if sys.platform == "win32":
+    import win32con
+    import win32gui
+    SCHRIFT, ZEICHEN = "bahnschrift.ttf", "seguisym.ttf"
+else:
+    import linux
+    SCHRIFT, ZEICHEN = (str(Path(__file__).parent / "schriften" / name) for name in ("Barlow-600.woff2", "Zeichen.ttf"))
 
 DUNKEL = "#10141f"
 LEER = "#ff00fe"  # Farbe, die im Rahmenfenster durchsichtig ist
@@ -25,10 +33,14 @@ def spielfenster():
     return (x, y, x + breite, y + höhe) if breite and höhe else None
 
 
+if sys.platform != "win32":
+    spielfenster = linux.spielfenster
+
+
 def overlay_bild(text, f):
     """Zeichnet den Text im Design von fenster.html. f = Skalierung des Bildschirms."""
     p = lambda wert: round(wert * f * 3)  # dreifach groß gezeichnet und verkleinert, das glättet die Kanten
-    schrift = ImageFont.truetype("bahnschrift.ttf", p(19))
+    schrift = ImageFont.truetype(SCHRIFT, p(19))
     zeilen = [""]
     for wort in text.split():
         probe = f"{zeilen[-1]} {wort}".strip()
@@ -57,7 +69,7 @@ def rahmen_bild(marken, f):
     bild = Image.new("RGB", (rechts - links, unten - oben), LEER)
     stift = ImageDraw.Draw(bild)
     groß, klein, zeichen = (ImageFont.truetype(datei, p(größe)) for datei, größe in (
-        ("bahnschrift.ttf", 22), ("bahnschrift.ttf", 17), ("seguisym.ttf", 22)))
+        (SCHRIFT, 22), (SCHRIFT, 17), (ZEICHEN, 22)))
     for (x1, y1, x2, y2), text, farbe in marken:
         x1, x2, y1, y2 = round(x1) - links, round(x2) - links, round(y1) - oben, round(y2) - oben
         stift.rounded_rectangle((x1 - rand, y1 - rand, x2 - 1 + rand, y2 - 1 + rand), p(26), outline=DUNKEL,
@@ -88,7 +100,7 @@ def frage_bild(titel, antworten, f, gewählt=None):
     bild = Image.new("RGB", (p(300), p(138)), "#0b1013")
     stift = ImageDraw.Draw(bild)
     kopf, wort_, zeichen = (ImageFont.truetype(datei, p(größe)) for datei, größe in (
-        ("bahnschrift.ttf", 20), ("bahnschrift.ttf", 19), ("seguisym.ttf", 32)))
+        (SCHRIFT, 20), (SCHRIFT, 19), (ZEICHEN, 32)))
     stift.rectangle((0, 0, p(4), bild.height), "#ffc83d")
     stift.text((p(20), p(24)), titel, "#e9f1f3", kopf, "lm")
     for i, (symbol, wort, taste, farbe) in enumerate(antworten):
@@ -122,7 +134,13 @@ class Overlay:
                 self.schilder[fenster].place(x=0, y=0)  # so schneidet das Fenster das Bild ab, statt mitzuwachsen
             else:
                 self.schilder[fenster].pack()
+            if sys.platform != "win32":
+                fenster.geometry("+-9999+-9999")  # sonst blitzt es beim Start kurz schwarz auf
             fenster.update()
+            if sys.platform != "win32":
+                linux.durchlässig(fenster)
+                fenster.withdraw()
+                continue
             kennung = win32gui.GetAncestor(fenster.winfo_id(), win32con.GA_ROOT)
             stil = win32gui.GetWindowLong(kennung, win32con.GWL_EXSTYLE)
             win32gui.SetWindowLong(kennung, win32con.GWL_EXSTYLE, stil | win32con.WS_EX_LAYERED
@@ -130,14 +148,19 @@ class Overlay:
             if fenster is self.tk:  # runde Ecken (Win 11)
                 ctypes.windll.dwmapi.DwmSetWindowAttribute(kennung, 33, ctypes.byref(ctypes.c_int(2)), 4)
             fenster.withdraw()
-        self.rahmen.attributes("-transparentcolor", LEER)
+        if sys.platform == "win32":
+            self.rahmen.attributes("-transparentcolor", LEER)
 
     def öffnen(self, fenster, bild, x, y, sekunden):
         self.weg()
         fenster.bild = ImageTk.PhotoImage(bild, master=self.tk)  # tkinter hält selbst keinen Verweis
         self.schilder[fenster].config(image=fenster.bild)
         fenster.geometry(f"+{x}+{y}")
+        if sys.platform != "win32" and fenster is self.rahmen:
+            linux.ausschneiden(fenster, bild, LEER)
         fenster.deiconify()
+        if sys.platform != "win32":
+            linux.nach_oben(fenster)
         self.ende = time.monotonic() + sekunden
 
     def zeigen(self, text):
@@ -175,6 +198,8 @@ class Overlay:
         """Nur über dem Spiel: Das Fenster wird am rechten Rand breiter, statt vom Bildschirm nebenan zu kommen."""
         beginn, (rechts, oben) = time.monotonic(), self.ecke
         self.frage.deiconify()
+        if sys.platform != "win32":
+            linux.nach_oben(self.frage)
         while (t := min(1, (time.monotonic() - beginn) / sekunden)) is not None:
             weit = von + (nach - von) * (1 - (1 - t) ** 3 if nach else t ** 3)  # kommt schnell an und bremst, geht umgekehrt
             breite = max(1, round(self.karte.width * weit))
