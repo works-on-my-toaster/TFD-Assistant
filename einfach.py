@@ -70,7 +70,7 @@ MODELL_NETZ = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614
 MODELLDATEIEN = [("woerter.model", f"{MODELL_NETZ}/sentencepiece.bpe.model", 5069051, "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
                  ("modell.onnx", f"{MODELL_NETZ}/model_qint8_avx512_vnni.onnx", 118346824, "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88")]
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.9"
+VERSION = "2.10"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -528,14 +528,12 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
-        "Onslaught: Neben der besten Karte steht jetzt an den anderen, wie oft du sie noch austauschen kannst\n"
-        "Die App erkennt an der Kartenauswahl selbst, ob du Trials oder Onslaught spielst\n"
-        "Du kannst jetzt ausschalten, dass die App dich als Nutzer mitzählt: unter „Über die App“ oder schon bei der Installation\n"
-        "Es gibt eine Datenschutzerklärung. Der Installer zeigt sie an, und sie steht auf der GitHub-Seite",
-        "Onslaught: the cards next to the best one now show how many times you can still refresh them\n"
-        "The app sees from the card selection whether you play Trials or Onslaught\n"
-        "You can now stop the app from counting you as a user: under \"About the app\" or during installation\n"
-        "There is a privacy policy. The installer shows it, and it is on the GitHub page"),
+        "Effekt-Timer bleiben jetzt auch beim Zielen sichtbar und zählen weiter\n"
+        "Onslaught: Neben der besten Karte steht an den anderen, wie oft du sie noch austauschen kannst\n"
+        "Du kannst ausschalten, dass die App dich als Nutzer mitzählt: unter „Über die App“. Die Datenschutzerklärung steht auf der GitHub-Seite",
+        "Effect timers now stay visible while you aim and keep counting\n"
+        "Onslaught: the cards next to the best one show how many times you can still refresh them\n"
+        "You can stop the app from counting you as a user: under \"About the app\". The privacy policy is on the GitHub page"),
     "bericht": ("Problembericht", "Problem report"),
     "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
                       "Something not working? The report contains the version, settings and recent errors, but not your name."),
@@ -2825,7 +2823,7 @@ class App:
         jetzt = time.monotonic()
         if not self.anzeige or not self.anzeige.sammlung.namenlos(jetzt):
             return
-        streifen = ausschnitt(bild, *effekte.NAMEN)
+        streifen = ausschnitt(bild, *self.anzeige.sammlung.namen_ort())
         maße = effekte.NAMEN[2] - effekte.NAMEN[0], effekte.NAMEN[3] - effekte.NAMEN[1]
         zeilen = self.ocr.lesen(streifen.resize((maße[0] * 2, maße[1] * 2), Image.BICUBIC))
         zeilen = [z | {k: z[k] / 2 for k in ("links", "rechts", "oben", "unten")} for z in zeilen]

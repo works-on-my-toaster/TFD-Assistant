@@ -25,10 +25,10 @@ def symbol(form, rest, orange=False):
     return np.array(bild)
 
 
-def fleck(*symbole):
+def fleck(*symbole, versatz=240):  # 0: so weit links stehen sie beim Zielen
     bild = np.full((effekte.BEREICH[3] - effekte.BEREICH[1], effekte.BEREICH[2] - effekte.BEREICH[0], 3), 40, np.uint8)
     for i, s in enumerate(symbole):  # die Reihe füllt sich von rechts
-        x = (effekte.SPALTEN - 1 - i) * effekte.SCHRITT_X
+        x = versatz + (effekte.SPALTEN - 1 - i) * effekte.SCHRITT_X
         bild[:effekte.SEITE, x:x + effekte.SEITE] = s
     return bild
 
@@ -102,7 +102,7 @@ class Erkennen(unittest.TestCase):
         for rest in (1, 0.85, 0.6, 0.4, 0.2):
             bild = np.full((effekte.BEREICH[3] - effekte.BEREICH[1], effekte.BEREICH[2] - effekte.BEREICH[0], 3), 40, np.uint8)
             for n in range(12):
-                y, x = n // 5 * effekte.SCHRITT_Y, (4 - n % 5) * effekte.SCHRITT_X
+                y, x = n // 5 * effekte.SCHRITT_Y, 240 + (4 - n % 5) * effekte.SCHRITT_X
                 bild[y:y + effekte.SEITE, x:x + effekte.SEITE] = fein(n, rest)
             s.ansehen(bild, 100 * rest)
             self.assertEqual([e.nummer for e in s.effekte if e.gesehen == 100 * rest], list(range(1, 13)), rest)
@@ -126,6 +126,9 @@ class Erkennen(unittest.TestCase):
             bild.paste(Image.fromarray(symbol(form, 1)).resize((20, 20), Image.BICUBIC), (36, 38))
             self.assertEqual(s.benennen(bild, [zeile], 2), erwartet)
         self.assertEqual(s.benennen(bild, [zeile | {"text": "9,946,644"}], 2), {})
+        self.assertEqual(s.namen_ort(), effekte.NAMEN)
+        s.ansehen(fleck(symbol("kreuz", 1), versatz=0), 3)  # beim Zielen rutschen auch die Namen
+        self.assertEqual(s.namen_ort(), (140, 470, 420, 592))
 
 
 class ImSpiel(unittest.TestCase):
@@ -175,6 +178,17 @@ class ImSpiel(unittest.TestCase):
         self.bild = fleck()
         self.anzeige.takt(3.8)
         self.assertAlmostEqual(self.anzeige.fenster[1].zeigen.call_args.args[4], 8.2, delta=0.4)
+
+    def test_beim_zielen_rutschen_die_symbole_nach_links(self):
+        """Aufnahme vom 27.12.2026: Sie gleiten eine Drittelsekunde lang 240 Pixel weit und danach wieder zurück."""
+        self.anzeige.einstellen([self.lernen()])
+        for i, versatz in enumerate([240] * 5 + [170, 80, 25] + [0] * 40 + [25, 80, 170] + [240] * 5):
+            self.bild = fleck(symbol("ring", 0.9 - i / 100), versatz=versatz)
+            self.anzeige.takt(3 + i / 10)
+            kachel = self.anzeige.fenster[1]
+            self.assertFalse(kachel.verstecken.called, i)
+            self.assertAlmostEqual(kachel.zeigen.call_args.args[4], 9 - i / 10, delta=0.5, msg=i)
+        self.assertEqual(len(self.anzeige.sammlung.effekte), 1)
 
     def test_warnt_vor_dem_ende(self):
         self.anzeige.einstellen([self.lernen()])

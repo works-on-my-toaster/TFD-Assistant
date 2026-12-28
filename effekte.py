@@ -27,7 +27,8 @@ else:
 SEITE, SPALTEN, ZEILEN = 32, 5, 4  # Pixel bei 1080p
 LINKS, OBEN, SCHRITT_X, SCHRITT_Y = 400, 594, 36, 38
 NAMEN = 380, 470, 660, 592  # darüber tauchen die Namen auf
-BEREICH = LINKS, OBEN, LINKS + SPALTEN * SCHRITT_X, OBEN + ZEILEN * SCHRITT_Y  # im Bild 1920 x 1080
+ZIELEN = 240  # so weit rutscht beim Zielen alles nach links
+BEREICH = LINKS - ZIELEN, OBEN, LINKS + SPALTEN * SCHRITT_X, OBEN + ZEILEN * SCHRITT_Y  # im Bild 1920 x 1080
 
 _y, _x = np.mgrid[0:SEITE, 0:SEITE] - (SEITE - 1) / 2
 WINKEL = np.degrees(np.arctan2(_x, -_y)) % 360  # 0 = 12 Uhr, im Uhrzeigersinn
@@ -81,11 +82,11 @@ def fingerabdruck(muster):
     return (x / (np.linalg.norm(x) + 1e-6)).astype(np.float32)
 
 
-def felder(bild):
-    """Jedes Feld, in dem ein Symbol sein kann. bild: BEREICH als Array."""
+def felder(bild, links):
+    """Jedes Feld, in dem ein Symbol sein kann. bild: BEREICH als Array, links: wo darin die Symbole anfangen."""
     for zeile in range(ZEILEN):
         for spalte in reversed(range(SPALTEN)):  # jede Zeile füllt sich von rechts
-            y, x = zeile * SCHRITT_Y, spalte * SCHRITT_X
+            y, x = zeile * SCHRITT_Y, links + spalte * SCHRITT_X
             yield bild[y:y + SEITE, x:x + SEITE]
 
 
@@ -204,6 +205,7 @@ class Sammlung:
         self.effekte = [Effekt.aus(e) for e in einträge]
         self.schablonen = None
         self.anwärter = []  # [Abdruck, wie oft gesehen, zuletzt gesehen]
+        self.zielt = False
 
     def erkennen(self, feld, jetzt=-1e9):
         """(Effekt oder None, Rest, Zeichnung) eines Felds, in dem ein Symbol ist."""
@@ -217,9 +219,10 @@ class Sammlung:
     def ansehen(self, bild, jetzt):
         """bild: BEREICH als Array. Zurück kommt der Effekt, der neu dazukam, sonst None."""
         neu, da = None, {}
-        for feld in felder(bild):
-            if not (farbe := symbolfarbe(feld)):
-                continue
+        normal, zielend = ([(feld, farbe) for feld in felder(bild, links) if (farbe := symbolfarbe(feld))] for links in (ZIELEN, 0))
+        if normal or zielend:
+            self.zielt = len(zielend) > len(normal)
+        for feld, farbe in zielend if self.zielt else normal:
             effekt, rest, muster = self.erkennen(feld, jetzt)
             if effekt:
                 if effekt.nummer not in da or rest < da[effekt.nummer][1]:  # manche gibt es doppelt, dauerhaft und mit Uhr
@@ -247,6 +250,11 @@ class Sammlung:
                 return self.effekte[-1]
         self.anwärter.append([abdruck, 1, jetzt])
         return None
+
+    def namen_ort(self):
+        """NAMEN, beim Zielen verschoben."""
+        links, oben, rechts, unten = NAMEN
+        return links - ZIELEN * self.zielt, oben, rechts - ZIELEN * self.zielt, unten
 
     def namenlos(self, jetzt):
         """Die gerade aufgetauchten ohne Namen. Nur für sie lohnt es sich, über den Symbolen zu lesen."""
