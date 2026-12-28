@@ -24,6 +24,7 @@ project and not affiliated with Nexon.
 - **Card tips in the game:** as frames and labels on top of the cards or by voice, in German and English.
 - **Learns from you:** your good and bad runs change how the app rates cards.
 - **Arsenal and top builds:** every weapon with Nexon's values and more than 100 player builds, each with its source.
+- **Builds in the game:** "Show in game" writes the module names on the empty slots, and Ancestors modules are rated good, okay or bad for your build.
 - **Ask questions:** a chat answers questions about builds, weapons, cards, Descendants and the game, in German and English, with sources.
 - **Damage tracking:** reads the total damage from your recording and shows your progress (needs ffmpeg, and on Windows an AMD graphics card).
 - **Share runs if you like:** helps with statistics and better tips. Off until you turn it on yourself.
@@ -171,6 +172,14 @@ the values once a day at most. `Esc` or `Alt+Left` goes back, `/` or `Ctrl+F` ju
 
 On the "Build" page, "Loadout" lets you put together modules and three weapons with their modules for each Descendant.
 "Use as loadout" on a top build fills it in and replaces the current one. The app saves it in your settings but changes nothing in the game.
+
+"Show in game" helps you put the modules in: open the Descendant's modules in the game, and the empty slots show the names from your
+loadout. Each name disappears once its module is in. The app only shows them, you put them in yourself. If a slot already has a
+socket type from crystallization, it gets a module that fits. This also works for weapons: use the button on any weapon build in the
+arsenal, or give the weapons in your loadout modules. The same button turns it off again. So far this has only been tried with the English
+game, and the weapon page only with a picture. Below the modules you also see which random stats on the Ancestors module are good, okay or
+bad for the build, with the source. Hover over such a module in the game and the rating appears next to it. You can turn that off in the
+settings.
 
 Under "Saved", you can keep as many builds as you like, each with its own name. A build remembers the Descendant, playstyle,
 weapon type and loadout. "Load" brings it all back, and saving under the same name overwrites a build.

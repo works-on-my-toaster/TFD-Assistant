@@ -152,7 +152,10 @@ class Overlay:
             self.rahmen.attributes("-transparentcolor", LEER)
 
     def öffnen(self, fenster, bild, x, y, sekunden):
-        self.weg()
+        if fenster is self.rahmen and fenster.winfo_viewable():
+            self.tk.withdraw()  # nur das Bild tauschen: Zu und wieder auf würde bei jeder Änderung blinken
+        else:
+            self.weg()
         fenster.bild = ImageTk.PhotoImage(bild, master=self.tk)  # tkinter hält selbst keinen Verweis
         self.schilder[fenster].config(image=fenster.bild)
         fenster.geometry(f"+{x}+{y}")
@@ -170,6 +173,10 @@ class Overlay:
     def umrahmen(self, marken, f):
         """marken: (Bereich in Bildschirmpixeln, Text, Farbe), f: Bildhöhe des Spiels / 1080."""
         self.öffnen(self.rahmen, *rahmen_bild(marken, f), 2)
+
+    def einblenden(self, bild, x, y):
+        """Ein fertiges Bild über dem Spiel. Wo es LEER ist, sieht man durch."""
+        self.öffnen(self.rahmen, bild, x, y, 2)
 
     def fragen(self, titel, antworten, sekunden):
         """Lässt die Frage am rechten Rand des Spiels hereingleiten. Ein Balken zeigt, wie lange sie noch steht."""

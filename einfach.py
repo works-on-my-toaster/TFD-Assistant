@@ -53,6 +53,8 @@ import aufnahme
 import teilen
 import update
 import effekte
+import ancestors
+import einsetzen
 import wissen
 from overlay import Overlay, spielfenster
 
@@ -70,7 +72,7 @@ MODELL_NETZ = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614
 MODELLDATEIEN = [("woerter.model", f"{MODELL_NETZ}/sentencepiece.bpe.model", 5069051, "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
                  ("modell.onnx", f"{MODELL_NETZ}/model_qint8_avx512_vnni.onnx", 118346824, "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88")]
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.10"
+VERSION = "2.11"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -193,6 +195,7 @@ TEXTE = {  # Deutsch, Englisch
     "zweck_": ("Alles", "Everything"),
     "zweck_Bosse": ("Bosse", "Bosses"),
     "zweck_Farmen": ("Farmen", "Farming"),
+    "zweck_Support": ("Unterstützung", "Support"),
     "zweck_Trials": ("Trials", "Trials"),
     "zweck_Onslaught": ("Onslaught", "Onslaught"),
     "Nahkampf": ("Nahkampfwaffe", "Melee weapon"),
@@ -281,6 +284,65 @@ TEXTE = {  # Deutsch, Englisch
     "berater": ("Kartenberater", "Card advisor"),
     "loadout": ("Loadout", "Loadout"),
     "loadout_hilfe": ("Dein Loadout für {held}. Wird automatisch gespeichert.", "Your loadout for {held}. Saved automatically."),
+    "ancestors": ("Welche Werte auf dem Ancestors-Modul?", "Which stats on the Ancestors module?"),
+    "ancestors_hilfe": ("{modul} hat bei jedem andere Zufallswerte. Vergleiche deine mit dieser Liste.",
+                        "{modul} has different random stats for everyone. Compare yours with this list."),
+    "ancestors_alle": ("Für dieses Modul-Set gibt es keine eigene Empfehlung. Das sind alle für {held}.",
+                       "There is no recommendation for exactly these modules. These are all for {held}."),
+    "ancestors_leer": ("Für {held} gibt es noch keine Empfehlung.", "There is no recommendation for {held} yet."),
+    "ancestors_sonst": ("Was hier fehlt, bewertet die Quelle nicht. Am stärksten sind Module mit 2 guten Werten und 1 Minus, das nicht stört. "
+                        "Blaue und lila Werte sind oft zu schwach.",
+                        "Stats missing here are not rated by the source. The strongest modules have 2 good stats and 1 minus that does not hurt. "
+                        "Blue and purple stats are often too weak."),
+    "ancestors_zeigen": ("Alle Empfehlungen", "All recommendations"),
+    "ancestors_gut": ("Gut", "Good"),
+    "ancestors_mittel": ("Mittel", "Okay"),
+    "ancestors_egal": ("Schlecht, als Minus aber egal", "Bad, but harmless as a minus"),
+    "anc_kritrate": ("Fertigkeits-Krit-Rate", "Skill crit rate"),
+    "anc_kritschaden": ("Fertigkeits-Krit-Schaden", "Skill crit damage"),
+    "anc_abklingzeit": ("Abklingzeit", "Cooldown"),
+    "anc_dauer": ("Fertigkeitsdauer", "Skill duration"),
+    "anc_reichweite": ("Fertigkeitsreichweite", "Skill range"),
+    "anc_kosten": ("Fertigkeitskosten", "Skill cost"),
+    "anc_hp": ("Max. LP", "Max HP"),
+    "anc_mp": ("Max. MP", "Max MP"),
+    "anc_schild": ("Max. Schild", "Max shield"),
+    "anc_def": ("VER", "DEF"),
+    "anc_attributlos": ("Kraft Attributlos", "Non-Attribute power"),
+    "anc_Fire": ("Kraft Feuer", "Fire power"),
+    "anc_Chill": ("Kraft Kälte", "Chill power"),
+    "anc_Electric": ("Kraft Elektro", "Electric power"),
+    "anc_Toxic": ("Kraft Gift", "Toxic power"),
+    "anc_Fusion": ("Kraft Fusion", "Fusion power"),
+    "anc_Singular": ("Kraft Singulär", "Singular power"),
+    "anc_Dimension": ("Kraft Dimension", "Dimension power"),
+    "anc_Tech": ("Kraft Tech", "Tech power"),
+    "anc_schlecht": ("Schlecht", "Bad"),
+    "anc_gut": ("Gut", "Good"),
+    "anc_gut_schwach": ("Gut, aber kleiner Wert", "Good, but low roll"),
+    "anc_mittel": ("Mittel", "Okay"),
+    "anc_mittel_schwach": ("Mittel, kleiner Wert", "Okay, low roll"),
+    "anc_offen": ("Nicht empfohlen", "Not recommended"),
+    "anc_minus_egal": ("Minus stört nicht", "Harmless minus"),
+    "anc_minus_schlecht": ("Minus schadet", "Harmful minus"),
+    "anc_minus_offen": ("Minus nicht bewertet", "Minus not rated"),
+    "anc_für": ("für {build}", "for {build}"),
+    "anc_ohne": ("Keine Empfehlung", "No recommendation"),
+    "bewerten": ("Ancestors-Module im Spiel bewerten", "Rate Ancestors modules in the game"),
+    "bewerten_hilfe": ("Gehst du im Spiel mit der Maus auf ein Ancestors-Modul, steht daneben, ob es für deinen Build gut, mittel oder schlecht ist.",
+                       "Hover over an Ancestors module in the game to see whether it is good, okay or bad for your build."),
+    "einsetz_an": ("Im Spiel zeigen", "Show in game"),
+    "einsetz_aus": ("Nicht mehr im Spiel zeigen", "Stop showing in game"),
+    "einsetz_hilfe": ("Öffne im Spiel die Module von {held}. Auf den leeren Plätzen stehen dann die Namen aus diesem Build, bis alle drin sind. "
+                      "Einsetzen musst du sie selbst.",
+                      "Open the modules of {held} in the game. The empty slots then show the names from this build until all are in. "
+                      "You put them in yourself."),
+    "einsetz_an_für": ("Im Spiel siehst du gerade die Module für {held}.", "The game currently shows the modules for {held}."),
+    "einsetz_noch": ("Fehlende Module: {zahl}", "Missing modules: {zahl}"),
+    "einsetz_voll": ("Kein freier Platz für: {namen}", "No free slot for: {namen}"),
+    "einsetz_held": ("Dieser Build ist für {held}", "This build is for {held}"),
+    "einsetz_fertig": ("Alle Module sind drin", "All modules are in"),
+    "einsetz_gesperrt": ("Fertig, nur der Platz für das Auslöser-Modul ist noch gesperrt", "Done, only the trigger module slot is still locked"),
     "loadout_wahl": ("Wähle zuerst einen Descendant.", "Choose a Descendant first."),
     "loadout_nehmen": ("Als Loadout übernehmen", "Use as loadout"),
     "loadout_ersetzen": ("Vorhandenes Loadout ersetzen?", "Replace existing loadout?"),
@@ -528,12 +590,14 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
-        "Effekt-Timer bleiben jetzt auch beim Zielen sichtbar und zählen weiter\n"
-        "Onslaught: Neben der besten Karte steht an den anderen, wie oft du sie noch austauschen kannst\n"
-        "Du kannst ausschalten, dass die App dich als Nutzer mitzählt: unter „Über die App“. Die Datenschutzerklärung steht auf der GitHub-Seite",
-        "Effect timers now stay visible while you aim and keep counting\n"
-        "Onslaught: the cards next to the best one show how many times you can still refresh them\n"
-        "You can stop the app from counting you as a user: under \"About the app\". The privacy policy is on the GitHub page"),
+        "„Im Spiel zeigen“: Wähle einen Build, dann stehen im Spiel auf den leeren Plätzen die Namen der Module, auch bei Waffen. Kristallisierte Plätze bekommen ein passendes Modul\n"
+        "Gehst du im Spiel mit der Maus auf ein Ancestors-Modul, steht daneben, ob es für deinen Build gut, mittel oder schlecht ist\n"
+        "Bei den Builds steht, welche Werte auf dem Ancestors-Modul gut sind\n"
+        "Graue Knöpfe und Schalter heben sich besser vom Hintergrund ab",
+        "\"Show in game\": pick a build and the empty slots in the game show the module names, for weapons too. Crystallized slots get a module that fits\n"
+        "Hover over an Ancestors module in the game to see whether it is good, okay or bad for your build\n"
+        "Builds show which stats are good on the Ancestors module\n"
+        "Gray buttons and switches stand out better from the background"),
     "bericht": ("Problembericht", "Problem report"),
     "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
                       "Something not working? The report contains the version, settings and recent errors, but not your name."),
@@ -1654,6 +1718,10 @@ class App:
         self.pause, self.letzter, self.nächstes = False, None, 0
         self.runde, self.runden, self.bis_hier = 0, [], 0  # höchste sicher gelesene Runde, die letzten Lesungen, Karten im Lauf bei der letzten sicheren
         self.gerollt = set()  # Onslaught: Plätze, deren Karte in dieser Auswahl schon einmal ausgetauscht wurde
+        self.einsetzen, self.hilfe = None, None  # was im Spiel stehen soll (siehe einsetzen_für), und einsetzen.Hilfe dazu
+        self.ancestors = ancestors.Rat(self.top["ancestors"]["figuren"])
+        self.eingesetzt = set()  # die Seiten davon, auf denen schon alles drin ist
+        self.einsetzblick, self.modulseite, self.einsetzbild = 0, False, None  # wann sie wieder hinsieht, ob die Seite offen ist, was dort gerade steht
         self.modussuche = 0  # wann sie wieder nach einer Auswahl im anderen Spielmodus sieht
         self.endesuche = self.frage_bis = 0  # wann sie wieder nach dem Laufende sieht, bis wann F9 und F10 den Lauf bewerten
         self.läuft, self.spielsuche = False, 0  # ob es ein Fenster des Spiels gibt, wann die App wieder nachsieht
@@ -1685,6 +1753,7 @@ class App:
                      "fertig": [],  # beendete Läufe ohne Urteil: {"lauf": Eintrag für läufe.jsonl, "karten": wie in "lauf"}
                      "effekte": [],  # siehe effekte.Effekt.eintrag, platz: None oder {"x", "y" in Prozent des Bilds, "größe", "warnen" in Sekunden}
                      "teilen": "Aus",  # "Weg": Der Server soll die geteilten Läufe noch löschen
+                     "bewerten": "An",  # Ancestors-Module im Spiel, siehe ancestors.py
                      "zählen": "An",  # ob sich die App für „Nutzer online“ beim Server meldet
                      "risiko": False,  # ob der Hinweis zum Risiko bestätigt ist
                      "zuletzt": time.time()}  # wann die letzte Karte gewählt wurde
@@ -1937,7 +2006,7 @@ class App:
             "build": [(b, self.text(b)) for b in BUILDS],
             "ausgabe": [(a, self.text(a)) for a in ("Overlay", "Stimme", "Fenster")],
             "erkennung": [(e, self.text(e)) for e in ("Auto", "F8")],
-            **{name: [(t, self.text(t)) for t in ("Aus", "An")] for name in ("teilen", "zählen")},
+            **{name: [(t, self.text(t)) for t in ("Aus", "An")] for name in ("teilen", "zählen", "bewerten")},
             "thema": [(t, self.text(t)) for t in THEMEN],
             "größe": [(g, self.text(f"größe_{g}")) for g in GRÖSSEN],
             "modus": [(m, m) for m in MODI],
@@ -1958,7 +2027,7 @@ class App:
                                  "teilen": "An" if self.wahl["teilen"] == "An" else "Aus"},
             "tipp": self.tipp, "beste": self.beste, "pause": self.pause,
             "schritt": (schritt := self.bereit()), "meldung": self.tipp != schritt and not self.karten, "videos": videoplatz(),
-            "offen": not self.gezählt, "läuft": self.läuft, "rückgängig": self.rückholbar(),
+            "einsetzen": self.einsetzen, "offen": not self.gezählt, "läuft": self.läuft, "rückgängig": self.rückholbar(),
             "karten": [{k: c[k] for k in ("platz", "name", "punkte")} | {
                            "anzeige": self.text("punkte", **c), "schlecht": bool(c["schwächt"]),
                            "grund": self.text("schwächt", was=c["schwächt"][0]) if c["schwächt"]
@@ -2475,6 +2544,8 @@ class App:
         elif name == "neustart":
             self.neustart = True
             self.fenster.destroy()
+        elif name == "einsetzen":
+            self.einsetzen_für(*werte)
         elif name == "loadout":
             self.loadout_merken(*werte)
         elif name in ("preset_speichern", "preset_laden", "preset_umbenennen", "preset_löschen"):
@@ -2601,9 +2672,107 @@ class App:
             self.anzeige.aktiv = not self.nur_f8()
         if time.monotonic() >= self.spielsuche:
             self.spiel_prüfen()
-        if sofort or (not self.nur_f8() and time.monotonic() >= self.nächstes):
+        if (self.einsetzen or self.modulseite) and time.monotonic() >= self.einsetzblick:
+            self.einsetzblick = time.monotonic() + 0.4
+            self.modulseite = self.einsetzen_zeigen()
+        if sofort or (not self.nur_f8() and not self.modulseite and time.monotonic() >= self.nächstes):
             self.nächstes = time.monotonic() + 0.8
             self.auswerten(sofort)
+
+    def einsetzen_für(self, ziel):
+        """Blendet im Spiel Module ein. ziel: ein Descendant (sein Loadout samt Waffen), {"waffe": Name, "module": [Namen]} oder None (nicht mehr)."""
+        self.einsetzen, self.eingesetzt = ziel, set()
+        if not any(self.einsetzen_seiten()):
+            self.einsetzen = None
+        self.hilfe = einsetzen.Hilfe() if self.einsetzen else None
+        self.modulseite, self.einsetzblick = False, 0
+        self.einsetzen_weg()
+        self.anzeigen()
+
+    def einsetzen_seiten(self):
+        """(Module für den Descendant, {Waffe: Module}), so wie sie jetzt im Loadout stehen."""
+        if isinstance(self.einsetzen, dict):
+            return [], {self.einsetzen["waffe"]: self.einsetzen["module"]}
+        l = self.einsetzen and self.loadout(self.einsetzen) or {"module": [], "waffen": []}
+        return l["module"], {w["name"]: w["module"] for w in l["waffen"] if w and w["module"]}
+
+    def einsetzen_weg(self):
+        if self.einsetzbild:
+            self.overlay.weg()
+            self.einsetzbild = None
+
+    def einsetzen_zeigen(self):
+        """Schreibt die fehlenden Module auf die leeren Plätze und neben ein Ancestors-Modul, wie gut es ist. Ob im Spiel gerade so eine Seite offen ist."""
+        module, waffen = self.einsetzen_seiten()
+        seiten = [self.einsetzen] * bool(module) + [*waffen]
+        if self.einsetzen and not seiten:  # inzwischen geleert
+            self.einsetzen_für(None)
+            return False
+        hilfe, bereich = self.hilfe, spielfenster()
+        try:
+            möglich = lagen(ImageGrab.grab(bereich, all_screens=True), bereich) if bereich else []
+        except OSError:  # etwa bei Sperrbildschirm oder UAC-Abfrage
+            möglich = []
+        for bild, (links, oben, _, _) in möglich:
+            passend = einsetzen.einpassen(bild)
+            seite = bool(hilfe) and hilfe.sehen(passend, self.ocr, module, waffen)
+            schilder = self.ancestors_schilder(passend, links, bild) if self.wahl["bewerten"] == "An" else []
+            if seite or schilder:
+                break
+        else:
+            if hilfe:
+                hilfe.zu()
+            self.einsetzen_weg()
+            # ohne Infofenster bleibt sie auf der Modulseite wach, dort geht gleich das nächste auf
+            return self.wahl["bewerten"] == "An" and any(einsetzen.reiter_offen(einsetzen.einpassen(b)) for b, _ in möglich)
+        ziele, satz, fertig = self.einsetz_stand(module, waffen, seiten) if seite else ({}, "", False)
+        f = bild.height / 1080
+        neu = ziele, satz, schilder, f, links, oben
+        if neu != self.einsetzbild or not self.overlay.rahmen.winfo_viewable():
+            x, y = hilfe and hilfe.versatz or (0, 0)
+            schilder = [(a - x, b - y, *rest) for a, b, *rest in schilder]
+            self.overlay.einblenden(*einsetzen.bild_malen(ziele, satz, f, links + bild.width / 2 + x * f, oben + y * f, schilder))
+            self.einsetzbild = neu
+        self.overlay.ende = time.monotonic() + 2
+        if fertig:  # der Satz bleibt noch kurz stehen
+            self.einsetzen, self.hilfe, self.einsetzbild = None, None, None
+            self.overlay.ende = self.nächstes = time.monotonic() + 4
+            self.anzeigen()
+        return not fertig
+
+    def ancestors_schilder(self, bild, links, ganz):
+        """Die Bewertung für jedes offene Infofenster eines Ancestors-Moduls. Der Build: was gerade gezeigt wird, sonst das Loadout."""
+        if not (da := self.ancestors.lesen(bild, self.ocr)):
+            return []
+        try:
+            maus = (win32api.GetCursorPos()[0] - links - ganz.width / 2) * 1080 / ganz.height + 960
+        except win32api.error:  # Sperrbildschirm oder UAC-Abfrage
+            maus = None
+        held = da[0][2]
+        module = self.einsetzen_seiten()[0] if self.einsetzen else []
+        if not module:
+            module = next((l["module"] for h in (self.wahl["held"], held, "Ultimate-" + held)
+                           if h and einsetzen.gleicher_held(h, held) and (l := self.loadout(h)) and l["module"]), [])
+        return self.ancestors.schilder(da, module, self.text, self.wahl["sprache"], maus)
+
+    def einsetz_stand(self, module, waffen, seiten):
+        """(Namen auf den Plätzen, Satz darunter, ob alles fertig ist)"""
+        hilfe = self.hilfe
+        ziele, fertig = hilfe.sichtbar, False
+        voll = [m for m in hilfe.fehlt if m not in hilfe.ziele.values()]
+        seite = hilfe.waffe if hilfe.waffe in waffen else self.einsetzen if hilfe.held and module and einsetzen.gleicher_held(hilfe.held, self.einsetzen) else None
+        if hilfe.fehlt:
+            self.eingesetzt.discard(seite)
+        if not seite:
+            ziele, satz = {}, self.text("einsetz_held", held=", ".join(seiten))
+        elif not hilfe.fehlt:
+            self.eingesetzt.add(seite)
+            fertig, satz = self.eingesetzt >= {*seiten}, self.text("einsetz_gesperrt" if hilfe.gesperrt and any(hilfe.art(m) == "Trigger" for m in module) else "einsetz_fertig")
+        elif voll and not hilfe.verdeckt:
+            satz = self.text("einsetz_voll", namen=", ".join(voll))
+        else:
+            satz = self.text("einsetz_noch", zahl=len(hilfe.fehlt))
+        return ziele, satz, fertig
 
     def auswerten(self, sofort):
         bereich = spielfenster()
@@ -2633,6 +2802,12 @@ class App:
             except OSError as fehler:  # bewerten geht trotzdem
                 self.meldungen.put(("nicht_gespeichert", {"fehler": fehler}))
         möglich = lagen(bild, bereich)
+        if self.wahl["bewerten"] == "An" and not self.auf:
+            passend = einsetzen.einpassen(möglich[0][0])
+            if einsetzen.reiter_offen(passend) or ancestors.fenster_finden(passend):
+                self.modulseite, self.einsetzblick = True, 0  # ab jetzt sieht takt öfter hin
+                if not sofort:
+                    return
         self.lage = min(self.lage, len(möglich) - 1)  # das Fenster kann seine Form geändert haben
         for lage in sorted(range(len(möglich)), key=lambda i: i != self.lage):  # die letzte zuerst
             offen = kopf_lesen(möglich[lage][0], self.ocr, onslaught)

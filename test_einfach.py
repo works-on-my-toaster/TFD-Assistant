@@ -449,9 +449,10 @@ class Zeitverhalten(unittest.TestCase):
     def tipps(self, *bilder, abstand=0.2):
         app, uhr, gesagt = einfach.App.__new__(einfach.App), mock.Mock(), []
         app.liste, app.läufe, app.eigene, app.angebot, app.gelesen, app.karten, app.marken = LISTE, [], set(), [], [], [], None
-        app.wahl = {"sprache": "Deutsch", "held": None, "build": "Waffe", "ausgabe": "Stimme", "lauf": [], "zuletzt": 0}
+        app.wahl = {"sprache": "Deutsch", "held": None, "build": "Waffe", "ausgabe": "Stimme", "lauf": [], "zuletzt": 0, "bewerten": "An"}
         app.gesehen = app.lesbar = app.hell = app.offen = app.lage = 0
         app.gezählt, app.letzter, app.overlay, app.ocr = True, None, mock.Mock(), None
+        app.auf = False
         app.geladen = False
         app.ausgeben = lambda text, *rest: gesagt.append((round(uhr.monotonic() - 100, 1), text))
         for i, (offen, hell, name) in enumerate(bilder):
@@ -485,7 +486,7 @@ class Lauf(unittest.TestCase):
     def test_vergessener_lauf_zählt_nicht_weiter(self):
         for minuten, übrig in ((15, 1), (25, 0)):
             app = mock.Mock(wahl={"lauf": [{"name": "X"}], "zuletzt": time.time() - minuten * 60, "held": None,
-                                  "build": "Skill", "ausgabe": "Stimme", "fertig": []}, läufe=[], gezählt=True, offen=1, gelesen=[],
+                                  "build": "Skill", "ausgabe": "Stimme", "fertig": [], "bewerten": "An"}, läufe=[], gezählt=True, offen=1, gelesen=[], auf=False,
                             lesbar=time.monotonic(), gesehen=0, hell=0, lage=0, angebot=[], liste=LISTE, eigene=set())
             app.neuer_lauf = lambda: einfach.App.neuer_lauf(app)
             app.lauf_fertig = lambda: einfach.App.lauf_fertig(app)

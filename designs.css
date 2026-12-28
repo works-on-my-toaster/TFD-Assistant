@@ -85,8 +85,9 @@ body { font-weight: 500; }
 :root[data-thema=Visier] {
   body { background: radial-gradient(circle at 54% 42%, #17242b, var(--grund) 62%); }
   main { background: none; border-radius: 0; }
-  :is(button:not(:where(.zeilenknopf, .wkarte, .link, .figur, .karte, nav *, .balken *, .säulen *, #aufnahmen *, .module *, .kartenliste *)), .schalter) { --e: 10px; box-shadow: none; background: var(--feld-hell); clip-path: polygon(var(--e) 0, 100% 0, 100% calc(100% - var(--e)), calc(100% - var(--e)) 100%, 0 100%, 0 var(--e)); }
+  :is(button:not(:where(.zeilenknopf, .wkarte, .link, .figur, .karte, nav *, .balken *, .säulen *, #aufnahmen *, .module *, .kartenliste *)), .schalter) { --e: 10px; box-shadow: none; background: #3d525f; clip-path: polygon(var(--e) 0, 100% 0, 100% calc(100% - var(--e)), calc(100% - var(--e)) 100%, 0 100%, 0 var(--e)); }
   button:not(:where(.link, .figur, .karte, nav *)):hover { background: #2c3b44; }
+  button:not(:where(.zeilenknopf, .wkarte, .link, .figur, .karte, nav *, .balken *, .säulen *, #aufnahmen *, .module *, .kartenliste *)):hover { background: #4e6775; }
   button:focus-visible { outline-offset: -3px; }
   :is(.primär, #aufnehmen):is(button), :is(.primär, #aufnehmen):hover { background: var(--gold); }
   .nimmt-auf #aufnehmen { background: var(--nimmt-auf); }
@@ -94,7 +95,7 @@ body { font-weight: 500; }
   .chips [data-stand="-1"] { background: var(--feld); }
   .pausiert #pause { background: var(--blau-tief); }
   button[data-fragt] { background: var(--nimmt-auf); color: var(--schrift); }
-  .schalter { padding: 0; background: var(--feld); } .schalter::before { inset: 0 50% 0 0; border-radius: 0; } .drei::before { right: calc(100% * 2 / 3); } .schalter label { height: 42px; }
+  .schalter { padding: 0; background: #2e404b; } .schalter::before { inset: 0 50% 0 0; border-radius: 0; } .drei::before { right: calc(100% * 2 / 3); } .schalter label { height: 42px; }
   .schalter label:has(:focus-visible) { outline-offset: -3px; }
   /* Kästen: Ecken wie im Sucher */
   :is(.karte, .stand, .leerstand, .schritte li, .waffenplatz), #blatt, #gewählte { --l: var(--linie-stark); box-shadow: none; border-radius: 0; background: linear-gradient(var(--l), var(--l)) 0 0 / 18px 2px, linear-gradient(var(--l), var(--l)) 0 0 / 2px 18px, linear-gradient(var(--l), var(--l)) 100% 100% / 18px 2px, linear-gradient(var(--l), var(--l)) 100% 100% / 2px 18px, var(--feld); background-repeat: no-repeat; }
@@ -206,7 +207,7 @@ body { font-weight: 500; }
   --papier: #fbfaf5; --kante: 0 2px 0 #cfcdc2, 0 8px 14px -5px rgb(0 0 0 / .5);
   body { background: var(--grund); }
   main { background: radial-gradient(circle at 50% 40%, #0000, rgb(0 0 0 / .26)), var(--seite); border-radius: 0; }
-  button { box-shadow: none; } button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .primär, .merken, .schalter *, nav *, .balken *, .säulen *, .module *, .kartenliste *, #aufnahmen *)) { background: #1f6a61; } button:hover { background: var(--feld-hell); } .säulen button:hover, .link:hover { background: none; }
+  button { box-shadow: none; } button:not(:where(.link, .figur, .zeilenknopf, .wkarte, .primär, .merken, .schalter *, nav *, .balken *, .säulen *, .module *, .kartenliste *, #aufnahmen *)) { background: #2b7f75; color: var(--schrift); } button:hover { background: var(--feld-hell); } .säulen button:hover, .link:hover { background: none; }
   :is(.primär, #aufnehmen):is(button), :is(.primär, #aufnehmen):hover { background: var(--gold); } :is(.primär):hover, #aufnehmen:hover { filter: brightness(1.08); } .nimmt-auf #aufnehmen { background: var(--nimmt-auf); }
   .chips :is([aria-pressed=true], [data-stand="1"]), .merken[aria-pressed=true], .pausiert #pause { background: var(--blau-tief); } .chips [data-stand="-1"] { background: none; box-shadow: inset 0 0 0 1px var(--linie-stark); } button[data-fragt] { box-shadow: inset 0 0 0 2px var(--rot); }
   :is(details, .tafel, .stand, .eintrag, .waffenplatz, .leerstand, .schritte li, .zeilenknopf, .wkarte), #gewählte { box-shadow: none; } .leerstand, .schritte li { background: var(--feld); } h1 { font-size: 34px; } h2 { font-size: 20px; } summary b, .zeilenknopf b, .wkarte b { font-size: 18px; }
@@ -351,5 +352,8 @@ body { font-weight: 500; }
   :root[data-thema] #live #tipp b { font-size: 30px; } :root[data-thema] #live #tipp { font-size: 22px; } :root[data-thema=Messgerät] #live .bühne { margin: 16px 4px 22px; padding: 12px 14px 16px; }
   :root[data-thema=Anzeigetafel] #topliste summary::before { width: 52px; font-size: 44px; }
 }
+
+/* Im Feld der Einstellungen haben Schalter fast dieselbe Farbe wie ihr Hintergrund */
+:root:is([data-thema=Premiere], [data-thema=Kartentisch], [data-thema=Anzeigetafel]) .einst .schalter { box-shadow: inset 0 0 0 1px var(--linie-stark); }
 
 @media (prefers-reduced-motion: reduce) { :root[data-thema] :is(*, ::before, ::after) { transition: none !important; animation: none !important; } }

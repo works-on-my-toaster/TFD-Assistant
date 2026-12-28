@@ -24,6 +24,7 @@ Das ist ein Projekt von Spielern und gehört nicht zu Nexon.
 - **Kartentipps im Spiel:** als Rahmen und Schild über den Karten oder per Stimme, auf Deutsch und Englisch.
 - **Lernt mit:** Deine guten und schlechten Läufe verändern, wie die App Karten bewertet.
 - **Arsenal und Top-Builds:** alle Waffen mit Nexons Werten und über 100 Builds von Spielern, jeweils mit Quelle.
+- **Builds im Spiel:** „Im Spiel zeigen“ schreibt die Modulnamen auf die leeren Plätze, und Ancestors-Module bekommen ein Urteil: gut, mittel oder schlecht für deinen Build.
 - **Fragen stellen:** Ein Chat beantwortet Fragen zu Builds, Waffen, Karten, Descendants und zum Spiel, auf Deutsch und Englisch, mit Quellen.
 - **Schaden messen:** liest den Gesamtschaden aus deiner Aufnahme und zeigt den Verlauf (braucht ffmpeg, unter Windows auch eine AMD-Grafikkarte).
 - **Läufe teilen, wenn du willst:** hilft bei Statistiken und besseren Tipps. Ausgeschaltet, bis du es selbst einschaltest.
@@ -173,6 +174,14 @@ Videos. Die Werte lädt die App höchstens einmal täglich neu. `Esc` oder `Alt+
 
 Auf der Seite „Build“ stellst du unter „Loadout“ je Descendant Module und drei Waffen samt Modulen zusammen. „Als Loadout
 übernehmen“ bei einem Top-Build füllt es für dich und ersetzt das bisherige. Die App speichert es in deinen Einstellungen, ändert aber nichts im Spiel.
+
+„Im Spiel zeigen“ hilft beim Einsetzen: Öffne im Spiel die Module des Descendants, dann stehen auf den leeren Plätzen die Namen aus
+deinem Loadout. Ist ein Modul drin, verschwindet sein Name. Die App zeigt nur an, einsetzen musst du selbst. Hat ein Platz
+durch Kristallisieren schon einen Sockel, kommt dort ein Modul hin, das dazu passt. Das geht auch für Waffen: mit dem Knopf bei jedem
+Waffen-Build im Arsenal, oder du gibst den Waffen in deinem Loadout Module. Derselbe Knopf schaltet es wieder aus. Ausprobiert ist das
+bisher nur mit dem englischen Spiel, die Seite einer Waffe sogar nur an einem Bild. Unter den Modulen steht außerdem, welche Zufallswerte auf
+dem Ancestors-Modul für den Build gut, mittel oder schlecht sind, mit Quelle. Gehst du im Spiel mit der Maus auf so ein Modul, steht die
+Bewertung daneben. In den Einstellungen kannst du das ausschalten.
 
 Unter „Gespeichert“ legst du beliebig viele Builds mit eigenem Namen an. Jeder merkt sich Descendant, Spielweise, Waffenart und
 Loadout. „Laden“ stellt alles wieder so ein, mit demselben Namen überschreibst du einen Build.

@@ -5,7 +5,7 @@ import tarfile
 from pathlib import Path
 
 ORDNER, NAME = Path(__file__).parent, "TFD-Assistant"
-DATEIEN = ("tfd-assistant.sh", "requirements-linux.txt", "einfach.py", "aufnahme.py", "effekte.py", "linux.py", "ocr_linux.py", "overlay.py", "teilen.py",
+DATEIEN = ("tfd-assistant.sh", "requirements-linux.txt", "einfach.py", "aufnahme.py", "effekte.py", "ancestors.py", "einsetzen.py", "linux.py", "ocr_linux.py", "overlay.py", "teilen.py",
            "update.py", "verstehen.py", "wissen.py", "fenster.html", "designs.css", "karten.json", "karten_module.json", "builds.json",
            "spielwissen.json", "spielwissen.npy", "symbol.ico", "LICENSE", "README.md", "README.de.md", "PRIVACY.md", "PRIVACY.de.md")
 

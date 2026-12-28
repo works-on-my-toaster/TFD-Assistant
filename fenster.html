@@ -47,6 +47,9 @@ section.seite > * { flex-shrink: 0; }
 #risiko { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 16px 20px; margin: 32px max(32px, (100% - 1116px) / 2) 0; }
 #fertig { margin: 32px max(32px, (100% - 1116px) / 2) 0; }
 #fertig p { margin-top: 4px; color: var(--leise); }
+#imspiel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin: 32px max(32px, (100% - 1116px) / 2) 0; }
+.ancestors dt { font-weight: 600; }
+.ancestors + .ancestors { margin-top: 16px; }
 #risiko > .icon { align-self: start; width: 24px; height: 24px; color: var(--rot); }
 #risiko p { max-width: 80ch; margin-top: 4px; color: var(--leise); text-wrap: pretty; }
 #live { gap: 0; padding-top: 0; }
@@ -96,7 +99,7 @@ section.seite > * { flex-shrink: 0; }
 @container (max-width: 560px) {
   section.seite { padding: 20px 20px 24px; }
   #risiko { grid-template-columns: 24px minmax(0, 1fr); margin: 20px 20px 0; }
-  #fertig { margin: 20px 20px 0; }
+  #fertig, #imspiel { margin: 20px 20px 0; }
   #risiko button { grid-column: 2; justify-self: start; }
   .bühne { grid-template-columns: minmax(0, 1fr) 104px; gap: 12px; min-height: 0; }
   .figur { height: 112px; }
@@ -504,7 +507,7 @@ li:has(.merken[aria-pressed=true]) .stufenmarke { color: var(--schrift); }
 #build .seitenkopf .schalter { width: 400px; max-width: 100%; }
 .zeile { display: flex; flex-wrap: wrap; gap: 8px; }
 .zeile input { flex: 1 1 220px; min-width: 0; }
-#loadoutfeld > button { align-self: start; }
+#loadoutfeld > button, #loadoutfeld > * > button { align-self: start; justify-self: start; }
 #build .waffenplatz .bild:not(.waffe) { width: 52px; height: 52px; }
 #build .waffenplatz b { overflow-wrap: anywhere; }
 .waffenplatz { background: var(--feld); border-radius: var(--r-l); padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -659,6 +662,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
 <main>
   <div class="melder" role="status"><div class="meldung" id="meldung" hidden><p></p><button data-gelesen data-t="verstanden"></button></div></div>
   <aside class="stand" id="risiko" hidden><svg class="icon"><use href="#warnung"/></svg><div><h2 data-t="risiko"></h2><p data-t="risiko_text"></p></div><button class="primär" data-t="verstanden"></button></aside>
+  <aside class="stand" id="imspiel" hidden><p role="status"></p><button data-t="einsetz_aus"></button></aside>
   <aside class="stand" id="fertig" hidden><div role="status"><h2 data-t="fertig_titel"></h2><p></p></div><div class="gespielt">
     <button data-gut="true"><svg class="icon"><use href="#gut"/></svg><span data-t="lauf_gut"></span></button>
     <button data-gut="false"><svg class="icon"><use href="#schlecht"/></svg><span data-t="lauf_schlecht"></span></button>
@@ -832,6 +836,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
     <div class="block"><h2 data-t="gruppe_tipps"></h2><div class="tafel">
       <div class="einst"><div><b data-t="ausgabe"></b><p data-hilfe="ausgabe" aria-live="polite"></p></div><div class="schalter drei" data-name="ausgabe" role="radiogroup"></div></div>
       <div class="einst"><div><b data-t="erkennung"></b><p data-hilfe="erkennung" aria-live="polite"></p></div><div class="schalter" data-name="erkennung" role="radiogroup"></div></div>
+      <div class="einst"><div><b data-t="bewerten"></b><p data-t="bewerten_hilfe"></p></div><div class="schalter" data-name="bewerten" role="radiogroup"></div></div>
       <div class="einst"><div><b data-t="probe"></b><p data-t="probe_hilfe"></p></div><button id="probe" data-t="ausprobieren"></button></div>
       <div class="einst breit"><p data-t="zurückhaltend"></p></div>
     </div></div>
@@ -1435,13 +1440,63 @@ function marken(s, b) {
   return [(b.veraltet || b.überholt) && neu("span", "marke alt", s.t.veraltet), b.belegt === "snippet" && neu("span", "marke", s.t.nur_auszug)].filter(Boolean);
 }
 
+/* Ancestors-Module: Nexon nennt ihre Werte nicht, denn sie sind bei jedem andere. Was gut ist, steht in builds.json. */
+const istAncestors = (name) => { const m = modulInfo.get(name)?.[0]; return !!m && m.klasse === "Nachfahre" && m.helden.length > 0 && !m.text.some(Boolean); };
+const ancestorsVon = (held) => [...modulInfo].find(([name, [m]]) => m.helden.some((h) => grundfigur(h) === grundfigur(held)) && istAncestors(name))?.[0];
+const ancestorsWerte = (s, werte) => werte.map((w) => s.t["anc_" + w]).join(", ");
+const ancestorsTipps = (held) => top_.ancestors.figuren[grundfigur(held)] || [];
+
+/** Ein Satz für Tooltip und Auswahl: was in den Empfehlungen am häufigsten gut ist. */
+function ancestorsKurz(s, name) {
+  const held = modulInfo.get(name)[0].helden[0], tipps = ancestorsTipps(held), zahl = new Map();
+  if (!tipps.length) return s.t.ancestors_leer.replace("{held}", benennen(s, "held", grundfigur(held)));
+  for (const w of tipps.flatMap((t) => t.gut)) zahl.set(w, (zahl.get(w) || 0) + 1);
+  return s.t.ancestors_gut + ": " + ancestorsWerte(s, [...zahl].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w]) => w));
+}
+
+/** Gute, mittlere und schlechte Werte für diesen Build. Ohne passendes Fertigkeits-Modul alle Empfehlungen des Descendants. */
+function ancestorsRat(s, held, module) {
+  const name = ancestorsVon(held), figur = benennen(s, "held", grundfigur(held)), alle_ = ancestorsTipps(held);
+  if (!name) return [];
+  if (!alle_.length) return [neu("h2", "", s.t.ancestors), neu("p", "leise", s.t.ancestors_leer.replace("{held}", figur))];
+  const genau = alle_.filter((t) => t.modul && module.includes(t.modul));
+  const teile = (genau.length ? genau : alle_).map((t) => {
+    const feld = neu("div", "ancestors"), liste = neu("dl", "angaben");
+    feld.append(neu("b", "", [zweisprachig(s, t.titel), ...t.zweck.map((z) => s.t["zweck_" + z])].join(", ")));
+    for (const wie of ["gut", "mittel", "egal"]) if (t[wie].length) liste.append(neu("dt", "", s.t["ancestors_" + wie]), neu("dd", "", ancestorsWerte(s, t[wie])));
+    feld.append(liste);
+    return feld;
+  });
+  const kasten = neu("div");
+  kasten.append(...(genau.length || alle_.length === 1 ? teile : [klappe([neu("b", "", `${s.t.ancestors_zeigen} (${teile.length})`)], () => teile)]));
+  return [neu("h2", "", s.t.ancestors), neu("p", "leise", s.t.ancestors_hilfe.replace("{modul}", topName(s, name))),
+    ...(genau.length || !module.length ? [] : [neu("p", "leise", s.t.ancestors_alle.replace("{held}", figur))]), kasten,
+    neu("p", "leise", s.t.ancestors_sonst), quelle(s, top_.ancestors.quelle, top_.ancestors.datum)];
+}
+
+/* "Im Spiel zeigen": derselbe Knopf schaltet überall ein und wieder aus. ziel wie bei einsetzen_für in einfach.py */
+function einsetzKnopf(s, ziel) {
+  const k = knopf("", () => senden("einsetzen", k.dataset.an ? null : ziel), "imspiel");
+  k.ziel = JSON.stringify(ziel);
+  einsetzStellen(s, k);
+  return k;
+}
+function einsetzStellen(s, k) {
+  const an = JSON.stringify(s.einsetzen) === k.ziel;
+  k.textContent = an ? s.t.einsetz_aus : s.t.einsetz_an;
+  k.classList.toggle("primär", !an);
+  if (an) k.dataset.an = "ja"; else delete k.dataset.an;
+}
+const einsetzHilfe = (s, namen) => neu("p", "leise", s.t.einsetz_hilfe.replace("{held}", namen.join(", ")));
+
 function modulListe(s, module) {
   const liste = neu("ul", "module");
   liste.append(...module.map((m) => {
     const li = neu("li");
     li.append(modulbild(m), topName(s, m));
     const wirkung = [...new Set((modulInfo.get(m) || []).map((i) => zweisprachig(s, i.text)))];
-    if (wirkung.length === 1) li.title = wirkung[0];
+    if (istAncestors(m)) li.title = ancestorsKurz(s, m);
+    else if (wirkung.length === 1) li.title = wirkung[0];
     return li;
   }));
   return liste;
@@ -1593,6 +1648,7 @@ function buildZeile(s, b, ohneName, offen) {
     if (b.hinweis) teile.push(neu("p", "", zweisprachig(s, b.hinweis)));
     teile.push(angaben, neu("h2", "", s.t.module), modulListe(s, b.module));
     if (b.waffenmodule.length) teile.push(neu("h2", "", s.t.waffenmodule), modulListe(s, b.waffenmodule));
+    teile.push(...ancestorsRat(s, b.held, b.module));
     const knöpfe = neu("div", "chips");
     knöpfe.append(übernehmen(s, b), quelle(s, b.quelle, b.datum));
     return [...teile, knöpfe];
@@ -1646,7 +1702,7 @@ function figurZeigen(s) {
   rechts.append(abschnitt(s.t.builds, builds.length ? buildliste : neu("p", "leise", s.t.kein_figurbuild)));
   if (videos.length) rechts.append(abschnitt(s.t.videos, ...videos.map((v) => knopf(`${v.titel} (${v.kanal}, ${datum(s, v.datum)})`, () => senden("quelle", v.quelle), "link"))));
   const module = [...modulInfo.values()].flat().filter((m) => m.klasse === "Nachfahre" && m.helden.includes(held));
-  if (module.length) links.append(abschnitt(s.t.eigene_module, ...module.map((m) => { const e = neu("div", "modulzeile"), mitte = neu("div"); mitte.append(neu("b", "", topName(s, m.name)), neu("p", "fließ leise", zweisprachig(s, m.text))); e.append(symbolbild(m.name, m.bild), mitte); return e; })));
+  if (module.length) links.append(abschnitt(s.t.eigene_module, ...module.map((m) => { const e = neu("div", "modulzeile"), mitte = neu("div"); mitte.append(neu("b", "", topName(s, m.name)), neu("p", "fließ leise", istAncestors(m.name) ? ancestorsKurz(s, m.name) : zweisprachig(s, m.text))); e.append(symbolbild(m.name, m.bild), mitte); return e; })));
   spalten.append(...[links, rechts].filter((x) => x.children.length));
   $("#figurdetail").replaceChildren(...teile, spalten);
 }
@@ -1831,7 +1887,8 @@ function waffenbuild(s, b, offen) {
   return klappe([text], () => {
     const angaben = neu("dl", "angaben");
     for (const [was, inhalt] of [["kern", b.kern], ["substats", b.substats?.join(", ")]]) if (inhalt) angaben.append(neu("dt", "", s.t[was]), neu("dd", "", inhalt));
-    return [...(b.hinweis ? [neu("p", "", zweisprachig(s, b.hinweis))] : []), modulListe(s, b.module), ...(angaben.children.length ? [angaben] : []), quelle(s, b.quelle, b.datum)];
+    return [...(b.hinweis ? [neu("p", "", zweisprachig(s, b.hinweis))] : []), modulListe(s, b.module), ...(angaben.children.length ? [angaben] : []),
+      einsetzHilfe(s, [topName(s, b.waffe)]), einsetzKnopf(s, { waffe: b.waffe, module: b.module }), quelle(s, b.quelle, b.datum)];
   }, offen);
 }
 
@@ -1890,7 +1947,7 @@ function modulFeld(s, liste, klasse, plätze, ändern, wählen) {
   ul.append(...liste.map((n) => {
     const li = neu("li"), k = knopf("", () => ändern(liste.filter((x) => x !== n)));
     k.append(modulbild(n), topName(s, n));
-    k.title = s.t.entfernen + ": " + zweisprachig(s, modulKlasse(n, klasse)?.text || ["", ""]);
+    k.title = s.t.entfernen + ": " + (istAncestors(n) ? ancestorsKurz(s, n) : zweisprachig(s, modulKlasse(n, klasse)?.text || ["", ""]));
     k.setAttribute("aria-label", s.t.entfernen + ": " + topName(s, n));
     li.append(k);
     return li;
@@ -1928,8 +1985,11 @@ function loadoutZeigen(s) {
     } else { oben.append(wählen); platz.append(oben); }
     return platz;
   });
+  const seiten = [...(l.module.length ? [benennen(s, "held", s.wahl.held)] : []), ...l.waffen.filter((w) => w?.module.length).map((w) => topName(s, w.name))];
   const module = abschnitt(s.t.module, modulFeld(s, l.module, "Nachfahre", 13, (m) => { l.module = m; loadoutSpeichern(l); }, modulWählen));
   module.querySelector("h2").append(anzahl(l.module.length, 13));
+  if (seiten.length) module.append(einsetzHilfe(s, seiten), einsetzKnopf(s, s.wahl.held));
+  if (l.module.length) module.append(...ancestorsRat(s, s.wahl.held, l.module));
   ersetzen(feld, neu("p", "leise", s.t.loadout_hilfe.replace("{held}", benennen(s, "held", s.wahl.held))), abschnitt(s.t.seite_arsenal, ...plätze), module,
     knopf(s.t.preset_als, () => { sicht.was = "gespeichert"; loadoutZeigen(vorher); $("#presetname").focus(); }, "primär"));
 }
@@ -2697,7 +2757,7 @@ function modulAuswahl(liste, klasse, holen, setzen, plätze) {
   const s = vorher, figur = klasse === "Nachfahre";  // sie hat einen Platz mehr, nur für ein Auslöser-Modul
   const stand = () => s.t.modul_stand.replace("{da}", holen(loadoutVon(vorher)).length).replace("{alle}", plätze + figur);
   auswahlÖffnen(s.t.modul_wählen, s.t.modul_suche, liste.sort((a, b) => topName(s, a.name).localeCompare(topName(s, b.name))).map((m) => ({
-    name: m.name, foto: symbolbild(m.name, m.bild), text: (m.auslöser ? s.t.auslöser + ". " : "") + zweisprachig(s, m.text),
+    name: m.name, foto: symbolbild(m.name, m.bild), text: (m.auslöser ? s.t.auslöser + ". " : "") + (istAncestors(m.name) ? ancestorsKurz(s, m.name) : zweisprachig(s, m.text)),
     gewählt: () => holen(loadoutVon(vorher)).includes(m.name),
     klick: () => {
       const l = loadoutVon(vorher), alt = holen(l), danach = modulUm(alt, m.name, klasse, plätze);
@@ -2732,6 +2792,10 @@ function übernehmen(s, b) {
     k.textContent = s.t.loadout_fertig;
     k.disabled = true;
     k.parentElement.before(neu("p", "", s.t.loadout_wo.replace("{held}", benennen(s, "held", b.held))));
+    if (module.length) {
+      k.after(einsetzKnopf(vorher, b.held));
+      k.parentElement.before(einsetzHilfe(s, [benennen(s, "held", b.held)]));
+    }
     if (rest.length) k.parentElement.before(neu("p", "leise", s.t.loadout_rest.replace("{namen}", rest.map((n) => topName(s, n)).join(", "))));
     loadoutZeigen(vorher);
   }, "primär");
@@ -3105,7 +3169,7 @@ function zeigen(s) {
   }
   if (anders("t", "felder") || ["held", "waffe", "build"].some((f) => s.wahl[f] !== vorher.wahl[f])) topZeigen(s);
   if (anders("t", "karten", "läufe", "schäden", "update") || ["held", "build", "modus", "loadouts", "version"].some((f) => JSON.stringify(s.wahl[f]) !== JSON.stringify(vorher.wahl[f]))) übersichtZeigen(s);
-  const loadoutAnders = anders("t") || s.wahl.held !== vorher.wahl.held || ["loadouts", "presets"].some((f) => JSON.stringify(s.wahl[f]) !== JSON.stringify(vorher.wahl[f])), spracheAnders = anders("t");
+  const loadoutAnders = anders("t") || s.wahl.held !== vorher.wahl.held || ["loadouts", "presets"].some((f) => JSON.stringify(s.wahl[f]) !== JSON.stringify(vorher.wahl[f])), einsetzenAnders = anders("einsetzen"), spracheAnders = anders("t");
   const figurAnders = anders("t", "läufe") || s.wahl.held !== vorher.wahl.held;
   vorher = s;
   if (loadoutAnders) loadoutZeigen(s);
@@ -3117,6 +3181,9 @@ function zeigen(s) {
     if (sicht.vergleich.length) waffenVergleichZeigen(s);
     korbZeigen(s);
   }
+  if (spracheAnders || einsetzenAnders) for (const k of alle("button.imspiel")) einsetzStellen(s, k);
+  $("#imspiel").hidden = !s.einsetzen || !top_;
+  if (s.einsetzen && top_) setzen($("#imspiel p"), s.t.einsetz_an_für.replace("{held}", s.einsetzen.waffe ? topName(s, s.einsetzen.waffe) : benennen(s, "held", s.einsetzen)));
   meldungZeigen(s);
   document.body.classList.add("bereit");
 }
@@ -3138,6 +3205,7 @@ $("#wunsch-leeren").onclick = () => senden("wunsch", null);
 $("#stimmprobe").onclick = () => senden("stimmprobe");
 $("#sichern").onclick = () => senden("sichern");
 $("#bericht").onclick = () => senden("bericht");
+$("#imspiel button").onclick = () => senden("einsetzen", null);
 $("#risiko button").onclick = () => senden("wählen", "risiko", true);
 $("#schadenhilfe").onclick = () => hilfeÖffnen("schaden");
 for (const e of alle("[data-ring]")) e.prepend(imRing(e.dataset.ring));

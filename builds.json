@@ -538,5 +538,150 @@
 {"titel": "FROST BLOSSOM BUILD, CRIT-HIT, STAT STICK, TRANSCENDENT WEAPON - The First Descendant", "kanal": "Dazz_Champ", "datum": "2026-08-21", "waffen": ["Frost Blossom"], "figuren": ["Ultimate-Viessa"], "thema": ["Frost Blossom als Stat-Stick", "Frost Blossom stat stick"], "quelle": "https://www.youtube.com/watch?v=Fi-0k0fxYwo"},
 {"titel": "[TFD] 激突４もメガダンジョンも行ける！レイヴン「夜の訪れ＋ATR-0プロトタイプ」ビルドの紹介[The First Descendant] Onslaught 4", "kanal": "けいまる と さぶチャン", "datum": "2026-08-21", "waffen": ["ATR-0 Prototype"], "figuren": ["Raven"], "thema": ["Japanischer Raven-Build für Onslaught 4", "Japanese Raven build for Onslaught 4"], "quelle": "https://www.youtube.com/watch?v=C7zf3VHt2jI"},
 {"titel": "TOP 5 META BUILDS You NEED Ready for Season 4! l The First Descendant", "kanal": "Sen Evades", "datum": "2026-08-18", "waffen": [], "figuren": ["Ines", "Ultimate-Bunny", "Harris", "Ultimate-Gley", "Ultimate-Valby"], "thema": ["Top-5-Meta-Builds zum Start von Season 4", "Top 5 meta builds for Season 4"], "quelle": "https://www.youtube.com/watch?v=0oPT7eUMSLY"}
+],
+"ancestors": {"quelle": "https://alcasthq.com/tfd-ancestor-module-godroll-perks/", "datum": "2026-07-16", "figuren": {
+"Dia": [
+{"titel": ["Ohne Fertigkeits-Modul", "No Skill Module"], "modul": null, "zweck": ["Farmen"], "gut": ["kritschaden", "abklingzeit"], "mittel": ["hp", "dauer", "reichweite"], "egal": ["Singular", "schild", "def"]},
+{"titel": ["Blühende Ekstase", "Blooming Ecstasy"], "modul": "Blooming Ecstasy", "zweck": ["Farmen"], "gut": ["kritschaden", "abklingzeit"], "mittel": ["hp", "dauer", "reichweite"], "egal": ["Singular", "schild", "def"]},
+{"titel": ["Kälte-Brandmal", "Chill Brand"], "modul": "Chill Brand", "zweck": ["Bosse"], "gut": ["kritschaden", "abklingzeit"], "mittel": ["hp", "dauer"], "egal": ["Singular", "schild", "def"]}
+],
+"Serena": [
+{"titel": ["Ohne Fertigkeits-Modul", "No Skill Module"], "modul": null, "zweck": ["Farmen"], "gut": ["hp", "dauer"], "mittel": ["kosten", "abklingzeit"], "egal": ["schild", "def", "reichweite", "Singular"]},
+{"titel": ["Hymne", "Hymn"], "modul": "Hymn", "zweck": ["Farmen"], "gut": ["hp", "dauer"], "mittel": ["abklingzeit", "kosten", "reichweite"], "egal": ["schild", "def", "Singular"]},
+{"titel": ["Ohne Fertigkeits-Modul", "No Skill Module"], "modul": null, "zweck": ["Bosse"], "gut": ["hp", "dauer"], "mittel": ["abklingzeit", "kosten"], "egal": ["schild", "def", "reichweite", "Singular"]},
+{"titel": ["Göttliche Woge", "Divine Surge"], "modul": "Divine Surge", "zweck": ["Farmen"], "gut": ["abklingzeit", "Singular"], "mittel": ["Fire", "dauer", "kosten"], "egal": ["schild", "def", "reichweite"]}
+],
+"Bunny": [
+{"titel": ["Elektro-Kondensation (Krit)", "Electric Condense (crit)"], "modul": "Electric Condense", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Fusion", "kosten", "abklingzeit", "reichweite"], "egal": ["def", "schild", "mp"]},
+{"titel": ["Elektrische Verbindung", "Electric Link"], "modul": "Electric Link", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["kosten", "abklingzeit", "reichweite"], "egal": ["def", "schild", "mp"]},
+{"titel": ["Elektroladung", "Electric Charge"], "modul": "Electric Charge", "zweck": ["Bosse"], "gut": ["Fusion", "kritschaden"], "mittel": ["kosten"], "egal": ["def", "schild", "dauer"]},
+{"titel": ["Elektrische Übertragung", "Electric Transition"], "modul": "Electric Transition", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["kosten", "Electric", "reichweite"], "egal": ["def", "schild", "dauer"]},
+{"titel": ["Hochspannung", "High-Voltage"], "modul": "High-Voltage", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Fusion", "kosten", "reichweite"], "egal": ["def", "schild", "dauer"]},
+{"titel": ["Bionischer Kraftstoff", "Bionic Fuel"], "modul": "Bionic Fuel", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Electric", "reichweite", "hp"], "egal": ["def", "schild", "mp"]}
+],
+"Hailey": [
+{"titel": ["Kaltes Herz", "Cold Heart"], "modul": "Cold Heart", "zweck": ["Farmen"], "gut": ["kritschaden", "Singular"], "mittel": ["abklingzeit", "Chill", "kosten"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Getarnte Hinterhalt-Schüsse", "Camouflaged Sniping"], "modul": "Camouflaged Sniping", "zweck": ["Farmen"], "gut": ["kritschaden", "Singular"], "mittel": ["abklingzeit", "Chill"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Kaltes Herz (Waffe)", "Cold Heart (weapon)"], "modul": "Cold Heart", "zweck": ["Farmen"], "gut": ["kritschaden", "abklingzeit"], "mittel": ["dauer", "kosten"], "egal": ["schild", "def", "mp"]}
+],
+"Ines": [
+{"titel": ["Zeit der Jagdhunde", "Time of the Hunting Hounds"], "modul": "Time of the Hunting Hounds", "zweck": ["Farmen"], "gut": ["mp", "kritschaden"], "mittel": ["Tech", "reichweite", "abklingzeit"], "egal": ["schild", "def", "Singular"]},
+{"titel": ["Ohne Fertigkeits-Modul", "No Skill Module"], "modul": null, "zweck": ["Farmen"], "gut": ["mp", "kritschaden"], "mittel": ["Singular", "reichweite", "abklingzeit"], "egal": ["schild", "def"]},
+{"titel": ["Plasmageschoss", "Plasma Bullet"], "modul": "Plasma Bullet", "zweck": ["Farmen"], "gut": ["mp", "kritschaden"], "mittel": ["abklingzeit", "Singular"], "egal": ["schild", "def", "Tech"]},
+{"titel": ["Plasmakugel", "Plasma Ball"], "modul": "Plasma Ball", "zweck": ["Farmen"], "gut": ["mp", "kritschaden"], "mittel": ["Tech"], "egal": ["schild", "def", "Singular"]},
+{"titel": ["Plasmakondensation", "Plasma Condensation"], "modul": "Plasma Condensation", "zweck": ["Farmen"], "gut": ["mp", "kritschaden"], "mittel": ["Tech", "Electric"], "egal": ["schild", "def", "Singular"]},
+{"titel": ["Plasmakondensation", "Plasma Condensation"], "modul": "Plasma Condensation", "zweck": ["Bosse"], "gut": ["Tech", "kritschaden"], "mittel": ["Electric", "mp"], "egal": ["schild", "def", "Singular"]}
+],
+"Nell": [
+{"titel": ["Gebrochenes Herz", "Shattered Heart"], "modul": "Shattered Heart", "zweck": ["Farmen"], "gut": ["kritschaden", "Fusion"], "mittel": ["attributlos", "Tech", "reichweite"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Gebrochenes Herz", "Shattered Heart"], "modul": "Shattered Heart", "zweck": ["Bosse"], "gut": ["kritschaden", "Tech"], "mittel": ["abklingzeit", "attributlos"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Zurückerhaltenes Herz", "Restored Heart"], "modul": "Restored Heart", "zweck": ["Support"], "gut": ["dauer", "abklingzeit"], "mittel": ["reichweite"], "egal": ["schild", "def", "mp"]}
+],
+"Harris": [
+{"titel": ["Ohne Fertigkeits-Modul (ohne Krit)", "No Skill Module (non-crit)"], "modul": null, "zweck": ["Farmen"], "gut": ["Fusion", "Toxic"], "mittel": ["abklingzeit"], "egal": ["kosten", "schild"]},
+{"titel": ["Resist Build", "Resist Build"], "modul": null, "zweck": ["Support"], "gut": ["def", "Fusion"], "mittel": ["Toxic"], "egal": ["schild"]},
+{"titel": ["Defence Strip", "Defence Strip"], "modul": null, "zweck": ["Support"], "gut": ["def", "Fusion"], "mittel": ["abklingzeit"], "egal": ["kosten", "schild"]},
+{"titel": ["Ohne Fertigkeits-Modul (Krit)", "No Skill Module (crit)"], "modul": null, "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Fusion", "abklingzeit", "reichweite"], "egal": ["kosten", "schild"]}
+],
+"Viessa": [
+{"titel": ["Unterkühlung", "Hypothermia"], "modul": "Hypothermia", "zweck": ["Farmen"], "gut": ["kritschaden", "kritrate"], "mittel": ["Tech", "abklingzeit", "kosten"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Gletscherwolke", "Glacial Cloud"], "modul": "Glacial Cloud", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Chill", "abklingzeit", "Fusion"], "egal": ["Singular", "schild", "def", "mp"]},
+{"titel": ["Kaltblütigkeit", "Cold-Bloodedness"], "modul": "Cold-Bloodedness", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Chill", "abklingzeit", "Tech"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Absoluter Nullpunkt", "Absolute-Zero"], "modul": "Absolute-Zero", "zweck": ["Farmen"], "gut": ["kritschaden", "abklingzeit"], "mittel": ["Singular", "Chill", "kosten"], "egal": ["Fusion", "Tech", "schild", "def", "mp"]},
+{"titel": ["Frostgeschoss", "Frost Bullet"], "modul": "Frost Bullet", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["abklingzeit", "Tech"], "egal": []},
+{"titel": ["Kältewelle-Wache", "Cold Snap Watch"], "modul": "Cold Snap Watch", "zweck": ["Farmen"], "gut": ["kritschaden", "Tech"], "mittel": ["abklingzeit"], "egal": ["Singular", "schild", "def", "mp"]}
+],
+"Gley": [
+{"titel": ["Raubtierinstinkt", "Predator Instinct"], "modul": "Predator Instinct", "zweck": ["Farmen"], "gut": ["dauer", "hp"], "mittel": ["abklingzeit"], "egal": ["reichweite", "kritrate", "kritschaden", "Singular"]},
+{"titel": ["Explosive Life Support", "Explosive Life Support"], "modul": null, "zweck": ["Farmen"], "gut": ["attributlos", "Dimension"], "mittel": ["abklingzeit", "hp"], "egal": ["Singular", "def"]},
+{"titel": ["Massive Blutbildung", "Massive Sanguification"], "modul": "Massive Sanguification", "zweck": ["Bosse"], "gut": ["Dimension", "attributlos"], "mittel": ["abklingzeit", "hp"], "egal": ["Singular", "def"]},
+{"titel": ["Blut und Eisen", "Blood and Iron"], "modul": "Blood and Iron", "zweck": ["Farmen"], "gut": ["kritschaden", "Dimension"], "mittel": ["reichweite", "abklingzeit", "hp"], "egal": ["Singular", "def"]},
+{"titel": ["Dämonische Modifizierung", "Demonic Modification"], "modul": "Demonic Modification", "zweck": ["Farmen"], "gut": ["attributlos", "Dimension"], "mittel": ["dauer", "abklingzeit", "hp"], "egal": ["Singular", "def"]}
+],
+"Freyna": [
+{"titel": ["Ansteckung (ohne Krit)", "Contagion (non-crit)"], "modul": "Contagion", "zweck": ["Farmen"], "gut": ["Toxic", "Tech"], "mittel": ["abklingzeit", "dauer", "reichweite"], "egal": ["kritrate", "kritschaden", "schild", "def", "Dimension"]},
+{"titel": ["Ansteckung (Krit)", "Contagion (crit)"], "modul": "Contagion", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Toxic", "Tech", "abklingzeit"], "egal": ["schild", "def", "Dimension"]},
+{"titel": ["Giftinjektion", "Venom Injection"], "modul": "Venom Injection", "zweck": ["Bosse"], "gut": ["kritschaden", "kritrate"], "mittel": ["Tech"], "egal": ["def", "Dimension"]},
+{"titel": ["Giftinjektion (ohne Krit)", "Venom Injection (non-crit)"], "modul": "Venom Injection", "zweck": ["Farmen"], "gut": ["Tech", "Toxic"], "mittel": ["hp", "schild"], "egal": ["kritrate", "kritschaden", "def", "Dimension"]},
+{"titel": ["Giftinjektion (Krit)", "Venom Injection (crit)"], "modul": "Venom Injection", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Tech", "Toxic", "abklingzeit"], "egal": ["schild", "def", "Dimension"]}
+],
+"Valby": [
+{"titel": ["Ohne Fertigkeits-Modul (ohne Krit)", "No Skill Module (non-crit)"], "modul": null, "zweck": ["Farmen"], "gut": ["abklingzeit", "mp"], "mittel": ["Fusion", "reichweite", "kosten"], "egal": ["kritrate", "kritschaden", "schild", "def"]},
+{"titel": ["Feuchtigkeit spenden (Krit)", "Supply Moisture (crit)"], "modul": "Supply Moisture", "zweck": ["Farmen"], "gut": ["abklingzeit", "kritschaden"], "mittel": ["kritrate", "Fusion", "kosten"], "egal": ["schild", "def"]},
+{"titel": ["Wasserspiel", "Water Play"], "modul": "Water Play", "zweck": ["Farmen"], "gut": ["abklingzeit", "mp"], "mittel": ["attributlos", "reichweite", "kosten"], "egal": ["schild", "def"]},
+{"titel": ["Singendes Wasser", "Singing Water"], "modul": "Singing Water", "zweck": ["Farmen"], "gut": ["abklingzeit", "mp"], "mittel": ["Fusion", "reichweite", "kosten"], "egal": ["kritrate", "kritschaden", "schild", "def"]},
+{"titel": ["Wasserdruckbombe", "Hydro Pressure Bomb"], "modul": "Hydro Pressure Bomb", "zweck": ["Farmen"], "gut": ["abklingzeit", "mp"], "mittel": ["Fusion", "reichweite", "kosten"], "egal": ["kritrate", "kritschaden", "schild", "def"]},
+{"titel": ["Spiralflutwelle", "Spiral Tidal Wave"], "modul": "Spiral Tidal Wave", "zweck": ["Farmen"], "gut": ["abklingzeit", "kritschaden"], "mittel": ["kritrate", "Fusion", "kosten"], "egal": ["schild", "def", "mp"]}
+],
+"Sharen": [
+{"titel": ["Bereichs-Unterdrückung", "Area Suppression"], "modul": "Area Suppression", "zweck": ["Farmen"], "gut": ["kritschaden", "Fusion"], "mittel": ["Electric", "abklingzeit"], "egal": ["schild", "def", "hp"]},
+{"titel": ["Ambushed Purge", "Ambushed Purge"], "modul": null, "zweck": ["Farmen"], "gut": ["kritschaden", "Fusion"], "mittel": ["dauer"], "egal": ["schild", "def", "hp"]},
+{"titel": ["Kampfanzug-Schmelzkugeln", "Battlesuit Melting Rounds"], "modul": "Battlesuit Melting Rounds", "zweck": ["Support"], "gut": ["dauer", "def"], "mittel": ["Electric", "abklingzeit"], "egal": ["kritrate", "kritschaden"]},
+{"titel": ["Überladene Schneide", "Overcharged Edge"], "modul": "Overcharged Edge", "zweck": ["Farmen"], "gut": ["kritschaden", "Fusion"], "mittel": ["Electric", "abklingzeit", "schild"], "egal": ["def", "hp"]},
+{"titel": ["Klingenstärke freigeben", "Release Cutting Force"], "modul": "Release Cutting Force", "zweck": ["Farmen"], "gut": ["kritschaden", "Fusion"], "mittel": ["Electric", "abklingzeit"], "egal": ["schild", "def", "hp"]},
+{"titel": ["Fokussierte Schneide", "Focused Edge"], "modul": "Focused Edge", "zweck": ["Farmen"], "gut": ["kritschaden", "Fusion"], "mittel": ["Electric", "abklingzeit"], "egal": ["schild", "def", "hp"]}
+],
+"Luna": [
+{"titel": ["Lärmwelle", "Noise Surge"], "modul": "Noise Surge", "zweck": ["Farmen"], "gut": ["kritschaden", "Singular"], "mittel": ["attributlos"], "egal": ["def", "Tech"]},
+{"titel": ["Schlachtfeld-Konzert", "Battlefield Concert"], "modul": "Battlefield Concert", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Tech", "dauer"], "egal": ["def", "Singular"]},
+{"titel": ["Schlachtfeld-Konzert", "Battlefield Concert"], "modul": "Battlefield Concert", "zweck": ["Bosse"], "gut": ["kritrate", "kritschaden"], "mittel": ["Tech", "dauer"], "egal": ["def", "Singular"]},
+{"titel": ["Flinke Schritte", "Nimble Footsteps"], "modul": "Nimble Footsteps", "zweck": ["Support"], "gut": ["dauer", "mp"], "mittel": ["reichweite", "abklingzeit"], "egal": ["kritrate", "kritschaden"]},
+{"titel": ["Aggressive Melodie", "Aggressive Melody"], "modul": "Aggressive Melody", "zweck": ["Support"], "gut": ["dauer", "mp"], "mittel": ["reichweite", "abklingzeit"], "egal": ["kritrate", "kritschaden"]},
+{"titel": ["Gnade der Sängerin", "Singer's Mercy"], "modul": "Singer's Mercy", "zweck": ["Support"], "gut": ["dauer", "mp"], "mittel": ["reichweite", "abklingzeit"], "egal": ["kritrate", "kritschaden"]}
+],
+"Enzo": [
+{"titel": ["Feuer-Fokus (Waffe)", "Focus on Fire (weapon)"], "modul": "Focus on Fire", "zweck": ["Farmen"], "gut": ["dauer", "abklingzeit"], "mittel": ["reichweite"], "egal": ["Dimension", "mp", "def"]},
+{"titel": ["Feuer-Fokus (Skill)", "Focus on Fire (skill)"], "modul": "Focus on Fire", "zweck": ["Farmen"], "gut": ["kritschaden", "dauer"], "mittel": ["Singular", "abklingzeit", "reichweite"], "egal": ["Dimension", "mp", "def"]},
+{"titel": ["Komprimiertes Geschoss", "Compressed Bullet"], "modul": "Compressed Bullet", "zweck": ["Farmen", "Support"], "gut": ["dauer", "schild"], "mittel": ["abklingzeit", "reichweite"], "egal": ["kritrate", "kritschaden", "def", "mp"]},
+{"titel": ["Ohne Fertigkeits-Modul (Schild)", "No Skill Module (shield)"], "modul": null, "zweck": ["Farmen"], "gut": ["schild", "dauer"], "mittel": ["hp"], "egal": ["kritrate", "kritschaden", "def", "mp"]},
+{"titel": ["Versorgung: Schusswaffen-Verbesserer", "Supply Firearm Enhancer"], "modul": "Supply Firearm Enhancer", "zweck": ["Support"], "gut": ["abklingzeit", "dauer"], "mittel": ["kosten", "reichweite"], "egal": ["kritrate", "kritschaden", "def"]},
+{"titel": ["Frontlinien-Verstärkung", "Reinforce Front Line"], "modul": "Reinforce Front Line", "zweck": ["Farmen"], "gut": ["dauer", "schild"], "mittel": ["hp"], "egal": ["kritrate", "kritschaden", "def", "mp"]}
+],
+"Blair": [
+{"titel": ["Neuartiges Rezept", "Next-level Recipe"], "modul": "Next-level Recipe", "zweck": ["Farmen"], "gut": ["kritschaden", "dauer"], "mittel": ["reichweite", "Dimension"], "egal": ["Singular", "mp", "def", "schild"]},
+{"titel": ["Neuartiges Rezept", "Next-level Recipe"], "modul": "Next-level Recipe", "zweck": ["Bosse"], "gut": ["kritschaden", "Dimension"], "mittel": ["abklingzeit", "Fire"], "egal": ["Singular", "mp", "def", "schild"]}
+],
+"Lepic": [
+{"titel": ["Explosive Stapel", "Explosive Stacks"], "modul": "Explosive Stacks", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Tech", "abklingzeit", "dauer"], "egal": ["schild", "def", "mp", "Singular"]},
+{"titel": ["Schusswaffen-Experte", "Firearm Master"], "modul": "Firearm Master", "zweck": ["Bosse"], "gut": ["kritrate", "kritschaden"], "mittel": ["Tech", "dauer"], "egal": ["schild", "def", "mp", "Singular"]},
+{"titel": ["Any Red Module Tow Build", "Any Red Module Tow Build"], "modul": null, "zweck": ["Farmen", "Support"], "gut": ["dauer", "Tech"], "mittel": ["Fire"], "egal": ["schild", "def", "mp", "Singular"]}
+],
+"Ajax": [
+{"titel": ["Void Explosion (ohne Krit)", "Void Explosion (non-crit)"], "modul": null, "zweck": ["Farmen"], "gut": ["def", "abklingzeit"], "mittel": ["Tech", "attributlos", "reichweite"], "egal": ["Dimension", "mp"]},
+{"titel": ["Körper-Verbesserung", "Body Enhancement"], "modul": "Body Enhancement", "zweck": [], "gut": ["schild", "hp"], "mittel": ["def"], "egal": ["Dimension", "mp"]},
+{"titel": ["Matrix-Neuberechnung", "Matrix Recomputation"], "modul": "Matrix Recomputation", "zweck": ["Support"], "gut": ["def", "dauer"], "mittel": ["reichweite", "kosten"], "egal": ["Dimension", "mp"]},
+{"titel": ["Mobile Festung", "Mobile Fortress"], "modul": "Mobile Fortress", "zweck": ["Farmen"], "gut": ["def", "dauer"], "mittel": ["Tech", "reichweite", "kosten"], "egal": ["Dimension", "mp"]},
+{"titel": ["Matrix-Neuberechnung, Boss", "Matrix Recomputation, boss"], "modul": "Matrix Recomputation", "zweck": ["Support"], "gut": ["def", "abklingzeit"], "mittel": ["kosten", "dauer"], "egal": ["Dimension", "mp"]}
+],
+"Jayber": [
+{"titel": ["Geschützturm-Technik (ohne Krit)", "Turret Engineering (non-crit)"], "modul": "Turret Engineering", "zweck": ["Farmen"], "gut": ["dauer", "Dimension"], "mittel": ["attributlos", "abklingzeit"], "egal": ["kritschaden", "kritrate", "schild", "def", "mp"]},
+{"titel": ["Geschützturm-Technik (Krit)", "Turret Engineering (crit)"], "modul": "Turret Engineering", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Dimension", "attributlos", "abklingzeit"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Code zur sofortigen Säuberung", "Immediate Purge Code"], "modul": "Immediate Purge Code", "zweck": ["Bosse"], "gut": ["kritrate", "kritschaden"], "mittel": ["abklingzeit", "Dimension"], "egal": ["schild", "def", "mp"]}
+],
+"Yujin": [
+{"titel": ["Pflicht und Aufopferung", "Duty and Sacrifice"], "modul": "Duty and Sacrifice", "zweck": ["Support"], "gut": ["abklingzeit", "dauer"], "mittel": ["reichweite", "kosten"], "egal": ["schild", "def", "mp"]},
+{"titel": ["Allergie-Ausbreitung", "Proliferating Allergy"], "modul": "Proliferating Allergy", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Singular", "abklingzeit"], "egal": ["dauer", "schild", "def", "mp"]},
+{"titel": ["Kampf-Protokoll (Krit)", "Combat Protocol (crit)"], "modul": "Combat Protocol", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Fusion", "abklingzeit", "hp", "kosten"], "egal": ["schild", "def", "mp", "Singular"]},
+{"titel": ["Kampf-Protokoll (ohne Krit)", "Combat Protocol (non-crit)"], "modul": "Combat Protocol", "zweck": ["Farmen"], "gut": ["Fusion", "attributlos"], "mittel": ["abklingzeit", "hp", "kosten"], "egal": ["schild", "def", "mp", "Singular"]},
+{"titel": ["Schlachtfeld-Sanitäter", "Battlefield Medic"], "modul": "Battlefield Medic", "zweck": ["Farmen"], "gut": ["Singular", "kritschaden"], "mittel": ["attributlos", "kosten"], "egal": ["schild", "def", "mp", "Fusion"]}
+],
+"Keelan": [
+{"titel": ["Ohne Fertigkeits-Modul (ohne Krit)", "No Skill Module (non-crit)"], "modul": null, "zweck": ["Farmen"], "gut": ["abklingzeit", "Singular"], "mittel": ["Toxic"], "egal": ["kritschaden", "kritrate", "schild", "def", "kosten"]},
+{"titel": ["Ohne Fertigkeits-Modul (Krit)", "No Skill Module (crit)"], "modul": null, "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Toxic", "Singular"], "egal": ["schild", "def", "kosten"]},
+{"titel": ["Beutefokus", "Focus on Prey"], "modul": "Focus on Prey", "zweck": ["Bosse"], "gut": ["kritrate", "kritschaden"], "mittel": ["Toxic", "Fusion"], "egal": ["schild", "def", "kosten"]},
+{"titel": ["Septische Flut (ohne Krit)", "Septic Torrent (non-crit)"], "modul": "Septic Torrent", "zweck": ["Farmen"], "gut": ["abklingzeit", "Singular"], "mittel": ["Toxic"], "egal": ["kritschaden", "kritrate", "schild", "def", "kosten"]},
+{"titel": ["Wilder Angriff", "Fierce Attack"], "modul": "Fierce Attack", "zweck": ["Farmen"], "gut": ["abklingzeit", "Singular"], "mittel": ["Toxic"], "egal": ["kritschaden", "kritrate", "schild", "def", "kosten"]},
+{"titel": ["Septische Flut (Krit)", "Septic Torrent (crit)"], "modul": "Septic Torrent", "zweck": ["Farmen"], "gut": ["kritrate", "kritschaden"], "mittel": ["Toxic", "Singular"], "egal": ["schild", "def", "kosten"]}
+],
+"Esiemo": [
+{"titel": ["Streubombe (Krit)", "Cluster Bomb (crit)"], "modul": "Cluster Bomb", "zweck": ["Farmen"], "gut": ["kritschaden", "kritrate"], "mittel": ["schild", "Tech", "Fire"], "egal": ["def", "mp"]},
+{"titel": ["Explosive Propaganda", "Explosive Propaganda"], "modul": "Explosive Propaganda", "zweck": ["Bosse"], "gut": ["schild", "kritschaden"], "mittel": ["kritrate", "kosten", "Fire"], "egal": ["def", "mp"]},
+{"titel": ["Streubombe (ohne Krit)", "Cluster Bomb (non-crit)"], "modul": "Cluster Bomb", "zweck": ["Farmen"], "gut": ["schild", "abklingzeit"], "mittel": ["Fire", "kosten", "reichweite"], "egal": ["kritrate", "kritschaden", "def", "mp"]},
+{"titel": ["Wütender verrückter Bomber (ohne Krit)", "Rampaging Mad Bomber (non-crit)"], "modul": "Rampaging Mad Bomber", "zweck": ["Farmen"], "gut": ["schild", "Tech"], "mittel": ["Fire", "abklingzeit"], "egal": ["kritrate", "kritschaden", "def", "mp"]}
+],
+"Kyle": [
+{"titel": ["Supraleitende Bombardierung V.2", "Superconductive Bombing MARK 2"], "modul": "Superconductive Bombing MARK 2", "zweck": ["Farmen"], "gut": ["abklingzeit", "schild"], "mittel": ["attributlos", "Tech"], "egal": ["def"]},
+{"titel": ["Supraleitende Bombardierung V.2", "Superconductive Bombing MARK 2"], "modul": "Superconductive Bombing MARK 2", "zweck": ["Bosse"], "gut": ["kritrate", "kritschaden"], "mittel": ["Tech", "attributlos", "schild"], "egal": ["def", "abklingzeit"]}
 ]
+}}
 }
