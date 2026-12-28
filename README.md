@@ -273,16 +273,10 @@ tips on a second monitor for example) and "Only with F8" (screenshots for card r
 
 No account, no ads, no tracking. The [privacy policy](PRIVACY.md) says what the app sends, to whom, and how to turn it off.
 
-## Code signing policy
+## Code signing
 
-The downloads are not signed yet. We are applying to the SignPath Foundation, which signs open source projects for free. If they accept
-the project, this will apply: Free code signing provided by [SignPath.io](https://signpath.io), certificate by
-[SignPath Foundation](https://signpath.org).
-
-- Committers and reviewers: [works-on-my-toaster](https://github.com/works-on-my-toaster)
-- Approvers: [works-on-my-toaster](https://github.com/works-on-my-toaster)
-- Only installers built by [GitHub Actions](.github/workflows/build.yml) from the source code in this repository will be signed. Every release is approved by hand.
-- Privacy: see the [privacy policy](PRIVACY.md).
+The downloads are not signed, so Windows may warn you when you open the installer. The SHA-256 checksums are on the
+[download page](https://github.com/works-on-my-toaster/TFD-Assistant/releases), so you can check that your file is the original.
 
 ## License
 

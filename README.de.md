@@ -276,16 +276,10 @@ steht unter „Einstellungen“. Die App versteckt sich nicht, und ein Schutz vo
 
 Kein Konto, keine Werbung, kein Tracking. In der [Datenschutzerklärung](PRIVACY.de.md) steht, was die App an wen schickt und wie du es abschaltest.
 
-## Code signing policy (Signieren der Downloads)
+## Signieren der Downloads
 
-Die Downloads sind noch nicht signiert. Wir bewerben uns bei der SignPath Foundation, die Open-Source-Projekte kostenlos signiert. Nimmt sie
-das Projekt an, gilt: Free code signing provided by [SignPath.io](https://signpath.io), certificate by
-[SignPath Foundation](https://signpath.org).
-
-- Änderungen und Prüfung: [works-on-my-toaster](https://github.com/works-on-my-toaster)
-- Freigabe: [works-on-my-toaster](https://github.com/works-on-my-toaster)
-- Signiert werden nur Installer, die [GitHub Actions](.github/workflows/build.yml) aus dem Quelltext hier baut. Jede Version wird von Hand freigegeben.
-- Datenschutz: siehe [Datenschutzerklärung](PRIVACY.de.md).
+Die Downloads sind nicht signiert, darum kann Windows beim Öffnen des Installers warnen. Die SHA-256-Prüfsummen stehen auf der
+[Download-Seite](https://github.com/works-on-my-toaster/TFD-Assistant/releases). Damit kannst du prüfen, ob deine Datei die echte ist.
 
 ## Lizenz
 
