@@ -142,6 +142,8 @@ und aus, bis du es einschaltest. Ausschalten kannst du es dort jederzeit.
 
 ### Nutzer online
 
+Bei der Installation oder unter „Einstellungen“ bei „Als Nutzer mitzählen“ schaltest du das ab. Dann meldet sich die App nicht und du siehst die Zahl nicht.
+
 Links unten und unter „Einstellungen“ steht, wie viele die App gerade offen haben. Dafür meldet sich jede App einmal in der Minute
 verschlüsselt beim Server, mit einer Zufallszahl. War die App länger als drei Minuten zu, bekommt sie eine neue. Der Server schreibt
 sie nicht auf, vergisst sie nach wenigen Minuten und verrät nur die Gesamtzahl.
@@ -269,6 +271,21 @@ nicht. Bis zu einer Freigabe nutzt du es auf eigenes Risiko. Nutze es so lange a
 Das Overlay ist an, bis du „Stimme“ oder „Nur App“ wählst. Am wenigsten macht die App mit „Nur App“ (nichts liegt über dem Spiel,
 lies die Tipps etwa auf einem zweiten Bildschirm) und „Nur mit F8“ (Bildschirmfotos zur Kartenerkennung nur auf Tastendruck). Beides
 steht unter „Einstellungen“. Die App versteckt sich nicht, und ein Schutz vor einem Bann ist das nicht.
+
+## Datenschutz
+
+Kein Konto, keine Werbung, kein Tracking. In der [Datenschutzerklärung](PRIVACY.de.md) steht, was die App an wen schickt und wie du es abschaltest.
+
+## Code signing policy (Signieren der Downloads)
+
+Die Downloads sind noch nicht signiert. Wir bewerben uns bei der SignPath Foundation, die Open-Source-Projekte kostenlos signiert. Nimmt sie
+das Projekt an, gilt: Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Änderungen und Prüfung: [works-on-my-toaster](https://github.com/works-on-my-toaster)
+- Freigabe: [works-on-my-toaster](https://github.com/works-on-my-toaster)
+- Signiert werden nur Installer, die [GitHub Actions](.github/workflows/build.yml) aus dem Quelltext hier baut. Jede Version wird von Hand freigegeben.
+- Datenschutz: siehe [Datenschutzerklärung](PRIVACY.de.md).
 
 ## Lizenz
 

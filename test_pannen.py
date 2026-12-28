@@ -34,7 +34,8 @@ class MitDateien(unittest.TestCase):
         self.ordner = Path(tmp.name)
         self.wahl, self.läufe = self.ordner / "einstellungen.json", self.ordner / "läufe.jsonl"
         for ziel, name, wert in ((einfach, "EINSTELLUNGEN", self.wahl), (einfach, "LÄUFE", self.läufe),
-                                 (einfach, "SCHÄDEN", self.ordner / "schaden.jsonl"), (einfach, "VIDEOS", self.ordner / "aufnahmen"),
+                                 (einfach, "SCHÄDEN", self.ordner / "schaden.jsonl"),
+                                 (einfach, "VIDEOS", self.ordner / "aufnahmen"), (einfach, "NICHT_ZÄHLEN", self.ordner / "nicht_zaehlen.txt"),
                                  (einfach, "SICHERUNGEN", self.ordner / "sicherungen"), (einfach, "PROTOKOLL", self.ordner / "protokoll.txt"),
                                  (einfach, "webview", mock.MagicMock()), (einfach, "Overlay", mock.MagicMock()),
                                  (einfach.winsound, "PlaySound", mock.Mock())):

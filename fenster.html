@@ -326,7 +326,7 @@ summary p { color: var(--leise); font-size: 14px; }
 .einst { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); align-items: center; gap: 12px 32px; padding: 16px 20px; }
 .einst.breit { grid-template-columns: minmax(0, 1fr); }
 .einst:has(> button) { grid-template-columns: minmax(0, 1fr) auto; }
-#teilen-zeile { grid-template-columns: minmax(0, 1fr) 168px; }
+#teilen-zeile, #online-zeile { grid-template-columns: minmax(0, 1fr) 168px; }
 .einst b { display: block; font-weight: 600; }
 .einst p { color: var(--leise); text-wrap: pretty; }
 .einst > button { justify-self: end; }
@@ -547,7 +547,7 @@ section.seite, .inhalt, dialog[open], .korb { animation: auf .2s var(--kurve); }
   .schritte { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   #gewählte { flex-wrap: wrap; gap: 12px; }
   #gewählte .chips { flex-basis: 100%; }
-  .einst:not(:has(> button)), #teilen-zeile { grid-template-columns: minmax(0, 1fr); }
+  .einst:not(:has(> button)), #teilen-zeile, #online-zeile { grid-template-columns: minmax(0, 1fr); }
   .einst { padding: 16px; }
   .themen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .held > .bild { height: 130px; }
@@ -857,7 +857,7 @@ input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.15); }
     <div class="block"><h2 data-t="gruppe_app"></h2><div class="tafel">
       <div class="einst"><div><b id="version"></b><p id="update-stand" role="status"></p><p id="version-hilfe"></p></div><button id="update"></button></div>
       <div id="neues"></div>
-      <div class="einst breit" id="online-zeile" hidden><div><b></b><p data-t="online_hilfe"></p></div></div>
+      <div class="einst" id="online-zeile" hidden><div><b data-t="zählen"></b><p data-t="online_hilfe"></p><p id="online-zahl"></p></div><div class="schalter" data-name="zählen" role="radiogroup"></div></div>
       <div class="einst"><div><b data-t="bericht"></b><p data-t="bericht_hilfe"></p></div><button id="bericht" data-t="bericht_kopieren"></button></div>
     </div></div>
   </section>
@@ -2912,10 +2912,10 @@ function updateZeigen(s) {
 /** Läufe teilen und die Zahl der Nutzer. Beides gibt es nur in der installierten App. */
 function verbindungZeigen(s) {
   const v = s.verbindung, zahl = (n) => ({ zahl: n.toLocaleString(s.sprache) });
-  $("#online").hidden = $("#online-zeile").hidden = v?.aktive == null;
-  $("#teilen-zeile").hidden = $("#teilen-weg").hidden = !v;
+  $("#online").hidden = $("#online-zahl").hidden = v?.aktive == null;
+  $("#online-zeile").hidden = $("#teilen-zeile").hidden = $("#teilen-weg").hidden = !v;
   if (!v) return;
-  if (v.aktive !== null) for (const e of alle("#online, #online-zeile b")) setzen(e, mitWerten(s.t.online, zahl(v.aktive)));
+  if (v.aktive !== null) for (const e of alle("#online, #online-zahl")) setzen(e, mitWerten(s.t.online, zahl(v.aktive)));
   const stand = v.stand || (v.geteilt ? "da" : "");  // ausgeschaltet, aber was geteilt war, steht noch dort
   setzen($("#teilen-stand"), stand && mitWerten(s.t["teilen_" + stand], zahl(v.geteilt || 0)));
   $("#teilen-löschen").disabled = v.geteilt === null || v.stand === "löscht";

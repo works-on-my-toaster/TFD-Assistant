@@ -218,6 +218,30 @@ class Teilen(MitTeilen):
         self.assertEqual(len(self.server.läufe()), 2)
         self.assertNotIn(erste, self.server.da)  # niemand kann alt und neu zusammenbringen
 
+    def test_ohne_mitzählen_meldet_sich_die_app_nicht(self):
+        einfach.NICHT_ZÄHLEN.touch()  # im Installer abgewählt
+        app = self.app(LAUF)
+        self.assertFalse(einfach.NICHT_ZÄHLEN.exists())
+        self.melden(app)
+        self.assertEqual((self.server.pfade(), app.verbindung["aktive"]), ([], None))
+        self.assertEqual(self.app().wahl["zählen"], "Aus")  # auch nach einem Neustart
+        app.wählen("teilen", "An")  # das geht auch, ohne mitgezählt zu werden
+        self.melden(app)
+        self.assertEqual((self.server.pfade(), app.verbindung["stand"]), (["/laeufe"], "da"))
+        app.wählen("zählen", "An")
+        self.melden(app)
+        self.assertEqual(app.verbindung["aktive"], 3)
+        app.wählen("zählen", "Aus")
+        self.assertIsNone(app.verbindung["aktive"])
+
+    def test_eine_sicherung_schaltet_das_mitzählen_nicht_wieder_ein(self):
+        app = self.app(LAUF)
+        app.wahl_speichern()
+        app.sichern()
+        app.wählen("zählen", "Aus")
+        app.zurückholen(app.sicherungen[0]["name"])
+        self.assertEqual(app.wahl["zählen"], "Aus")
+
     def test_eine_sicherung_schaltet_das_teilen_nicht_wieder_ein(self):
         app = self.app(LAUF)
         app.wählen("teilen", "An")

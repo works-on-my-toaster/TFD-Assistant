@@ -61,6 +61,7 @@ EINSTELLUNGEN = DATEN / "einstellungen.json"
 LÄUFE = DATEN / "läufe.jsonl"
 SCHÄDEN = DATEN / "schaden.jsonl"
 VIDEOS = DATEN / "aufnahmen"
+NICHT_ZÄHLEN = DATEN / "nicht_zaehlen.txt"  # legt der Installer an, wenn man dort das Mitzählen abwählt
 SICHERUNGEN = DATEN / "sicherungen"
 STIMMEN = DATEN / "stimmen"
 MODELL = DATEN / "modell"  # hilft dem Chat, Fragen zu verstehen, siehe verstehen.py. Ohne es geht der Chat auch
@@ -69,7 +70,7 @@ MODELL_NETZ = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614
 MODELLDATEIEN = [("woerter.model", f"{MODELL_NETZ}/sentencepiece.bpe.model", 5069051, "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
                  ("modell.onnx", f"{MODELL_NETZ}/model_qint8_avx512_vnni.onnx", 118346824, "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88")]
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.7"
+VERSION = "2.8"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -505,9 +506,10 @@ TEXTE = {  # Deutsch, Englisch
     "teilen_gelöscht": ("Geteilte Läufe vom Server gelöscht.", "Shared runs deleted from the server."),
     "Aus": ("Aus", "Off"),
     "An": ("An", "On"),
+    "zählen": ("Als Nutzer mitzählen", "Count me as a user"),
     "online": ("Nutzer online: {zahl}", "Users online: {zahl}"),
-    "online_hilfe": ("So viele haben die App gerade offen. Dafür meldet sich jede App einmal in der Minute beim Server, mit einer Zufallszahl statt eines Namens.",
-                     "This is how many have the app open right now. For this, every app checks in with the server once a minute, using a random number instead of a name."),
+    "online_hilfe": ("Die App zeigt, wie viele sie gerade offen haben. Dafür meldet sie sich einmal in der Minute beim Server, mit einer Zufallszahl statt eines Namens. Ist es aus, siehst du die Zahl nicht.",
+                     "The app shows how many people have it open right now. For this, it checks in with the server once a minute, using a random number instead of a name. When this is off, you don't see the number."),
     "version": ("Version {version}", "Version {version}"),
     "version_hilfe": ("Builds vom {stand}, Patch {patch}. Werte und Bilder lädt die App selbst von Nexon. Data based on NEXON Open API.",
                       "Builds from {stand}, patch {patch}. The app loads stats and images from Nexon by itself. Data based on NEXON Open API."),
@@ -525,10 +527,10 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
-        "Die App merkt sich jetzt die Karte, die du anklickst, auch wenn du sehr schnell wählst. Auf Klicks achtet sie nur, solange eine Kartenauswahl offen ist\n"
-        "Lange Kartennamen liest sie jetzt ganz und verwechselt ähnliche Karten nicht mehr",
-        "The app now remembers the card you click, even if you pick very quickly. It only watches for clicks while a card selection is open\n"
-        "It now reads long card names in full and no longer mixes up similar cards"),
+        "Du kannst jetzt ausschalten, dass die App dich als Nutzer mitzählt: unter „Über die App“ oder schon bei der Installation\n"
+        "Es gibt eine Datenschutzerklärung. Der Installer zeigt sie an, und sie steht auf der GitHub-Seite",
+        "You can now stop the app from counting you as a user: under \"About the app\" or during installation\n"
+        "There is a privacy policy. The installer shows it, and it is on the GitHub page"),
     "bericht": ("Problembericht", "Problem report"),
     "bericht_hilfe": ("Geht etwas nicht? Der Bericht enthält Version, Einstellungen und die letzten Fehler, aber nicht deinen Namen.",
                       "Something not working? The report contains the version, settings and recent errors, but not your name."),
@@ -1621,6 +1623,13 @@ class App:
         self.tasten, self.meldungen, self.befehle = queue.SimpleQueue(), queue.SimpleQueue(), queue.SimpleQueue()
         self.anzeige = None  # die Effekt-Timer im Spiel, sobald arbeiten() läuft
         self.laden()
+        if NICHT_ZÄHLEN.exists():
+            self.wahl["zählen"] = "Aus"
+            self.wahl_speichern()
+            try:
+                NICHT_ZÄHLEN.unlink()
+            except OSError:  # dann eben beim nächsten Start
+                pass
         self.sicherungen = sicherungen_lesen()
         self.patzer = []  # wann zuletzt etwas schiefging
         self.aufnahme, self.ausstehend = None, None  # ausstehend: Eintrag, dessen Video gerade ausgewertet wird
@@ -1667,6 +1676,7 @@ class App:
                      "fertig": [],  # beendete Läufe ohne Urteil: {"lauf": Eintrag für läufe.jsonl, "karten": wie in "lauf"}
                      "effekte": [],  # siehe effekte.Effekt.eintrag, platz: None oder {"x", "y" in Prozent des Bilds, "größe", "warnen" in Sekunden}
                      "teilen": "Aus",  # "Weg": Der Server soll die geteilten Läufe noch löschen
+                     "zählen": "An",  # ob sich die App für „Nutzer online“ beim Server meldet
                      "risiko": False,  # ob der Hinweis zum Risiko bestätigt ist
                      "zuletzt": time.time()}  # wann die letzte Karte gewählt wurde
         if EINSTELLUNGEN.exists():
@@ -1718,11 +1728,11 @@ class App:
         archiv = sicherung_lesen(SICHERUNGEN / f"{name}.zip")
         damals = {p: archiv[p.name] for p in (EINSTELLUNGEN, LÄUFE, SCHÄDEN) if p.name in archiv}
         self.sichern()
-        einwilligung = self.wahl["teilen"]
+        einwilligung = {name: self.wahl[name] for name in ("teilen", "zählen")}
         for pfad, daten in ({LÄUFE: b"", SCHÄDEN: b""} | damals).items():  # was es damals nicht gab, ist wieder leer
             wissen.schreiben(pfad, daten)
         self.laden()
-        self.wahl["teilen"] = einwilligung  # es gilt, was man zuletzt wollte, nicht was damals galt
+        self.wahl |= einwilligung  # es gilt, was man zuletzt wollte, nicht was damals galt
         self.angebot, self.genommen, self.gezählt = [], [], True
         self.tipp, self.karten, self.beste = self.bereit(), [], None
         self.auswahl_anwenden()
@@ -1918,7 +1928,7 @@ class App:
             "build": [(b, self.text(b)) for b in BUILDS],
             "ausgabe": [(a, self.text(a)) for a in ("Overlay", "Stimme", "Fenster")],
             "erkennung": [(e, self.text(e)) for e in ("Auto", "F8")],
-            "teilen": [(t, self.text(t)) for t in ("Aus", "An")],
+            **{name: [(t, self.text(t)) for t in ("Aus", "An")] for name in ("teilen", "zählen")},
             "thema": [(t, self.text(t)) for t in THEMEN],
             "größe": [(g, self.text(f"größe_{g}")) for g in GRÖSSEN],
             "modus": [(m, m) for m in MODI],
@@ -1982,6 +1992,9 @@ class App:
         if name == "teilen" and self.verbindung:
             self.verbindung |= {"stand": {"An": "unterwegs", "Weg": "löscht"}.get(wert)}
             self.später = 0  # wer selbst klickt, wartet nicht
+            self.anstoß.set()
+        if name == "zählen" and self.verbindung:
+            self.verbindung |= {"aktive": None}  # bis der Server antwortet
             self.anstoß.set()
         if name in ("sprache", "modus", "held", "waffe", "build"):  # der alte Rat gilt nicht mehr
             self.tipp, self.karten, self.beste = self.bereit(), [], None
@@ -2891,7 +2904,8 @@ def beim_server_melden(app):
     teilt, löscht, aktive = app.wahl["teilen"] == "An", app.wahl["teilen"] == "Weg", None
     stand = "fehler" if teilt else "löscht" if löscht else None  # gilt, bis es geklappt hat
     try:
-        aktive = teilen.aktive()
+        if app.wahl["zählen"] == "An":
+            aktive = teilen.aktive()
         if (teilt or löscht) and time.monotonic() >= app.später:
             if löscht:
                 teilen.löschen(VERSION)

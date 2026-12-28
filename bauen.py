@@ -69,11 +69,21 @@ def seitenbild(ziel):
     streifen.save(ziel)
 
 
+def datenschutz(quelle, ziel):
+    """Die Datenschutzerklärung als reiner Text für den Installer. Ohne BOM hielte NSIS sie nicht für UTF-8."""
+    text = re.sub(r"^\[.*\]\(.*\)\n+", "", quelle.read_text(encoding="utf-8"), flags=re.MULTILINE)  # der Verweis auf die andere Sprache
+    text = re.sub(r"(?<!\n)\n(?![\n-])(?: +)?", " ", re.sub("^#+ |`", "", text, flags=re.MULTILINE))  # der Installer bricht selbst um
+    ziel.write_text(text, encoding="utf-8-sig", newline="\r\n")
+    return ziel
+
+
 def installer(app, ziel, arbeit, version=VERSION, name=NAME):
     """Packt den Ordner app in einen Installer."""
     seitenbild(arbeit / "seite.bmp")
     subprocess.run([makensis(), "/V2", "/INPUTCHARSET", "UTF8", f"/DNAME={name}", f"/DVERSION={version}", f"/DVIER={vier(version)}",
-                    f"/DQUELLE={app}", f"/DZIEL={ziel}", f"/DBILD={arbeit / 'seite.bmp'}", ORDNER / "installer.nsi"],
+                    f"/DQUELLE={app}", f"/DZIEL={ziel}", f"/DBILD={arbeit / 'seite.bmp'}",
+                    f"/DDATENSCHUTZ_DE={datenschutz(ORDNER / 'PRIVACY.de.md', arbeit / 'datenschutz_de.txt')}",
+                    f"/DDATENSCHUTZ_EN={datenschutz(ORDNER / 'PRIVACY.md', arbeit / 'datenschutz_en.txt')}", ORDNER / "installer.nsi"],
                    check=True, creationflags=RUHIG)
 
 

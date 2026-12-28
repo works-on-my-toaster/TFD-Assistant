@@ -10,6 +10,7 @@ SetCompressor /SOLID lzma
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
+!include "Sections.nsh"
 
 Name "${NAME}"
 OutFile "${ZIEL}"
@@ -32,6 +33,18 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(DESKTOPSYMBOL)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION desktopsymbol
 !insertmacro MUI_PAGE_WELCOME
+!define MUI_PAGE_HEADER_TEXT "$(DATENSCHUTZ)"
+!define MUI_PAGE_HEADER_SUBTEXT "$(DATENSCHUTZ_KURZ)"
+!define MUI_LICENSEPAGE_TEXT_TOP " "
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "$(DATENSCHUTZ_UNTEN)"
+!define MUI_LICENSEPAGE_BUTTON "$(WEITER)"
+!insertmacro MUI_PAGE_LICENSE "$(DATENSCHUTZ_TEXT)"
+!define MUI_PAGE_HEADER_TEXT "$(AUSWAHL)"
+!define MUI_PAGE_HEADER_SUBTEXT "$(AUSWAHL_KURZ)"
+!define MUI_COMPONENTSPAGE_TEXT_TOP "$(AUSWAHL_TEXT)"
+!define MUI_COMPONENTSPAGE_TEXT_COMPLIST " "
+!define MUI_COMPONENTSPAGE_NODESC
+!insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
@@ -39,8 +52,26 @@ VIAddVersionKey "LegalCopyright" "GPL-3.0"
 !insertmacro MUI_LANGUAGE "English"  ; auch für alle, deren Windows weder deutsch noch englisch ist
 !insertmacro MUI_LANGUAGE "German"
 
-LangString WILLKOMMEN ${LANG_GERMAN} "Zeigt dir in The First Descendant, welche Karte am besten zu dir passt.$\r$\n$\r$\nWichtig: Der Support von Nexon hat die App noch nicht freigegeben. Im schlimmsten Fall wird dein Konto gebannt. Bis zu einer Freigabe nutzt du sie auf eigenes Risiko, am besten nur ab und zu und nicht dauerhaft.$\r$\n$\r$\nKlick auf Installieren. Updates kommen danach von selbst."
-LangString WILLKOMMEN ${LANG_ENGLISH} "Shows you which card fits you best in The First Descendant.$\r$\n$\r$\nImportant: Nexon support has not approved the app yet. In the worst case, your account gets banned. Until it is approved, you use it at your own risk, and it is best to use it only now and then, not all the time.$\r$\n$\r$\nClick Install. After that, updates arrive by themselves."
+LicenseLangString DATENSCHUTZ_TEXT ${LANG_GERMAN} "${DATENSCHUTZ_DE}"  ; bauen.py macht beide aus PRIVACY.de.md und PRIVACY.md
+LicenseLangString DATENSCHUTZ_TEXT ${LANG_ENGLISH} "${DATENSCHUTZ_EN}"
+LangString DATENSCHUTZ ${LANG_GERMAN} "Datenschutz"
+LangString DATENSCHUTZ ${LANG_ENGLISH} "Privacy"
+LangString DATENSCHUTZ_KURZ ${LANG_GERMAN} "Was die App ins Internet schickt und was nicht."
+LangString DATENSCHUTZ_KURZ ${LANG_ENGLISH} "What the app sends to the internet and what it doesn't."
+LangString DATENSCHUTZ_UNTEN ${LANG_GERMAN} "Auf der nächsten Seite kannst du das Mitzählen abschalten."
+LangString DATENSCHUTZ_UNTEN ${LANG_ENGLISH} "You can turn off being counted on the next page."
+LangString WEITER ${LANG_GERMAN} "&Weiter >"
+LangString WEITER ${LANG_ENGLISH} "&Next >"
+LangString AUSWAHL ${LANG_GERMAN} "Deine Wahl"
+LangString AUSWAHL ${LANG_ENGLISH} "Your choice"
+LangString AUSWAHL_KURZ ${LANG_GERMAN} "Das kannst du später in den Einstellungen der App ändern."
+LangString AUSWAHL_KURZ ${LANG_ENGLISH} "You can change this later in the app's settings."
+LangString AUSWAHL_TEXT ${LANG_GERMAN} "Mit Haken meldet sich die App einmal in der Minute beim Server, damit sie zeigen kann, wie viele Nutzer online sind. Ohne Haken lässt sie das. Läufe teilt sie erst, wenn du es in der App einschaltest."
+LangString AUSWAHL_TEXT ${LANG_ENGLISH} "If ticked, the app checks in with its server once a minute so it can show how many users are online. If not, it doesn't. It only shares runs once you turn that on in the app."
+LangString ZÄHLEN ${LANG_GERMAN} "Als Nutzer mitzählen"
+LangString ZÄHLEN ${LANG_ENGLISH} "Count me as a user"
+LangString WILLKOMMEN ${LANG_GERMAN} "Zeigt dir in The First Descendant, welche Karte am besten zu dir passt.$\r$\n$\r$\nWichtig: Der Support von Nexon hat die App noch nicht freigegeben. Im schlimmsten Fall wird dein Konto gebannt. Bis zu einer Freigabe nutzt du sie auf eigenes Risiko, am besten nur ab und zu und nicht dauerhaft.$\r$\n$\r$\nKlick auf Weiter. Updates kommen danach von selbst."
+LangString WILLKOMMEN ${LANG_ENGLISH} "Shows you which card fits you best in The First Descendant.$\r$\n$\r$\nImportant: Nexon support has not approved the app yet. In the worst case, your account gets banned. Until it is approved, you use it at your own risk, and it is best to use it only now and then, not all the time.$\r$\n$\r$\nClick Next. After the installation, updates arrive by themselves."
 LangString DESKTOPSYMBOL ${LANG_GERMAN} "Symbol auf dem Desktop anlegen"
 LangString DESKTOPSYMBOL ${LANG_ENGLISH} "Create a desktop icon"
 LangString LÄUFT ${LANG_GERMAN} "${NAME} ist noch offen. Schließ die App und klick dann auf OK."
@@ -167,7 +198,10 @@ FunctionEnd
   ${EndIf}
 !macroend
 
-Section
+Section "$(ZÄHLEN)" MITZÄHLEN  ; nur zum Abwählen, siehe unten
+SectionEnd
+
+Section "-"
   Call warten
   ${If} $0 = 1
     Call aufgeben
@@ -208,6 +242,12 @@ Section
     !insertmacro ÜBERNEHMEN "stimmen"
     !insertmacro ÜBERNEHMEN "aufnahmen"
     !insertmacro ÜBERNEHMEN "einstellungen.json"  ; zuletzt: Bricht es vorher ab, fängt der nächste Versuch von vorn an
+  ${EndIf}
+
+  ${IfNot} ${SectionIsSelected} ${MITZÄHLEN}  ; die App liest das beim nächsten Start und löscht die Datei
+    CreateDirectory "$LOCALAPPDATA\${NAME}"
+    FileOpen $0 "$LOCALAPPDATA\${NAME}\nicht_zaehlen.txt" w
+    FileClose $0
   ${EndIf}
 
   WriteUninstaller "$INSTDIR\Uninstall.exe"

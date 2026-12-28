@@ -140,6 +140,8 @@ turn it on. You can turn it off there at any time.
 
 ### Users online
 
+You can turn this off during installation or with "Count me as a user" under "Settings". Then the app doesn't check in and you don't see the number.
+
 The bottom left and "Settings" show how many people have the app open right now. For this, every app checks in with the server once a
 minute, encrypted and with a random number. If the app was closed for more than three minutes, it gets a new one. The server does not
 write it down, forgets it after a few minutes and only reveals the total.
@@ -266,6 +268,21 @@ it at your own risk. Until then, it is best to use it only now and then, not all
 The overlay is on until you choose "Voice" or "App only". The app does the least with "App only" (nothing on top of the game, read the
 tips on a second monitor for example) and "Only with F8" (screenshots for card recognition only when you press the key). Both are under
 "Settings". The app does not hide, and this does not protect you from a ban.
+
+## Privacy
+
+No account, no ads, no tracking. The [privacy policy](PRIVACY.md) says what the app sends, to whom, and how to turn it off.
+
+## Code signing policy
+
+The downloads are not signed yet. We are applying to the SignPath Foundation, which signs open source projects for free. If they accept
+the project, this will apply: Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [works-on-my-toaster](https://github.com/works-on-my-toaster)
+- Approvers: [works-on-my-toaster](https://github.com/works-on-my-toaster)
+- Only installers built by [GitHub Actions](.github/workflows/build.yml) from the source code in this repository will be signed. Every release is approved by hand.
+- Privacy: see the [privacy policy](PRIVACY.md).
 
 ## License
 

@@ -99,6 +99,19 @@ class Installer(unittest.TestCase):
         with ThreadPoolExecutor(len(orte)) as helfer:
             list(helfer.map(stören, "abcd", orte))  # list() reicht Fehler weiter
 
+    def test_datenschutz_als_text(self):
+        for name in ("PRIVACY.md", "PRIVACY.de.md"):
+            roh = bauen.datenschutz(bauen.ORDNER / name, self.ordner / "d.txt").read_bytes()
+            text = roh.decode("utf-8-sig")
+            self.assertTrue(roh.startswith(b"\xef\xbb\xbf"))
+            self.assertNotRegex(text, r"(?m)^#|`|\]\(|[^\r]\n|\w  \w")
+            self.assertEqual(text.count("\r\n- "), (bauen.ORDNER / name).read_text(encoding="utf-8").count("\n- "))
+
+    def test_unsichtbar_bleibt_das_mitzählen_wie_es_ist(self):
+        name, _, _, neu = self.app("still")
+        subprocess.run([neu, "/S"], check=True)
+        self.assertFalse((LOKAL / name / "nicht_zaehlen.txt").exists())  # sonst schaltete jedes Update es aus
+
     def test_wartet_auf_die_offene_app(self):
         name, ordner, alt, neu = self.app("offen")
         subprocess.run([alt, "/S"], check=True)
