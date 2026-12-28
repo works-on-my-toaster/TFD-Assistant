@@ -748,12 +748,12 @@ class Ablauf(unittest.TestCase):
         return app
 
     def sehen(self, bild, male=2):
-        """Zeigt der App ein Bild. Zurück kommen die Schilder, die danach im Overlay stehen."""
+        """Zeigt der App ein Bild. Zurück kommen die Schilder, die danach im Overlay stehen, ohne die Würfe an den Knöpfen."""
         self.bild = bild
         for _ in range(male):
             self.uhr += 0.4
             self.app.auswerten(False)
-        return [rat(m) for m in self.app.overlay.marken or ()]
+        return [rat(m) for m in self.app.overlay.marken or () if not rat(m).startswith("Noch")]
 
     def lauf(self):
         return [k["name"] for k in self.app.wahl["lauf"]]
@@ -791,7 +791,7 @@ class Ablauf(unittest.TestCase):
         schwach = "Enhanced DEF\nDEF +234%", "Tenacious HP\nDBNO", "Hook Specialist:|Skill\nSkill Power"
         self.assertEqual(self.sehen(karten(*schwach)), ["Diese austauschen", "Behalten"])
         self.assertIn("Hook Specialist: Skill", self.app.tipp)
-        self.assertIn("Noch 3 frei", self.app.overlay.marken[0][1])
+        self.assertIn("Noch 2 frei", self.app.overlay.marken[0][1])
         self.assertEqual(self.sehen(karten(*schwach, frei=(620, 960))), ["Diese austauschen", "Behalten"])
         self.assertIn("Tausche Karte 2", self.app.tipp)
         self.assertIn("Karte 1 behalten: Enhanced DEF", self.app.tipp)
@@ -823,6 +823,21 @@ class Ablauf(unittest.TestCase):
         self.assertEqual(self.app.läufe[-1]["modus"], "Onslaught")
         self.app.wählen("modus", "Trials")
         self.assertEqual(len(self.lauf()), 1)
+        self.app.wählen("modus", "Onslaught")
+        # Jede Karte lässt sich zweimal rollen, erst danach ist ihr Knopf grau (Aufnahme vom 28.12.2026).
+        def noch(*bild, **frei):
+            """Die Würfe je Platz, wie sie an den Knöpfen stehen."""
+            self.sehen(karten(*bild, **frei))
+            return {round((ort[0] + ort[2]) / 2 - 100 - 620) // 340 + 1: int(re.search(r"Noch (\d)", text)[1])
+                    for ort, text, _ in self.app.overlay.marken if "Noch" in text}
+        rest = "Colossus Hunter\nBar", "Enhanced HP\nBaz"
+        self.assertEqual(noch("Rampage\nFoo", *rest), {1: 2, 3: 2})  # die beste gibt man nicht her
+        self.assertEqual(noch("Enhanced Skill\nFoo", *rest), {1: 1, 3: 2})
+        self.sehen(kampf(), 5)  # das Menü verdeckt die Auswahl
+        self.assertEqual(noch("Enhanced Skill\nFoo", *rest), {1: 1, 3: 2})
+        self.assertEqual(noch("Enhanced Shield\nFoo", *rest, frei=(960, 1300)), {3: 2})
+        self.assertEqual(noch("Heyday\nFoo", "Last Stand\nBar", "Tenacious HP\nBaz"), {2: 2, 3: 2})  # neue Auswahl, neue Würfe
+        self.assertEqual(noch("Enhanced DEF\nFoo", "Last Stand\nBar", "Hook Specialist:|Skill\nBaz")[3], 1)  # auch am Schild "austauschen"
 
     def test_echte_onslaught_auswahl(self):
         """Echte Ausschnitte (Überschrift, Kartentexte, Knöpfe), der Rest des Bilds ist schwarz."""
@@ -833,6 +848,25 @@ class Ablauf(unittest.TestCase):
         self.assertEqual([(c["platz"], c["name"], c["punkte"]) for c in k], [
             (1, "Enhanced Skill Critical Hit", 6), (3, "Conditional Defense", 3), (2, "Hunting Specialist: Mobility", 2)])
         self.assertEqual(len(einfach.tauschbar(bild, k)), 3)
+
+    def test_spielmodus_von_selbst(self):
+        """Die Überschrift verrät den Spielmodus: Niemand muss ihn vorher einstellen."""
+        with Image.open(einfach.ORDNER / "test_onslaught.png") as datei:
+            onslaught = datei.convert("RGB")
+        self.sehen(auswahl(*GUT))
+        self.sehen(kampf(0))
+        self.assertEqual((self.app.wahl["modus"], len(self.lauf())), ("Trials", 1))
+        self.sehen(kampf(), 10)
+        self.assertEqual(self.app.wahl["modus"], "Trials")  # ohne Auswahl bleibt es, wie es ist
+        self.assertTrue(self.sehen(onslaught, 8))
+        self.assertEqual((self.app.wahl["modus"], self.lauf(), len(self.app.karten)), ("Onslaught", [], 3))
+        self.sehen(kampf(), 8)
+        self.assertEqual(len(self.lauf()), 1)
+        self.assertTrue(self.sehen(auswahl(*GUT), 8))
+        self.assertEqual((self.app.wahl["modus"], len(self.lauf())), ("Trials", 1))  # der Lauf von vorhin geht weiter
+        self.bild = onslaught
+        self.app.auswerten(True)  # F8 sieht sofort nach
+        self.assertEqual((self.app.wahl["modus"], len(self.app.karten)), ("Onslaught", 3))
 
     def test_zocken(self):
         halbgut = ("Karte A\nSkill duration +5%", "Foo Bar\nMelee ATK", "Manus Magna\nMelee ATK")

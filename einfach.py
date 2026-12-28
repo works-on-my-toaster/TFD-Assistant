@@ -70,7 +70,7 @@ MODELL_NETZ = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614
 MODELLDATEIEN = [("woerter.model", f"{MODELL_NETZ}/sentencepiece.bpe.model", 5069051, "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"),
                  ("modell.onnx", f"{MODELL_NETZ}/model_qint8_avx512_vnni.onnx", 118346824, "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88")]
 PROTOKOLL = DATEN / "protokoll.txt"  # hier steht, was schiefging: Die App läuft ohne Konsole
-VERSION = "2.8"
+VERSION = "2.9"
 NACHSEHEN = 4 * 3600  # Sekunden zwischen zwei Fragen nach einer neuen Version
 MELDEN = 60  # Sekunden zwischen zwei Fragen nach der Nutzerzahl. Wer sich zweimal nicht meldet, zählt nicht mehr
 WARTEN = 600  # Sekunden bis zum nächsten Versuch, wenn der Server geteilte Läufe nicht angenommen hat
@@ -150,6 +150,7 @@ MODULPLÄTZE, WAFFENMODULE = 13, 10  # zwölf Plätze und der für das Auslöser
 PRESETNAME = 60  # so lang darf der Name eines gespeicherten Builds sein
 WÜRFELN = ("Selten", "Normal", "Oft")
 GRÖSSEN = ("90", "100", "120", "140")  # Prozent
+ROLLEN = 2  # so oft lässt sich in Onslaught jede Karte austauschen, erst danach ist ihr Knopf grau
 GEHT_AB = 4  # Punkte, ab denen eine Karte halbwegs gut ist
 MUNITION_VON = {"Sturmgewehr": "Standard", "Maschinenpistole": "Standard", "Maschinengewehr": "Standard",
                 "Pistole": "Standard", "Revolver": "Einschlag", "Spähergewehr": "Einschlag",
@@ -527,8 +528,12 @@ TEXTE = {  # Deutsch, Englisch
                        "It installs itself when you close the app. Or right now, which takes a few seconds."),
     "neu_titel": ("Neu in Version {version}", "New in version {version}"),
     "neu_text": (
+        "Onslaught: Neben der besten Karte steht jetzt an den anderen, wie oft du sie noch austauschen kannst\n"
+        "Die App erkennt an der Kartenauswahl selbst, ob du Trials oder Onslaught spielst\n"
         "Du kannst jetzt ausschalten, dass die App dich als Nutzer mitzählt: unter „Über die App“ oder schon bei der Installation\n"
         "Es gibt eine Datenschutzerklärung. Der Installer zeigt sie an, und sie steht auf der GitHub-Seite",
+        "Onslaught: the cards next to the best one now show how many times you can still refresh them\n"
+        "The app sees from the card selection whether you play Trials or Onslaught\n"
         "You can now stop the app from counting you as a user: under \"About the app\" or during installation\n"
         "There is a privacy policy. The installer shows it, and it is on the GitHub page"),
     "bericht": ("Problembericht", "Problem report"),
@@ -627,6 +632,7 @@ TEXTE = {  # Deutsch, Englisch
     "schild_behalten": ("✔ Behalten", "✔ Keep this"),
     "schild_tauschen": ("↻ Diese austauschen", "↻ Refresh this one"),
     "grund_tauschen": ("Noch {würfe} frei", "{würfe} left"),
+    "schild_noch": ("↻ Noch {würfe}", "↻ {würfe} left"),
     "seite_schaden": ("Schaden", "Damage"),
     "aufnahme_an": ("Aufnahme starten", "Start recording"),
     "aufnahme_aus": ("Aufnahme beenden", "Stop recording"),
@@ -810,11 +816,9 @@ TEXTE = {  # Deutsch, Englisch
     "hilfe_kein_tipp": ("Es kommt kein Tipp. Was kann ich tun?", "No tip shows up. What can I do?"),
     "hilfe_kein_tipp_text": (
         "• Drück im Spiel F8, während die Kartenauswahl offen ist. Auf der Seite „Live“ steht dann, woran es liegt.\n"
-        "• Stell oben auf „Live“ den richtigen Spielmodus ein: Trials oder Onslaught.\n"
         "• Stell das Spiel auf randloses Fenster und auf Englisch. Nur damit ist das Lesen der Karten sicher geprüft.\n"
         "• Achte darauf, dass nichts über den Karten liegt und die App nicht pausiert ist.",
         "• Press F8 in the game while the card selection is open. The Live page then says what is wrong.\n"
-        "• Set the right game mode at the top of the Live page: Trials or Onslaught.\n"
         "• Set the game to borderless window and to English. Reading the cards is only tested that way.\n"
         "• Make sure nothing covers the cards and the app is not paused."),
     "hilfe_falsch": ("Die App hat sich eine falsche Karte gemerkt", "The app noted the wrong card"),
@@ -1454,6 +1458,11 @@ def gleiche_namen(a, b):
     return len(a) == len(b) and all(difflib.SequenceMatcher(None, x, y).ratio() > 0.8 for x, y in zip(a, b))
 
 
+def andere(name, vorher, liste):
+    """Eine andere Karte, nicht nur ein Lesefehler? Bekannte Namen sind genau: "Enhanced Skill" ist nicht "Enhanced Shield"."""
+    return name != vorher and (name in liste["namen"] and vorher in liste["namen"] or not gleiche_namen([name], [vorher]))
+
+
 def karten_bekannt(bild, ocr, liste):
     """Stehen da mindestens zwei Karten, deren Namen in der Liste sind?"""
     return bekannt(beste_karte(bild, ocr, "waffe", liste), liste)
@@ -1646,6 +1655,8 @@ class App:
         self.klicks = Klicks(lambda: self.auf and time.monotonic() - self.gesehen < 2 and not self.nur_f8())
         self.pause, self.letzter, self.nächstes = False, None, 0
         self.runde, self.runden, self.bis_hier = 0, [], 0  # höchste sicher gelesene Runde, die letzten Lesungen, Karten im Lauf bei der letzten sicheren
+        self.gerollt = set()  # Onslaught: Plätze, deren Karte in dieser Auswahl schon einmal ausgetauscht wurde
+        self.modussuche = 0  # wann sie wieder nach einer Auswahl im anderen Spielmodus sieht
         self.endesuche = self.frage_bis = 0  # wann sie wieder nach dem Laufende sieht, bis wann F9 und F10 den Lauf bewerten
         self.läuft, self.spielsuche = False, 0  # ob es ein Fenster des Spiels gibt, wann die App wieder nachsieht
         self.tipp = self.bereit()
@@ -2630,6 +2641,14 @@ class App:
             if offen is not None:
                 self.lage = lage
                 break
+        if offen is None and (sofort or time.monotonic() >= self.modussuche):
+            self.modussuche = time.monotonic() + 2  # selten, denn jedes Lesen kostet Zeit
+            for lage, (ganz, _) in enumerate(möglich):
+                if (offen := kopf_lesen(ganz, self.ocr, not onslaught)) is not None:
+                    self.lage, onslaught = lage, not onslaught
+                    liste = self.liste_onslaught if onslaught else self.liste
+                    self.wählen("modus", MODI[onslaught])
+                    break
         bild, bereich = möglich[self.lage]
         if offen is None and (sofort or not self.gezählt) and karten_bekannt(bild, self.ocr, liste):
             offen = 0  # Überschrift unlesbar, aber die Karten sind da
@@ -2670,8 +2689,9 @@ class App:
         self.gelesen, self.hell = namen, hell
         if karten and ruhig:
             self.lesbar = time.monotonic()
-        if (onslaught and ruhig and self.gezählt and self.genommen and self.wahl["lauf"]
-                and gleiche_namen(namen, [k["name"] for k in sorted(self.genommen, key=lambda k: k["platz"])])):
+        verdeckt = (onslaught and ruhig and self.gezählt and self.genommen and self.wahl["lauf"]
+                    and gleiche_namen(namen, [k["name"] for k in sorted(self.genommen, key=lambda k: k["platz"])]))
+        if verdeckt:
             # Dieselben drei Karten sind wieder da: Die Auswahl war nur verdeckt, etwa vom Menü.
             self.wahl["lauf"].pop()
             if self.aufnahme and self.aufnahme.karten:
@@ -2685,6 +2705,11 @@ class App:
         if karten and geurteilt or gewechselt and not onslaught and bekannt(karten, liste):
             # Neue Karten gelten sofort, sonst zählt bei einer schnellen Wahl eine von vor dem Würfeln.
             # Zahl unlesbar: Bei derselben Auswahl gilt die alte weiter.
+            if self.gezählt and not verdeckt:
+                self.gerollt = set()
+            elif not self.gezählt and len(karten) == len(self.angebot) == 3:
+                vorher = {k["platz"]: k["name"] for k in self.angebot}
+                self.gerollt |= {k["platz"] for k in karten if andere(k["name"], vorher.get(k["platz"], k["name"]), liste)}
             self.offen, self.gezählt = offen or (1 if self.gezählt else self.offen), False
             self.angebot = self.unter_maus_zuerst(karten, maus, bereich, bild)
         if not sofort and not (karten and ruhig) and time.monotonic() - self.lesbar < 3:
@@ -2700,7 +2725,8 @@ class App:
             # Darum kostet Austauschen nichts, und es lohnt sich auch neben einer guten Karte.
             frei = tauschbar(bild, karten) if onslaught else []
             tausch = [c for c in frei if c is not k or k["punkte"] <= 1]
-            würfe = (len(frei) if tausch else 0) if onslaught else würfe_übrig(bild)
+            noch = {c["platz"]: ROLLEN - (c["platz"] in self.gerollt) for c in tausch}
+            würfe = sum(noch.values()) if onslaught else würfe_übrig(bild)
             vorher = self.marken
             knapp = self.text("knapp") if (karten[1]["punkte"], karten[1]["schwächt"]) == (k["punkte"], k["schwächt"]) else ""
             # Mit mehreren Würfen lohnt es sich, auch eine halbwegs gute Karte liegen zu lassen.
@@ -2720,7 +2746,7 @@ class App:
                 tipp += f". {self.text('ohne_wahl')}"
             beste = k["platz"] if rat == "nimm" else None
             self.marken = self.markierungen(karten, würfe if rat == "würfeln" else 0, knapp, bereich, bild,
-                                           k if satz == "tauschen" else None)
+                                           k if satz == "tauschen" else None, noch)
         else:
             tipp, beste = self.text("keine_karten"), None
         if sofort or tipp != self.letzter:
@@ -2734,7 +2760,7 @@ class App:
                 self.overlay_zeigen()
             self.overlay.ende = time.monotonic() + (8 if self.nur_f8() else 2)  # ohne automatisches Lesen verlängert das nächste Bild nichts
 
-    def markierungen(self, karten, würfe, knapp, bereich, bild, tausch=None):
+    def markierungen(self, karten, würfe, knapp, bereich, bild, tausch=None, noch={}):
         """Was das Overlay umrahmt: die beste Karte oder, wenn würfe > 0, den Reroll-Knopf. Rot: Schadet dem Lauf."""
         f, mitte = bild.height / 1080, bild.width / 2
 
@@ -2747,7 +2773,7 @@ class App:
             return marke(mitte + round((karte["mitte"] - mitte) / raster) * raster, halb, oben, unten, text, farbe)
         beste, schwach = karten[0], self.text("grund_schwach")
         if tausch:
-            grund = self.text("grund_tauschen", würfe=würfe)
+            grund = self.text("grund_tauschen", würfe=noch[tausch["platz"]])
             marken = [um_karte(tausch, f"{self.text('schild_tauschen')}\n{grund}", "#ffc83d", 157, 844, 916)]
             if tausch is not beste and beste["punkte"] > 1:
                 was = self.text("grund_gut", was=beste["gut"]) if beste["gut"] else self.text("grund_beste", build=self.text(self.wahl["build"]))
@@ -2766,6 +2792,8 @@ class App:
         marken += [um_karte(k, f"{self.text('schild_schlecht')}\n{k['schwächt'][0]}", "#ff5c5c")
                    for k in karten if k["schwächt"] and (
                        k is not beste or würfe and beste["punkte"] < (2 if tausch else GEHT_AB))]
+        marken += [um_karte(k, self.text("schild_noch", würfe=noch[k["platz"]]), "#c9d3d8", 66, 844, 916)
+                   for k in karten if noch and k["platz"] in noch and k is not tausch]  # jeder Knopf zeigt seine eigenen Würfe
         if not (self.wahl.get("held") and self.wahl.get("waffe")):  # Element und Munition zählen dann nicht mit
             ort, text, farbe = marken[0]
             marken[0] = ort, f"{text.partition(chr(10))[0]}\n{self.text('ohne_wahl')}", farbe

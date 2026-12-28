@@ -96,9 +96,9 @@ anfängst, was die Farben bedeuten und was du tun kannst, wenn kein Tipp kommt.
 `Strg+K` oder „Suchen“ oben links durchsucht alles: Seiten, Descendants, Waffen, Module, Builds, Hilfe und Einstellungen. Die
 Eingabetaste öffnet den ersten Treffer, mit den Pfeiltasten gehst du durch die Liste.
 
-Oben auf „Live“ wählst du Trials oder Onslaught. In Onslaught hat jede Karte einen eigenen
-Knopf zum Austauschen: Solange einer frei ist, zeigt die App, welche Karte du behältst und welche du austauschst. Wie
-lange sie das rät, stellst du unter „Neu würfeln“ ein. 48 Karten kennt sie mit Namen
+Ob du Trials oder Onslaught spielst, erkennt die App an der Kartenauswahl. Umstellen kannst du es
+auch oben auf „Live“. In Onslaught lässt sich jede Karte zweimal austauschen: Die App zeigt, welche du behältst, und an den anderen,
+wie oft es noch geht und welche du austauschst. Wie lange sie das rät, stellst du unter „Neu würfeln“ ein. 48 Karten kennt sie mit Namen
 (geschätzte Punkte), die übrigen bewertet sie nach ihrem Text. Jeder Modus hat seinen eigenen Lauf.
 
 Sicher geprüft ist die Erkennung nur mit englischem Spiel. „Sprache“ ändert nur die App. F7 bis F10 gelten nur, wenn das

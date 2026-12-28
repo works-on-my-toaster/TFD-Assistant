@@ -96,9 +96,9 @@ what to do when no tip shows up.
 `Ctrl+K` or "Search" at the top left searches everything: pages, Descendants, weapons, modules, builds, help and settings.
 Enter opens the first match, and the arrow keys move through the list.
 
-At the top of "Live", choose Trials or Onslaught. In Onslaught, every card has its own refresh button:
-while one is left, the app shows which card to keep and which to refresh. "Reroll" sets how long it does so. It knows 48 cards by name (estimated points) and rates the others
-by their text. Each mode has its own run.
+The app sees from the card selection whether you play Trials or Onslaught. You can also switch it at the
+top of "Live". In Onslaught, every card can be refreshed twice: the app shows which card to keep,
+which one to refresh and how many refreshes the others have left. "Reroll" sets how long it does so. It knows 48 cards by name (estimated points) and rates the others by their text. Each mode has its own run.
 
 Recognition is only tested with the game in English. "Language" only changes the app. F7 to F10 only work while the game or
 the app is in front.
